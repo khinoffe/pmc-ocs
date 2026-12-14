@@ -8,7 +8,7 @@ export class MailerService {
 
   assertAvailable(): void {
     if (process.env.NODE_ENV === "production" && !this.isConfigured()) {
-      throw new ServiceUnavailableException("Staff invitation email is not configured. Set RESEND_API_KEY and MAIL_FROM.");
+      throw new ServiceUnavailableException("Transactional email is not configured. Set RESEND_API_KEY and MAIL_FROM.");
     }
   }
 
