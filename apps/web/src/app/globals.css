@@ -1,0 +1,5 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root{color-scheme:light;--canvas:#F4F5F1;--deep:#172A22;--forest:#253C32;--gold:#C5A45B;--ink:#18221D}
+*{box-sizing:border-box}html{min-height:100%;background:var(--canvas)}body{min-height:100vh;margin:0;background:radial-gradient(circle at 85% 8%,rgba(197,164,91,.12),transparent 26rem),var(--canvas);color:var(--ink);font-family:Arial,Helvetica,sans-serif}::selection{background:rgba(197,164,91,.3)}
