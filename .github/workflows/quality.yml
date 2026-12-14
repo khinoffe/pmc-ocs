@@ -34,6 +34,9 @@ jobs:
       - name: Typecheck shared contracts
         run: pnpm --filter @pmc-ocs/shared typecheck
 
+      - name: Run API unit tests
+        run: pnpm --filter @pmc-ocs/api test:unit
+
       - name: Typecheck API
         run: pnpm --filter @pmc-ocs/api typecheck
 
