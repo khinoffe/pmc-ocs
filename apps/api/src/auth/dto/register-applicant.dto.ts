@@ -1,4 +1,4 @@
-import { IsEmail, IsString, MaxLength, MinLength } from "class-validator";
+import { IsEmail, IsString, IsNumberString, Matches, MaxLength, MinLength } from "class-validator";
 
 export class RegisterApplicantDto {
   @IsEmail()
@@ -16,12 +16,13 @@ export class RegisterApplicantDto {
   displayName!: string;
 
   @IsString()
+  @IsNumberString()
   @MinLength(1)
   @MaxLength(30)
   robloxUserId!: string;
 
   @IsString()
-  @MinLength(3)
-  @MaxLength(32)
+  @Matches(/^[A-Za-z0-9_]{3,20}$/)
+  @MaxLength(20)
   robloxUsername!: string;
 }
