@@ -90,7 +90,7 @@ export class ApplicationsService {
 
   async list(status?: string) {
     return this.prisma.application.findMany({
-      where: status ? { status: status as ApplicationStatus } : undefined,
+      where: status ? { status: status as ApplicationStatus } : {},
       orderBy: { submittedAt: "desc" },
       take: 100,
       select: {
