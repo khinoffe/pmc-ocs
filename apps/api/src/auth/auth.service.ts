@@ -5,6 +5,7 @@ import { JwtService } from "@nestjs/jwt";
 import { createHash, randomBytes } from "node:crypto";
 import * as argon2 from "argon2";
 import { PrismaService } from "../prisma/prisma.service";
+import { MailerService } from "../mail/mailer.service";
 
 const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const hashToken = (token: string) =>
@@ -15,6 +16,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
+    private readonly mailer: MailerService,
   ) {}
 
   private async issueAccessToken(userId: string, sessionId: string, roles: string[]) {
@@ -146,9 +148,14 @@ export class AuthService {
   async createStaffInvitation(actorId: string, emailInput: string, roleKey: string) {
     const email = emailInput.trim().toLowerCase();
     const normalizedRole = roleKey.trim().toUpperCase();
-    if (["SUPER_ADMIN", "SYSTEM_ADMIN"].includes(normalizedRole)) {
-      throw new UnauthorizedException("Privileged administrator roles cannot be assigned by invitation.");
+    const assignableRoles = new Set([
+      "RECRUITMENT_OFFICER", "ADMISSION_OFFICER", "EVALUATOR", "REGISTRAR",
+      "TRAINING_OFFICER", "INSTRUCTOR", "ACADEMIC_OFFICER", "DISCIPLINARY_OFFICER",
+    ]);
+    if (!assignableRoles.has(normalizedRole)) {
+      throw new UnauthorizedException("This role cannot be assigned through staff invitations.");
     }
+    this.mailer.assertAvailable();
 
     const role = await this.prisma.role.findUnique({ where: { key: normalizedRole } });
     if (!role) throw new UnauthorizedException("Unknown staff role.");
@@ -156,33 +163,32 @@ export class AuthService {
     if (existing) throw new UnauthorizedException("An account with this email already exists.");
 
     const rawToken = randomBytes(48).toString("base64url");
+    const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
     const invitation = await this.prisma.staffInvitation.create({
-      data: {
-        email,
-        tokenHash: hashToken(rawToken),
-        roleId: role.id,
-        invitedById: actorId,
-        expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
-      },
-    });
-    await this.prisma.auditEvent.create({
-      data: {
-        actorId,
-        action: "STAFF_INVITATION_CREATED",
-        targetType: "StaffInvitation",
-        targetId: invitation.id,
-        metadata: { email, roleKey: normalizedRole },
-      },
+      data: { email, tokenHash: hashToken(rawToken), roleId: role.id, invitedById: actorId, expiresAt },
     });
 
-    return {
-      id: invitation.id,
-      email,
-      role: { key: role.key, name: role.name },
-      expiresAt: invitation.expiresAt,
-      invitationToken: rawToken,
-      delivery: "MANUAL_LINK_PENDING_EMAIL_PROVIDER",
-    };
+    const webOrigin = (process.env.WEB_ORIGIN ?? "http://localhost:3000").replace(/\/$/, "");
+    const invitationUrl = webOrigin + "/invite/accept?token=" + encodeURIComponent(rawToken);
+    try {
+      const delivered = await this.mailer.sendStaffInvitation({
+        email, roleName: role.name, invitationUrl, expiresAt,
+      });
+      await this.prisma.auditEvent.create({
+        data: {
+          actorId, action: "STAFF_INVITATION_CREATED", targetType: "StaffInvitation",
+          targetId: invitation.id, metadata: { email, roleKey: normalizedRole, delivered },
+        },
+      });
+      return {
+        id: invitation.id, email, role: { key: role.key, name: role.name }, expiresAt,
+        delivery: delivered ? "EMAIL_SENT" : "DEVELOPMENT_PREVIEW",
+        ...(!delivered && process.env.NODE_ENV !== "production" ? { invitationToken: rawToken, invitationUrl } : {}),
+      };
+    } catch (error) {
+      await this.prisma.staffInvitation.delete({ where: { id: invitation.id } });
+      throw error;
+    }
   }
 
   async acceptStaffInvitation(token: string, displayNameInput: string, password: string) {
