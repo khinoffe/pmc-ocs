@@ -12,7 +12,6 @@ import { ResetPasswordDto } from "./dto/reset-password.dto";
 import { RegisterApplicantDto } from "./dto/register-applicant.dto";
 import { VerifyEmailDto } from "./dto/verify-email.dto";
 import { ResendVerificationDto } from "./dto/resend-verification.dto";
-import { ResendVerificationDto } from "./dto/resend-verification.dto";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { PermissionGuard } from "./guards/permission.guard";
 import { readCookie } from "./security/cookies";
@@ -48,12 +47,6 @@ export class AuthController {
   @Post("applicant/register")
   registerApplicant(@Body() dto: RegisterApplicantDto) {
     return this.auth.registerApplicant(dto);
-  }
-
-  @Throttle({ default: { limit: 3, ttl: 60_000 } })
-  @Post("applicant/resend-verification")
-  resendApplicantVerification(@Body() dto: ResendVerificationDto) {
-    return this.auth.resendApplicantVerification(dto.email);
   }
 
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
