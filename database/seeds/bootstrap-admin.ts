@@ -35,7 +35,7 @@ async function main() {
       displayName,
       passwordHash,
       status: "ACTIVE",
-      roles: { create: { roleId: superAdminRole.id } },
+      roles: { create: { role: { connect: { id: superAdminRole.id } } } },
     },
   });
 
