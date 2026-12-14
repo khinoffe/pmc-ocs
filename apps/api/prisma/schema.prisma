@@ -58,6 +58,7 @@ model User {
   applications   Application[]
   applicationReviews ApplicationReview[]
   emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens PasswordResetToken[]
 
   @@index([status])
   @@map("users")
