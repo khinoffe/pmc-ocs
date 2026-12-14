@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 
 export default function AcceptInvitationPage() {
@@ -11,13 +11,21 @@ export default function AcceptInvitationPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    const queryToken = new URLSearchParams(window.location.search).get("token");
+    if (queryToken) {
+      setToken(queryToken);
+      window.history.replaceState({}, "", "/invite/accept");
+    }
+  }, []);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setError(""); setMessage("");
     try {
       const response = await fetch(`${API_URL}/auth/staff-invitations/accept`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: token || new URLSearchParams(window.location.search).get("token") || "", displayName, password }),
+        body: JSON.stringify({ token, displayName, password }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message ?? "This invitation could not be accepted.");
