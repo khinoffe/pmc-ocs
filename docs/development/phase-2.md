@@ -1,44 +1,35 @@
 # Phase 2 – Authentication and Role-Based Permissions
 
-## Implemented in this branch
+## Implemented
 - [x] Account, role, permission, session, invitation, and audit schema.
-- [x] Argon2id password verification.
-- [x] Short-lived signed access token issuance.
-- [x] Refresh-token hashing and rotation in the API.
-- [x] Login, logout, refresh, and current-user endpoints.
-- [x] JWT authentication guard with active-session validation.
-- [x] Permission decorator and database-backed permission guard.
-- [x] Idempotent initial role and permission seed script.
-- [x] One-time bootstrap script for the first administrator.
-- [x] Expiring, single-use staff invitation creation and acceptance endpoints.
-- [x] Staff invitation acceptance screen.
-- [x] Responsive portal login and public landing screen.
-- [x] API-wide throttling with stricter login/refresh/invitation limits.
-- [x] Authentication and authorization documentation.
+- [x] Argon2id password hashing and verification.
+- [x] Short-lived signed access tokens and hashed, rotating refresh tokens.
+- [x] Browser sessions use HttpOnly, SameSite=Lax cookies; Secure is enabled in production.
+- [x] Session restoration and refresh after page reload.
+- [x] Logout revokes the active server-side session and clears cookies.
+- [x] JWT authentication guard validates the live database session.
+- [x] Database-backed permission guard and named permission decorator.
+- [x] Idempotent role/permission seed and one-time super-admin bootstrap.
+- [x] Staff invitations use random one-time tokens, hashed at rest, with 72-hour expiry.
+- [x] Invitation acceptance creates an active staff account and marks the invited email verified.
+- [x] Staff invitation role allowlist excludes administrator and superintendent roles.
+- [x] Resend email delivery adapter; production refuses invitation creation unless mail credentials are configured.
+- [x] Responsive portal sign-in and invitation acceptance screens.
+- [x] API-wide throttling plus stricter authentication and invitation limits.
+- [x] Unit tests for cookie parsing; CI runs the test command.
+- [x] Prisma client has an explicit output path inside the API workspace.
 
-## Remaining before production
-- [ ] Connect a transactional email provider and deliver invitation links directly to invited email addresses.
-- [ ] Add email verification and password recovery workflows.
-- [ ] Add MFA for privileged accounts.
-- [ ] Use a shared Redis-backed rate-limit store in multi-instance deployments.
-- [ ] Add automated unit and integration tests for login, refresh rotation, invitation replay, and permission denial.
-- [ ] Add record-level authorization to each business module as it is built.
-- [ ] Implement secure browser token handling (prefer HttpOnly, Secure, SameSite cookies or a backend-for-frontend pattern); do not persist refresh tokens in localStorage.
-- [ ] Run dependency installation, Prisma generation/validation/migration, seed, API build, web build, and end-to-end verification.
+## Remaining operational setup / production gates
+- [ ] Configure a verified sender domain and RESEND_API_KEY / MAIL_FROM in the deployment secret manager. Never commit credentials.
+- [ ] Configure production WEB_ORIGIN, DATABASE_URL, and a randomly generated JWT_ACCESS_SECRET (32+ characters).
+- [ ] Add MFA for privileged staff accounts.
+- [ ] Add password reset and staff-account recovery.
+- [ ] Move throttling to shared Redis storage before running multiple API replicas.
+- [ ] Add broader integration tests for login, refresh-token replay, invitations, and permission denial.
+- [ ] Generate and review the initial database migration, then apply it to a staging database.
+- [ ] Verify build, migration, seed, bootstrap, and browser flows in staging before production.
 
-## Important implementation notes
-- The invitation endpoint currently returns a one-time raw invitation token to an authorized administrator because email delivery is not configured. Treat this as development-only, not production delivery.
-- The current login UI keeps the access token only in component memory and does not persist the refresh token. It is a development integration, not the finished production session architecture.
-- Public self-registration is not implemented. Staff accounts are provisioned through authorized invitations; candidate registration will be developed in the recruitment phase.
-- This is a Roblox roleplay community platform. Do not collect real-world legal identity or sensitive personal information.
-
-## Acceptance criteria
-1. Passwords are stored only as Argon2id hashes.
-2. Refresh tokens are stored only as hashes and rotate on use.
-3. Invalid, expired, revoked, and replayed refresh tokens are rejected.
-4. API endpoints can require named permissions.
-5. Staff roles cannot be assigned by public registration.
-6. Access is denied when role or permission checks fail.
-7. Authentication events are auditable without exposing credentials.
-8. Automated tests cover success and failure paths.
-9. Record-level authorization is enforced by each business module before release.
+## Important notes
+- Development mode may return a one-time invitation preview token when no email provider is configured. Production never returns the raw token and refuses to create an invitation until the Resend configuration exists.
+- The platform is for a Roblox roleplay community. Do not collect real-world legal identity or sensitive personal information.
+- Record-level authorization remains mandatory inside every business module; role permission checks alone are not sufficient.
