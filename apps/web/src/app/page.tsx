@@ -114,7 +114,7 @@ export default function HomePage() {
                 {error && <p className="form-error" role="alert">{error}</p>}
                 <button className="submit-button" type="submit" disabled={busy}>{busy ? "Authenticating…" : "Sign in to portal"} <span>→</span></button>
               </form>
-              <div className="card-foot"><span>STAFF ACCESS BY INVITATION</span><span>ENCRYPTED SESSION</span></div>
+              <div className="card-foot"><span>STAFF ACCESS BY INVITATION</span><span>ENCRYPTED SESSION</span></div><div className="applicant-links"><a href="/forgot-password">Forgot password?</a></div>
             </>
           )}
         </aside>
