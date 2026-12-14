@@ -3,7 +3,6 @@
 import { FormEvent, useState } from "react";
 
 type LoginResponse = {
-  accessToken: string;
   expiresIn: number;
   user: { displayName: string; email: string | null; roles: string[] };
 };
@@ -15,7 +14,6 @@ export default function HomePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [account, setAccount] = useState<LoginResponse["user"] | null>(null);
-  const [accessToken, setAccessToken] = useState("");
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -24,6 +22,7 @@ export default function HomePage() {
     try {
       const response = await fetch(`${API_URL}/auth/login`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ identifier, password }),
       });
@@ -31,7 +30,6 @@ export default function HomePage() {
       if (!response.ok) throw new Error(data.message ?? "Unable to sign in. Check your credentials.");
       const result = data as LoginResponse;
       setAccount(result.user);
-      setAccessToken(result.accessToken);
       setPassword("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "A connection error occurred.");
@@ -41,14 +39,11 @@ export default function HomePage() {
   }
 
   async function handleLogout() {
-    if (accessToken) {
-      await fetch(`${API_URL}/auth/logout`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${accessToken}` },
-      }).catch(() => undefined);
-    }
+    await fetch(`${API_URL}/auth/logout`, {
+      method: "POST",
+      credentials: "include",
+    }).catch(() => undefined);
     setAccount(null);
-    setAccessToken("");
     setIdentifier("");
   }
 
