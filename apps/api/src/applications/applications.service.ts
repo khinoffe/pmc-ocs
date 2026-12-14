@@ -39,7 +39,7 @@ export class ApplicationsService {
     );
     if (!cycle) throw new ConflictException("Recruitment is currently closed.");
 
-    const trackingCode = "OCS-" + now.getUTCFullYear() + "-" + randomBytes(8).toString("hex").toUpperCase();
+    const trackingCode = "OCS-" + now.getUTCFullYear() + "-" + randomBytes(16).toString("hex").toUpperCase();
     const application = await this.prisma.application.create({
       data: {
         trackingCode,
