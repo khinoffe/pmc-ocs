@@ -4,6 +4,7 @@ import { RequirePermissions } from "../auth/decorators/require-permissions.decor
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { PermissionGuard } from "../auth/guards/permission.guard";
 import { CreateAnnouncementDto } from "./dto/create-announcement.dto";
+import { UpdateAnnouncementDto } from "./dto/update-announcement.dto";
 import { CreateRecruitmentCycleDto } from "./dto/create-recruitment-cycle.dto";
 import { UpdateRecruitmentCycleDto } from "./dto/update-recruitment-cycle.dto";
 import { PublicService } from "./public.service";
@@ -11,6 +12,11 @@ import { PublicService } from "./public.service";
 @Controller("public")
 export class PublicController {
   constructor(private readonly publicService: PublicService) {}
+
+  @Get("announcements/:slug")
+  announcementBySlug(@Param("slug") slug: string) {
+    return this.publicService.announcementBySlug(slug);
+  }
 
   @Get("announcements")
   announcements() {
@@ -27,6 +33,17 @@ export class PublicController {
   @Post("announcements")
   createAnnouncement(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateAnnouncementDto) {
     return this.publicService.createAnnouncement(user.id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @RequirePermissions("announcements.manage")
+  @Patch("announcements/:id")
+  updateAnnouncement(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("id") id: string,
+    @Body() dto: UpdateAnnouncementDto,
+  ) {
+    return this.publicService.updateAnnouncement(user.id, id, dto);
   }
 
   @UseGuards(JwtAuthGuard, PermissionGuard)
