@@ -35,7 +35,6 @@ async function main() {
       displayName,
       passwordHash,
       status: "ACTIVE",
-      emailVerifiedAt: new Date(),
       roles: { create: { roleId: superAdminRole.id } },
     },
   });
