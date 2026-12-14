@@ -1,18 +1,40 @@
 name: Quality Checks
+
 on:
   pull_request:
   push:
     branches: [main, "phase/**"]
+
 jobs:
-  repository-checks:
+  quality:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pmc_ocs
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: pnpm/action-setup@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
         with:
           version: 10
-      - run: pnpm install --no-frozen-lockfile
-      - run: pnpm --filter @pmc-ocs/shared typecheck
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Typecheck shared contracts
+        run: pnpm --filter @pmc-ocs/shared typecheck
+
+      - name: Typecheck web application
+        run: pnpm --filter @pmc-ocs/web typecheck
+
+      - name: Build API
+        run: pnpm build:api
+
+      - name: Validate Prisma schema
+        run: pnpm db:validate
