@@ -7,6 +7,7 @@ import { PermissionGuard } from "../auth/guards/permission.guard";
 import { ApplicationsService } from "./applications.service";
 import { SubmitApplicationDto } from "./dto/submit-application.dto";
 import { UpdateApplicationStatusDto } from "./dto/update-application-status.dto";
+import { ListApplicationsQueryDto } from "./dto/list-applications-query.dto";
 
 @Controller("applications")
 export class ApplicationsController {
@@ -27,8 +28,15 @@ export class ApplicationsController {
   @UseGuards(JwtAuthGuard, PermissionGuard)
   @RequirePermissions("applications.read")
   @Get()
-  list(@Query("status") status?: string) {
-    return this.applications.list(status);
+  list(@Query() query: ListApplicationsQueryDto) {
+    return this.applications.list(query);
+  }
+
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @RequirePermissions("applications.read")
+  @Get(":id/history")
+  history(@Param("id") id: string) {
+    return this.applications.history(id);
   }
 
   @UseGuards(JwtAuthGuard, PermissionGuard)
@@ -42,11 +50,7 @@ export class ApplicationsController {
   @UseGuards(JwtAuthGuard, PermissionGuard)
   @RequirePermissions("applications.review")
   @Patch(":id/status")
-  updateStatus(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param("id") id: string,
-    @Body() dto: UpdateApplicationStatusDto,
-  ) {
+  updateStatus(@CurrentUser() user: AuthenticatedUser, @Param("id") id: string, @Body() dto: UpdateApplicationStatusDto) {
     return this.applications.updateStatus(id, user.id, dto);
   }
 }
