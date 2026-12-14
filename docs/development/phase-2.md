@@ -30,7 +30,7 @@ SUPER_ADMIN, SYSTEM_ADMIN, OCS_SUPERINTENDENT, RECRUITMENT_OFFICER, ADMISSION_OF
 - [ ] Staff invitation creation and acceptance workflow.
 - [ ] Email verification and password reset.
 - [ ] MFA for privileged roles.
-- [ ] Login rate limiting and security monitoring.
+- [x] API-wide throttling and stricter login/refresh rate limits.\n- [ ] Distributed rate-limit storage and security monitoring.
 - [ ] Automated authentication and authorization tests.
 - [ ] Install dependencies, generate Prisma client, validate schema, migrate, seed, and run application builds.
 
