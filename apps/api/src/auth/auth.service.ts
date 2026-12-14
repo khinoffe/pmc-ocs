@@ -20,7 +20,7 @@ export class AuthService {
   private async issueAccessToken(userId: string, sessionId: string, roles: string[]) {
     return this.jwt.signAsync(
       { sub: userId, sid: sessionId, roles },
-      { expiresIn: "15m", issuer: "pmc-ocs-api", audience: "pmc-ocs-web" },
+      { expiresIn: 900, issuer: "pmc-ocs-api", audience: "pmc-ocs-web" },
     );
   }
 
@@ -56,7 +56,7 @@ export class AuthService {
         userId: user.id,
         tokenHash: hashToken(refreshToken),
         expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
-        userAgent: userAgent?.slice(0, 500),
+        ...(userAgent ? { userAgent: userAgent.slice(0, 500) } : {}),
       },
     });
 
