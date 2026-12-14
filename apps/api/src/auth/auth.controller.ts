@@ -1,36 +1,81 @@
-import { Body, Controller, Get, Headers, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Post, Req, Res, UseGuards } from "@nestjs/common";
+import type { Request, Response } from "express";
 import { Throttle } from "@nestjs/throttler";
 import { AuthService } from "./auth.service";
 import { AuthenticatedUser, CurrentUser } from "./decorators/current-user.decorator";
 import { RequirePermissions } from "./decorators/require-permissions.decorator";
 import { AcceptInvitationDto } from "./dto/accept-invitation.dto";
 import { CreateInvitationDto } from "./dto/create-invitation.dto";
-import { LogoutDto } from "./dto/logout.dto";
 import { LoginDto } from "./dto/login.dto";
-import { RefreshDto } from "./dto/refresh.dto";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { PermissionGuard } from "./guards/permission.guard";
+import { readCookie } from "./security/cookies";
+
+const ACCESS_COOKIE = "ocs_access";
+const REFRESH_COOKIE = "ocs_refresh";
 
 @Controller("auth")
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  private cookieOptions(path: string, maxAge: number) {
+    return {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax" as const,
+      path,
+      maxAge,
+    };
+  }
+
+  private setSessionCookies(response: Response, tokens: { accessToken: string; refreshToken: string }) {
+    response.cookie(ACCESS_COOKIE, tokens.accessToken, this.cookieOptions("/api/v1", 15 * 60 * 1000));
+    response.cookie(REFRESH_COOKIE, tokens.refreshToken, this.cookieOptions("/api/v1/auth", 30 * 24 * 60 * 60 * 1000));
+  }
+
+  private clearSessionCookies(response: Response) {
+    response.clearCookie(ACCESS_COOKIE, this.cookieOptions("/api/v1", 0));
+    response.clearCookie(REFRESH_COOKIE, this.cookieOptions("/api/v1/auth", 0));
+  }
+
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post("login")
-  login(@Body() dto: LoginDto, @Headers("user-agent") userAgent?: string) {
-    return this.auth.login(dto.identifier, dto.password, userAgent);
+  async login(
+    @Body() dto: LoginDto,
+    @Headers("user-agent") userAgent: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.auth.login(dto.identifier, dto.password, userAgent);
+    this.setSessionCookies(response, result);
+    return {
+      tokenType: "Cookie",
+      expiresIn: result.expiresIn,
+      user: result.user,
+    };
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post("refresh")
-  refresh(@Body() dto: RefreshDto) {
-    return this.auth.refresh(dto.refreshToken);
+  async refresh(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    const token = readCookie(request.headers.cookie, REFRESH_COOKIE);
+    if (!token) {
+      this.clearSessionCookies(response);
+      return { success: false, message: "Refresh session is missing." };
+    }
+    const result = await this.auth.refresh(token);
+    this.setSessionCookies(response, result);
+    return { success: true, tokenType: "Cookie", expiresIn: result.expiresIn };
   }
 
   @UseGuards(JwtAuthGuard)
   @Post("logout")
-  logout(@CurrentUser() user: AuthenticatedUser, @Body() dto?: LogoutDto) {
-    return this.auth.logout(user.id, user.sessionId, dto?.refreshToken);
+  async logout(
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.auth.logout(user.id, user.sessionId);
+    this.clearSessionCookies(response);
+    return result;
   }
 
   @UseGuards(JwtAuthGuard)
@@ -41,6 +86,7 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard, PermissionGuard)
   @RequirePermissions("roles.manage")
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @Post("staff-invitations")
   createInvitation(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateInvitationDto) {
     return this.auth.createStaffInvitation(user.id, dto.email, dto.roleKey);
