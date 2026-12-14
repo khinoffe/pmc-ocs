@@ -15,7 +15,8 @@
 - [x] Staff invitation role allowlist excludes administrator and superintendent roles.
 - [x] Resend email delivery adapter; production refuses invitation creation unless mail credentials are configured.
 - [x] Responsive portal sign-in and invitation acceptance screens.
-- [x] API-wide throttling plus stricter authentication and invitation limits.
+- [x] API-wide throttling plus stricter authentication, invitation, and password-recovery limits.
+- [x] Generic forgot-password flow with hashed one-hour reset tokens and session revocation after reset.
 - [x] Unit tests for cookie parsing; CI runs the test command.
 - [x] Prisma client has an explicit output path inside the API workspace.
 
@@ -23,7 +24,7 @@
 - [ ] Configure a verified sender domain and RESEND_API_KEY / MAIL_FROM in the deployment secret manager. Never commit credentials.
 - [ ] Configure production WEB_ORIGIN, DATABASE_URL, and a randomly generated JWT_ACCESS_SECRET (32+ characters).
 - [ ] Add MFA for privileged staff accounts.
-- [ ] Add password reset and staff-account recovery.
+- [x] Password reset and staff-account recovery flow; transactional email configuration remains an operational requirement.
 - [ ] Move throttling to shared Redis storage before running multiple API replicas.
 - [ ] Add broader integration tests for login, refresh-token replay, invitations, and permission denial.
 - [ ] Generate and review the initial database migration, then apply it to a staging database.
