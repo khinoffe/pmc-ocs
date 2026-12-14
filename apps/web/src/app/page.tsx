@@ -2,6 +2,9 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+type Announcement = { slug: string; title: string; excerpt: string; publishedAt: string | null };
+type RecruitmentCycle = { slug: string; title: string; description: string | null; closesAt: string | null };
+
 type LoginResponse = {
   expiresIn: number;
   user: { displayName: string; email: string | null; roles: string[] };
@@ -14,6 +17,8 @@ export default function HomePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [account, setAccount] = useState<LoginResponse["user"] | null>(null);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [cycles, setCycles] = useState<RecruitmentCycle[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -38,6 +43,8 @@ export default function HomePage() {
       }
     }
     void restoreSession();
+    fetch(`${API_URL}/public/announcements`).then((r) => r.ok ? r.json() : []).then((data) => setAnnouncements(data)).catch(() => undefined);
+    fetch(`${API_URL}/public/recruitment-cycles`).then((r) => r.ok ? r.json() : []).then((data) => setCycles(data)).catch(() => undefined);
     return () => { active = false; };
   }, []);
 
@@ -80,7 +87,7 @@ export default function HomePage() {
           <span className="brand-mark">OCS</span>
           <span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span>
         </a>
-        <a className="nav-link" href="#about">About the Academy <span>↗</span></a>
+        <div className="nav-actions"><a className="nav-link" href="/register">Applicant registration</a><a className="nav-link" href="/track">Track application</a><a className="nav-link" href="#about">About the Academy <span>↗</span></a></div>
       </nav>
       <section className="hero">
         <div className="hero-copy">
@@ -114,7 +121,7 @@ export default function HomePage() {
                 {error && <p className="form-error" role="alert">{error}</p>}
                 <button className="submit-button" type="submit" disabled={busy}>{busy ? "Authenticating…" : "Sign in to portal"} <span>→</span></button>
               </form>
-              <div className="card-foot"><span>STAFF ACCESS BY INVITATION</span><span>ENCRYPTED SESSION</span></div>
+              <div className="card-foot"><span>STAFF ACCESS BY INVITATION</span><span>ENCRYPTED SESSION</span></div><div className="applicant-links"><a href="/register">Create applicant account</a><a href="/track">Track an application</a></div>
             </>
           )}
         </aside>
@@ -124,6 +131,11 @@ export default function HomePage() {
         <div><span className="strip-number">02</span><span><strong>SELECTION</strong><small>Assessment & board evaluation</small></span></div>
         <div><span className="strip-number">03</span><span><strong>TRAINING</strong><small>Structured phases & performance</small></span></div>
         <div><span className="strip-number">04</span><span><strong>RECORDS</strong><small>Registration & candidate progress</small></span></div>
+      </section>
+      <section className="public-updates" id="updates">
+        <div className="updates-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> LATEST FROM THE ACADEMY</div><h2>Recruitment & announcements.</h2></div><a href="/register">Start your application <span>→</span></a></div>
+        {cycles.length > 0 ? <div className="cycle-grid">{cycles.map((cycle) => <article className="cycle-card" key={cycle.slug}><span className="cycle-status">APPLICATIONS OPEN</span><h3>{cycle.title}</h3><p>{cycle.description || "The Officer Candidate School is accepting applications for this recruitment cycle."}</p>{cycle.closesAt && <small>Closes {new Date(cycle.closesAt).toLocaleDateString()}</small>}<a href="/register">Create applicant account →</a></article>)}</div> : <p className="empty-updates">There are no open recruitment cycles at this time. Check back for the next announcement.</p>}
+        <div className="announcement-grid">{announcements.map((item) => <article className="announcement-card" key={item.slug}><span className="announcement-date">{item.publishedAt ? new Date(item.publishedAt).toLocaleDateString() : "ACADEMY UPDATE"}</span><h3>{item.title}</h3><p>{item.excerpt}</p></article>)}</div>
       </section>
       <footer><span>PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span>© {new Date().getFullYear()} OCS</span></footer>
     </main>
