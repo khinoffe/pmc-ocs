@@ -40,8 +40,8 @@
 - PATCH /api/v1/public/recruitment-cycles/:id/status (recruitment.manage)
 
 ## Remaining before Phase 3 acceptance
-- [ ] Run and pass the latest CI workflow for this branch.
-- [ ] Apply both Prisma migrations to a disposable/staging PostgreSQL database.
+- [x] Run and pass CI: Prisma generation/validation, disposable PostgreSQL migrations, role/permission seeding, unit tests, typechecks, and both application builds.
+- [x] Apply both Prisma migrations and seed roles/permissions against disposable PostgreSQL in CI.\n- [ ] Repeat migration and seed verification against the actual staging database.
 - [ ] Add automated integration tests for applicant registration, verification, submission, tracking, and review permissions.
 - [ ] Add staff queue filters, pagination, and detailed application history.
 - [ ] Add announcement editing, scheduling controls, and public announcement detail pages.
