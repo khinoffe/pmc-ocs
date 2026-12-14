@@ -15,6 +15,30 @@ enum AccountStatus {
   DISABLED
 }
 
+enum RecruitmentCycleStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  ARCHIVED
+}
+
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  FOR_CORRECTION
+  FOR_EXAMINATION
+  EXAMINATION_COMPLETED
+  PASSED
+  FAILED
+  FINAL_APPLICATION
+  FOR_INTERVIEW
+  FOR_SELECTION_BOARD
+  ACCEPTED
+  REJECTED
+  WAITLISTED
+}
+
 model User {
   id             String        @id @default(cuid())
   robloxUserId   String?       @unique
@@ -31,6 +55,9 @@ model User {
   sessions       Session[]
   invitationsSent StaffInvitation[] @relation("InvitationIssuer")
   auditEvents    AuditEvent[]  @relation("AuditActor")
+  applications   Application[]
+  applicationReviews ApplicationReview[]
+  emailVerificationTokens EmailVerificationToken[]
 
   @@index([status])
   @@map("users")
@@ -143,4 +170,90 @@ model PlatformSetting {
   updatedAt   DateTime @updatedAt
 
   @@map("platform_settings")
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  excerpt     String
+  content     String
+  isPublished Boolean  @default(false)
+  publishedAt DateTime?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, publishedAt])
+  @@map("announcements")
+}
+
+model RecruitmentCycle {
+  id          String                 @id @default(cuid())
+  slug        String                 @unique
+  title       String
+  description String?
+  status      RecruitmentCycleStatus @default(DRAFT)
+  opensAt     DateTime?
+  closesAt    DateTime?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  applications Application[]
+
+  @@index([status, opensAt, closesAt])
+  @@map("recruitment_cycles")
+}
+
+model Application {
+  id                String            @id @default(cuid())
+  trackingCode      String            @unique
+  applicantId       String
+  recruitmentCycleId String?
+  declaredAge       Int
+  currentRank       String
+  currentUnit       String
+  currentPosition   String
+  course            String
+  program           String
+  status            ApplicationStatus @default(SUBMITTED)
+  submittedAt       DateTime          @default(now())
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  applicant         User              @relation(fields: [applicantId], references: [id], onDelete: Restrict)
+  recruitmentCycle  RecruitmentCycle? @relation(fields: [recruitmentCycleId], references: [id], onDelete: SetNull)
+  reviews           ApplicationReview[]
+
+  @@index([applicantId, status])
+  @@index([recruitmentCycleId, status])
+  @@index([submittedAt])
+  @@map("applications")
+}
+
+model ApplicationReview {
+  id            String      @id @default(cuid())
+  applicationId String
+  reviewerId    String
+  action        String
+  notes         String?
+  createdAt     DateTime    @default(now())
+  application  Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  reviewer     User        @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, createdAt])
+  @@index([reviewerId, createdAt])
+  @@map("application_reviews")
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("email_verification_tokens")
 }
