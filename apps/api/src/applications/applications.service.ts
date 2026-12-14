@@ -1,12 +1,11 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomBytes } from "node:crypto";
-import { ApplicationStatus } from "../generated/prisma";
+import { ApplicationStatus, Prisma } from "../generated/prisma";
 import { PrismaService } from "../prisma/prisma.service";
 import { SubmitApplicationDto } from "./dto/submit-application.dto";
 import { canTransitionApplicationStatus } from "./application-workflow";
 import { UpdateApplicationStatusDto } from "./dto/update-application-status.dto";
-
-
+import { ListApplicationsQueryDto } from "./dto/list-applications-query.dto";
 
 @Injectable()
 export class ApplicationsService {
@@ -32,23 +31,12 @@ export class ApplicationsService {
     const trackingCode = "OCS-" + now.getUTCFullYear() + "-" + randomBytes(16).toString("hex").toUpperCase();
     const application = await this.prisma.application.create({
       data: {
-        trackingCode,
-        applicantId,
-        recruitmentCycleId: cycle.id,
-        declaredAge: dto.declaredAge,
-        currentRank: dto.currentRank.trim(),
-        currentUnit: dto.currentUnit.trim(),
-        currentPosition: dto.currentPosition.trim(),
-        course: dto.course.trim(),
-        program: dto.program.trim(),
-        status: "SUBMITTED",
+        trackingCode, applicantId, recruitmentCycleId: cycle.id,
+        declaredAge: dto.declaredAge, currentRank: dto.currentRank.trim(),
+        currentUnit: dto.currentUnit.trim(), currentPosition: dto.currentPosition.trim(),
+        course: dto.course.trim(), program: dto.program.trim(), status: "SUBMITTED",
       },
-      select: {
-        trackingCode: true,
-        status: true,
-        submittedAt: true,
-        recruitmentCycle: { select: { title: true } },
-      },
+      select: { trackingCode: true, status: true, submittedAt: true, recruitmentCycle: { select: { title: true } } },
     });
     await this.prisma.auditEvent.create({
       data: { actorId: applicantId, action: "APPLICATION_SUBMITTED", targetType: "Application", targetId: trackingCode },
@@ -58,13 +46,11 @@ export class ApplicationsService {
 
   async mine(applicantId: string) {
     return this.prisma.application.findMany({
-      where: { applicantId },
-      orderBy: { submittedAt: "desc" },
+      where: { applicantId }, orderBy: { submittedAt: "desc" },
       select: {
         trackingCode: true, status: true, declaredAge: true, currentRank: true,
         currentUnit: true, currentPosition: true, course: true, program: true,
-        submittedAt: true, updatedAt: true,
-        recruitmentCycle: { select: { title: true } },
+        submittedAt: true, updatedAt: true, recruitmentCycle: { select: { title: true } },
       },
     });
   }
@@ -78,15 +64,50 @@ export class ApplicationsService {
     return application;
   }
 
-  async list(status?: string) {
-    return this.prisma.application.findMany({
-      where: status ? { status: status as ApplicationStatus } : {},
-      orderBy: { submittedAt: "desc" },
-      take: 100,
+  async list(query: ListApplicationsQueryDto) {
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
+    const search = query.search?.trim();
+    const where: Prisma.ApplicationWhereInput = {
+      ...(query.status ? { status: query.status as ApplicationStatus } : {}),
+      ...(search ? { OR: [
+        { trackingCode: { contains: search, mode: "insensitive" } },
+        { currentRank: { contains: search, mode: "insensitive" } },
+        { currentUnit: { contains: search, mode: "insensitive" } },
+        { applicant: { displayName: { contains: search, mode: "insensitive" } } },
+        { applicant: { robloxUsername: { contains: search, mode: "insensitive" } } },
+        { applicant: { robloxUserId: { contains: search, mode: "insensitive" } } },
+      ] } : {}),
+    };
+    const [total, data] = await this.prisma.$transaction([
+      this.prisma.application.count({ where }),
+      this.prisma.application.findMany({
+        where, orderBy: { submittedAt: "desc" }, skip: (page - 1) * pageSize, take: pageSize,
+        select: {
+          id: true, trackingCode: true, status: true, declaredAge: true, currentRank: true,
+          currentUnit: true, currentPosition: true, course: true, program: true,
+          submittedAt: true, updatedAt: true,
+          applicant: { select: { displayName: true, robloxUsername: true, robloxUserId: true } },
+        },
+      }),
+    ]);
+    return {
+      data,
+      pagination: {
+        page, pageSize, total, totalPages: Math.ceil(total / pageSize),
+        hasNextPage: page * pageSize < total, hasPreviousPage: page > 1,
+      },
+    };
+  }
+
+  async history(applicationId: string) {
+    const application = await this.prisma.application.findUnique({ where: { id: applicationId }, select: { id: true } });
+    if (!application) throw new NotFoundException("Application not found.");
+    return this.prisma.applicationReview.findMany({
+      where: { applicationId }, orderBy: { createdAt: "desc" },
       select: {
-        id: true, trackingCode: true, status: true, declaredAge: true, currentRank: true, currentUnit: true,
-        currentPosition: true, course: true, program: true, submittedAt: true, updatedAt: true,
-        applicant: { select: { displayName: true, robloxUsername: true, robloxUserId: true } },
+        id: true, action: true, notes: true, createdAt: true,
+        reviewer: { select: { id: true, displayName: true } },
       },
     });
   }
@@ -97,20 +118,13 @@ export class ApplicationsService {
     if (!canTransitionApplicationStatus(application.status, dto.status)) {
       throw new ConflictException("That application status transition is not permitted.");
     }
-
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.application.update({
-        where: { id: applicationId },
-        data: { status: dto.status },
+        where: { id: applicationId }, data: { status: dto.status },
         select: { id: true, trackingCode: true, status: true, updatedAt: true },
       });
       await tx.applicationReview.create({
-        data: {
-          applicationId,
-          reviewerId,
-          action: "STATUS_CHANGED:" + dto.status,
-          notes: dto.notes?.trim() || null,
-        },
+        data: { applicationId, reviewerId, action: "STATUS_CHANGED:" + dto.status, notes: dto.notes?.trim() || null },
       });
       await tx.auditEvent.create({
         data: {
