@@ -27,6 +27,8 @@ jobs:
 
       - name: Generate Prisma client
         run: pnpm db:generate
+        env:
+          PRISMA_GENERATE_SKIP_AUTOINSTALL: "true"
 
       - name: Validate Prisma schema
         run: pnpm db:validate
