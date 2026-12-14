@@ -27,7 +27,7 @@
 - [x] Password reset and staff-account recovery flow; transactional email configuration remains an operational requirement.
 - [ ] Move throttling to shared Redis storage before running multiple API replicas.
 - [ ] Add broader integration tests for login, refresh-token replay, invitations, and permission denial.
-- [ ] Generate and review the initial database migration, then apply it to a staging database.
+- [x] Add initial PostgreSQL migration and verify migration deployment plus role/permission seed against disposable PostgreSQL in CI.\n- [ ] Apply and review migration against the actual staging database.
 - [ ] Verify build, migration, seed, bootstrap, and browser flows in staging before production.
 
 ## Important notes
