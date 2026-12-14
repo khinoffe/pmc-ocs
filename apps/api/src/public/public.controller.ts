@@ -12,21 +12,10 @@ import { PublicService } from "./public.service";
 @Controller("public")
 export class PublicController {
   constructor(private readonly publicService: PublicService) {}
-
-  @Get("announcements/:slug")
-  announcementBySlug(@Param("slug") slug: string) {
-    return this.publicService.announcementBySlug(slug);
-  }
-
   @Get("announcements")
-  announcements() {
-    return this.publicService.announcements();
-  }
-
-  @Get("recruitment-cycles")
-  recruitmentCycles() {
-    return this.publicService.recruitmentCycles();
-  }
+  announcements() { return this.publicService.announcements(); }
+  @Get("announcements/:slug")
+  announcementBySlug(@Param("slug") slug: string) { return this.publicService.announcementBySlug(slug); }
 
   @UseGuards(JwtAuthGuard, PermissionGuard)
   @RequirePermissions("announcements.manage")
@@ -38,13 +27,12 @@ export class PublicController {
   @UseGuards(JwtAuthGuard, PermissionGuard)
   @RequirePermissions("announcements.manage")
   @Patch("announcements/:id")
-  updateAnnouncement(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param("id") id: string,
-    @Body() dto: UpdateAnnouncementDto,
-  ) {
+  updateAnnouncement(@CurrentUser() user: AuthenticatedUser, @Param("id") id: string, @Body() dto: UpdateAnnouncementDto) {
     return this.publicService.updateAnnouncement(user.id, id, dto);
   }
+
+  @Get("recruitment-cycles")
+  recruitmentCycles() { return this.publicService.recruitmentCycles(); }
 
   @UseGuards(JwtAuthGuard, PermissionGuard)
   @RequirePermissions("recruitment.manage")
@@ -56,11 +44,7 @@ export class PublicController {
   @UseGuards(JwtAuthGuard, PermissionGuard)
   @RequirePermissions("recruitment.manage")
   @Patch("recruitment-cycles/:id/status")
-  updateRecruitmentCycleStatus(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param("id") id: string,
-    @Body() dto: UpdateRecruitmentCycleDto,
-  ) {
+  updateRecruitmentCycleStatus(@CurrentUser() user: AuthenticatedUser, @Param("id") id: string, @Body() dto: UpdateRecruitmentCycleDto) {
     return this.publicService.updateRecruitmentCycleStatus(user.id, id, dto.status);
   }
 }
