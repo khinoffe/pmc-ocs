@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
 type LoginResponse = {
   expiresIn: number;
@@ -14,6 +14,32 @@ export default function HomePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [account, setAccount] = useState<LoginResponse["user"] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function restoreSession() {
+      try {
+        let response = await fetch(`${API_URL}/auth/me`, { credentials: "include" });
+        if (response.status === 401) {
+          const refreshed = await fetch(`${API_URL}/auth/refresh`, { method: "POST", credentials: "include" });
+          if (!refreshed.ok) return;
+          response = await fetch(`${API_URL}/auth/me`, { credentials: "include" });
+        }
+        if (response.ok) {
+          const user = await response.json();
+          if (active) setAccount({
+            displayName: user.displayName,
+            email: user.email,
+            roles: user.roles.map((role: { key: string }) => role.key),
+          });
+        }
+      } catch {
+        // Keep the sign-in form available if the API is offline.
+      }
+    }
+    void restoreSession();
+    return () => { active = false; };
+  }, []);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
