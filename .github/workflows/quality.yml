@@ -27,14 +27,20 @@ jobs:
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
 
+      - name: Generate Prisma client
+        run: pnpm db:generate
+
+      - name: Validate Prisma schema
+        run: pnpm db:validate
+
       - name: Typecheck shared contracts
         run: pnpm --filter @pmc-ocs/shared typecheck
 
-      - name: Typecheck web application
-        run: pnpm --filter @pmc-ocs/web typecheck
+      - name: Typecheck API
+        run: pnpm --filter @pmc-ocs/api typecheck
 
       - name: Build API
         run: pnpm build:api
 
-      - name: Validate Prisma schema
-        run: pnpm db:validate
+      - name: Build web application
+        run: pnpm build:web
