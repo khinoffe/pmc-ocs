@@ -185,7 +185,7 @@ export class AuthService {
       });
       return created;
     });
-    const webOrigin = (process.env.WEB_ORIGIN ?? "http://localhost:3000").replace(/\\/$/, "");
+    const webOrigin = (process.env.WEB_ORIGIN ?? "http://localhost:3000").replace(/\/$/, "");
     const verificationUrl = webOrigin + "/verify-email?token=" + encodeURIComponent(rawToken);
     try {
       const delivered = await this.mailer.sendEmailVerification({ email, verificationUrl });
