@@ -116,6 +116,64 @@ export class AuthService {
     return { success: true, message: "Email verified. You can now sign in and submit your application." };
   }
 
+  async requestPasswordReset(emailInput: string) {
+    this.mailer.assertAvailable();
+    const email = emailInput.trim().toLowerCase();
+    const generic = { success: true, message: "If an active account exists for that email, password reset instructions will be sent." };
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user || user.status !== "ACTIVE") return generic;
+
+    const rawToken = randomBytes(40).toString("base64url");
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+    const token = await this.prisma.passwordResetToken.create({
+      data: { userId: user.id, tokenHash: hashToken(rawToken), expiresAt },
+    });
+    const webOrigin = (process.env.WEB_ORIGIN ?? "http://localhost:3000").replace(/\/$/, "");
+    const resetUrl = webOrigin + "/reset-password?token=" + encodeURIComponent(rawToken);
+    try {
+      const delivered = await this.mailer.sendPasswordReset({ email, resetUrl });
+      await this.prisma.auditEvent.create({
+        data: { actorId: user.id, action: "PASSWORD_RESET_REQUESTED", targetType: "User", targetId: user.id },
+      });
+      return {
+        ...generic,
+        ...(!delivered && process.env.NODE_ENV !== "production" ? { developmentResetUrl: resetUrl, resetToken: rawToken } : {}),
+      };
+    } catch (error) {
+      await this.prisma.passwordResetToken.delete({ where: { id: token.id } });
+      throw error;
+    }
+  }
+
+  async resetPassword(tokenInput: string, newPassword: string) {
+    const tokenHash = hashToken(tokenInput);
+    const record = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      include: { user: true },
+    });
+    const now = new Date();
+    if (!record || record.usedAt || record.expiresAt <= now || record.user.status !== "ACTIVE") {
+      throw new UnauthorizedException("Password reset link is invalid, expired, or already used.");
+    }
+    const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.passwordResetToken.updateMany({
+        where: { id: record.id, usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+      });
+      if (claimed.count !== 1) throw new UnauthorizedException("Password reset link has already been used.");
+      await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
+      await tx.session.updateMany({
+        where: { userId: record.userId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+      await tx.auditEvent.create({
+        data: { actorId: record.userId, action: "PASSWORD_RESET_COMPLETED", targetType: "User", targetId: record.userId },
+      });
+    });
+    return { success: true, message: "Password updated. Sign in again with your new password." };
+  }
+
   async login(identifier: string, password: string, userAgent?: string) {
     const normalized = identifier.trim();
     const user = await this.prisma.user.findFirst({
