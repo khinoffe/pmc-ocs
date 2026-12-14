@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from "@nestjs/common
 import { randomBytes } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateAnnouncementDto } from "./dto/create-announcement.dto";
+import { UpdateAnnouncementDto } from "./dto/update-announcement.dto";
 import { CreateRecruitmentCycleDto } from "./dto/create-recruitment-cycle.dto";
 
 @Injectable()
@@ -36,11 +37,66 @@ export class PublicService {
     );
   }
 
+  async announcementBySlug(slug: string) {
+    const now = new Date();
+    const item = await this.prisma.announcement.findFirst({
+      where: {
+        slug,
+        isPublished: true,
+        AND: [
+          { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+          { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+        ],
+      },
+      select: { slug: true, title: true, excerpt: true, content: true, publishedAt: true, startsAt: true, endsAt: true },
+    });
+    if (!item) throw new NotFoundException("Announcement not found.");
+    return item;
+  }
+
+  async updateAnnouncement(actorId: string, id: string, dto: UpdateAnnouncementDto) {
+    const existing = await this.prisma.announcement.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException("Announcement not found.");
+    const startsAt = dto.startsAt !== undefined ? new Date(dto.startsAt) : existing.startsAt;
+    const endsAt = dto.endsAt !== undefined ? new Date(dto.endsAt) : existing.endsAt;
+    if (startsAt && endsAt && endsAt <= startsAt) {
+      throw new ConflictException("Announcement end time must be after its start time.");
+    }
+    const data = {
+      ...(dto.title !== undefined ? { title: dto.title.trim() } : {}),
+      ...(dto.excerpt !== undefined ? { excerpt: dto.excerpt.trim() } : {}),
+      ...(dto.content !== undefined ? { content: dto.content.trim() } : {}),
+      ...(dto.startsAt !== undefined ? { startsAt } : {}),
+      ...(dto.endsAt !== undefined ? { endsAt } : {}),
+      ...(dto.isPublished !== undefined ? {
+        isPublished: dto.isPublished,
+        publishedAt: dto.isPublished ? (existing.publishedAt ?? new Date()) : null,
+      } : {}),
+    };
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const item = await tx.announcement.update({ where: { id }, data });
+      await tx.auditEvent.create({
+        data: {
+          actorId, action: "ANNOUNCEMENT_UPDATED",
+          targetType: "Announcement", targetId: id,
+          metadata: { changedFields: Object.keys(data) },
+        },
+      });
+      return item;
+    });
+    return updated;
+  }
+
   async createAnnouncement(actorId: string, dto: CreateAnnouncementDto) {
     const slugBase = dto.title.toLowerCase().normalize("NFKD")
       .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "announcement";
     const slug = slugBase + "-" + randomBytes(3).toString("hex");
     const isPublished = dto.isPublished ?? false;
+    const startsAt = dto.startsAt ? new Date(dto.startsAt) : null;
+    const endsAt = dto.endsAt ? new Date(dto.endsAt) : null;
+    if (startsAt && endsAt && endsAt <= startsAt) {
+      throw new ConflictException("Announcement end time must be after its start time.");
+    }
     const item = await this.prisma.announcement.create({
       data: {
         slug,
@@ -49,6 +105,8 @@ export class PublicService {
         content: dto.content.trim(),
         isPublished,
         publishedAt: isPublished ? new Date() : null,
+        startsAt: dto.startsAt ? new Date(dto.startsAt) : null,
+        endsAt: dto.endsAt ? new Date(dto.endsAt) : null,
       },
     });
     await this.prisma.auditEvent.create({
