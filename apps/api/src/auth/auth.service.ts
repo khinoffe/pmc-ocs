@@ -1,5 +1,5 @@
 import {
-  Injectable, UnauthorizedException,
+  ConflictException, Injectable, UnauthorizedException,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { createHash, randomBytes } from "node:crypto";
@@ -32,6 +32,88 @@ export class AuthService {
       select: { role: { select: { key: true } } },
     });
     return assignments.map((item) => item.role.key);
+  }
+
+  async registerApplicant(input: {
+    email: string; password: string; displayName: string; robloxUserId: string; robloxUsername: string;
+  }) {
+    this.mailer.assertAvailable();
+    const email = input.email.trim().toLowerCase();
+    const robloxUserId = input.robloxUserId.trim();
+    const robloxUsername = input.robloxUsername.trim();
+    const duplicate = await this.prisma.user.findFirst({
+      where: { OR: [{ email }, { robloxUserId }] },
+      select: { id: true },
+    });
+    if (duplicate) throw new ConflictException("An account already exists for this email or Roblox User ID.");
+
+    const candidateRole = await this.prisma.role.findUnique({ where: { key: "OFFICER_CANDIDATE" } });
+    if (!candidateRole) throw new ConflictException("Candidate account role is not initialized. Contact an administrator.");
+
+    const passwordHash = await argon2.hash(input.password, { type: argon2.argon2id });
+    const rawToken = randomBytes(40).toString("base64url");
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const user = await this.prisma.user.create({
+      data: {
+        email,
+        passwordHash,
+        displayName: input.displayName.trim(),
+        robloxUserId,
+        robloxUsername,
+        status: "INVITED",
+        roles: { create: { role: { connect: { id: candidateRole.id } } } },
+        emailVerificationTokens: {
+          create: { tokenHash: hashToken(rawToken), expiresAt },
+        },
+      },
+      select: { id: true, email: true, displayName: true, robloxUserId: true, robloxUsername: true },
+    });
+
+    const webOrigin = (process.env.WEB_ORIGIN ?? "http://localhost:3000").replace(/\/$/, "");
+    const verificationUrl = webOrigin + "/verify-email?token=" + encodeURIComponent(rawToken);
+    try {
+      const delivered = await this.mailer.sendEmailVerification({ email, verificationUrl });
+      await this.prisma.auditEvent.create({
+        data: { actorId: user.id, action: "APPLICANT_REGISTERED", targetType: "User", targetId: user.id },
+      });
+      return {
+        success: true,
+        message: "Check your email to verify your applicant account.",
+        emailDelivery: delivered ? "EMAIL_SENT" : "DEVELOPMENT_PREVIEW",
+        ...(!delivered && process.env.NODE_ENV !== "production" ? { verificationToken: rawToken, verificationUrl } : {}),
+      };
+    } catch (error) {
+      await this.prisma.user.delete({ where: { id: user.id } });
+      throw error;
+    }
+  }
+
+  async verifyApplicantEmail(token: string) {
+    const tokenHash = hashToken(token);
+    const record = await this.prisma.emailVerificationToken.findUnique({
+      where: { tokenHash },
+      include: { user: true },
+    });
+    const now = new Date();
+    if (!record || record.usedAt || record.expiresAt <= now || record.user.status !== "INVITED") {
+      throw new UnauthorizedException("Verification link is invalid, expired, or already used.");
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.emailVerificationToken.updateMany({
+        where: { id: record.id, usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+      });
+      if (claimed.count !== 1) throw new UnauthorizedException("Verification link has already been used.");
+      await tx.user.update({
+        where: { id: record.userId },
+        data: { emailVerifiedAt: now, status: "ACTIVE" },
+      });
+      await tx.auditEvent.create({
+        data: { actorId: record.userId, action: "APPLICANT_EMAIL_VERIFIED", targetType: "User", targetId: record.userId },
+      });
+    });
+    return { success: true, message: "Email verified. You can now sign in and submit your application." };
   }
 
   async requestPasswordReset(emailInput: string) {
