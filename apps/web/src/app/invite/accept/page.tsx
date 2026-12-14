@@ -17,7 +17,7 @@ export default function AcceptInvitationPage() {
     try {
       const response = await fetch(`${API_URL}/auth/staff-invitations/accept`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, displayName, password }),
+        body: JSON.stringify({ token: token || new URLSearchParams(window.location.search).get("token") || "", displayName, password }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message ?? "This invitation could not be accepted.");
