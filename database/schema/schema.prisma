@@ -44,6 +44,7 @@ model Role {
   createdAt   DateTime         @default(now())
   users       UserRole[]
   permissions RolePermission[]
+  invitations StaffInvitation[]
 
   @@map("roles")
 }
@@ -108,6 +109,7 @@ model StaffInvitation {
   acceptedAt  DateTime?
   createdAt   DateTime  @default(now())
   issuer      User      @relation("InvitationIssuer", fields: [invitedById], references: [id], onDelete: Restrict)
+  role        Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
 
   @@index([email, acceptedAt])
   @@index([expiresAt])
