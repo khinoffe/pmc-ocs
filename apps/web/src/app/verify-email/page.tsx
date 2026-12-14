@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 
 export default function VerifyEmailPage() {
@@ -26,7 +26,7 @@ export default function VerifyEmailPage() {
     });
   }, []);
 
-  async function resend(event: React.FormEvent<HTMLFormElement>) {
+  async function resend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setResendBusy(true); setResendMessage(""); setError("");
     try {
       const response = await fetch(`${API_URL}/auth/applicant/resend-verification`, {
