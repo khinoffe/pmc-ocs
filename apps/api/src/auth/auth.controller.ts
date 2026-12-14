@@ -1,12 +1,10 @@
-import {
-  Body, Controller, Get, Headers, Post, Req, UseGuards,
-} from "@nestjs/common";
-import type { Request } from "express";
+import { Body, Controller, Get, Headers, Post, UseGuards } from "@nestjs/common";
 import { AuthService } from "./auth.service";
-import { CurrentUser, AuthenticatedUser } from "./decorators/current-user.decorator";
-import { JwtAuthGuard } from "./guards/jwt-auth.guard";
+import { AuthenticatedUser, CurrentUser } from "./decorators/current-user.decorator";
+import { LogoutDto } from "./dto/logout.dto";
 import { LoginDto } from "./dto/login.dto";
 import { RefreshDto } from "./dto/refresh.dto";
+import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 
 @Controller("auth")
 export class AuthController {
@@ -24,10 +22,7 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Post("logout")
-  logout(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: RefreshDto,
-  ) {
+  logout(@CurrentUser() user: AuthenticatedUser, @Body() dto: LogoutDto) {
     return this.auth.logout(user.id, user.sessionId, dto.refreshToken);
   }
 
