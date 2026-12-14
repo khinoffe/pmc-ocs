@@ -35,4 +35,28 @@ export class MailerService {
     }
     return true;
   }
+  async sendEmailVerification(input: { email: string; verificationUrl: string }): Promise<boolean> {
+    this.assertAvailable();
+    if (!this.isConfigured()) return false;
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + process.env.RESEND_API_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: process.env.MAIL_FROM,
+        to: [input.email],
+        subject: "Verify your PMC OCS applicant account",
+        text: "Verify your email address to activate your applicant account: " + input.verificationUrl,
+        html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#172a22"><p style="letter-spacing:2px;color:#9b834c;font-size:11px">OFFICER CANDIDATE SCHOOL</p><h1>Verify your email</h1><p>Confirm this email address to activate your applicant portal account.</p><p><a href="' + input.verificationUrl + '" style="display:inline-block;background:#172a22;color:#fff;padding:14px 22px;text-decoration:none">Verify email address</a></p><p style="font-size:12px;color:#68746d">This verification link expires in 24 hours.</p></div>',
+      }),
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      throw new ServiceUnavailableException("Verification email delivery failed: " + detail.slice(0, 300));
+    }
+    return true;
+  }
+
 }
