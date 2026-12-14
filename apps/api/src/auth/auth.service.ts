@@ -143,6 +143,99 @@ export class AuthService {
     return { success: true };
   }
 
+  async createStaffInvitation(actorId: string, emailInput: string, roleKey: string) {
+    const email = emailInput.trim().toLowerCase();
+    const normalizedRole = roleKey.trim().toUpperCase();
+    if (["SUPER_ADMIN", "SYSTEM_ADMIN"].includes(normalizedRole)) {
+      throw new UnauthorizedException("Privileged administrator roles cannot be assigned by invitation.");
+    }
+
+    const role = await this.prisma.role.findUnique({ where: { key: normalizedRole } });
+    if (!role) throw new UnauthorizedException("Unknown staff role.");
+    const existing = await this.prisma.user.findUnique({ where: { email } });
+    if (existing) throw new UnauthorizedException("An account with this email already exists.");
+
+    const rawToken = randomBytes(48).toString("base64url");
+    const invitation = await this.prisma.staffInvitation.create({
+      data: {
+        email,
+        tokenHash: hashToken(rawToken),
+        roleId: role.id,
+        invitedById: actorId,
+        expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
+      },
+    });
+    await this.prisma.auditEvent.create({
+      data: {
+        actorId,
+        action: "STAFF_INVITATION_CREATED",
+        targetType: "StaffInvitation",
+        targetId: invitation.id,
+        metadata: { email, roleKey: normalizedRole },
+      },
+    });
+
+    return {
+      id: invitation.id,
+      email,
+      role: { key: role.key, name: role.name },
+      expiresAt: invitation.expiresAt,
+      invitationToken: rawToken,
+      delivery: "MANUAL_LINK_PENDING_EMAIL_PROVIDER",
+    };
+  }
+
+  async acceptStaffInvitation(token: string, displayNameInput: string, password: string) {
+    const tokenHash = hashToken(token);
+    const invitation = await this.prisma.staffInvitation.findUnique({
+      where: { tokenHash },
+      include: { role: true },
+    });
+    const now = new Date();
+    if (!invitation || invitation.acceptedAt || invitation.expiresAt <= now) {
+      throw new UnauthorizedException("Invitation is invalid, expired, or already used.");
+    }
+
+    const existing = await this.prisma.user.findUnique({ where: { email: invitation.email } });
+    if (existing) throw new UnauthorizedException("An account already exists for this invitation.");
+
+    const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
+    try {
+      const user = await this.prisma.$transaction(async (tx) => {
+        const claimed = await tx.staffInvitation.updateMany({
+          where: { id: invitation.id, tokenHash, acceptedAt: null, expiresAt: { gt: now } },
+          data: { acceptedAt: now },
+        });
+        if (claimed.count !== 1) throw new UnauthorizedException("Invitation has already been used.");
+
+        const created = await tx.user.create({
+          data: {
+            email: invitation.email,
+            displayName: displayNameInput.trim(),
+            passwordHash,
+            status: "ACTIVE",
+            roles: { create: { role: { connect: { id: invitation.roleId } } } },
+          },
+          select: { id: true, email: true, displayName: true, status: true },
+        });
+        await tx.auditEvent.create({
+          data: {
+            actorId: created.id,
+            action: "STAFF_INVITATION_ACCEPTED",
+            targetType: "User",
+            targetId: created.id,
+            metadata: { roleKey: invitation.role.key },
+          },
+        });
+        return created;
+      });
+      return { success: true, user };
+    } catch (error) {
+      if (error instanceof UnauthorizedException) throw error;
+      throw new UnauthorizedException("Invitation could not be accepted. It may have already been used.");
+    }
+  }
+
   async getProfile(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
