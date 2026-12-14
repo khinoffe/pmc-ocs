@@ -33,6 +33,7 @@ export class ApplicationsController {
 
   @UseGuards(JwtAuthGuard, PermissionGuard)
   @RequirePermissions("applications.submit")
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @Post()
   submit(@CurrentUser() user: AuthenticatedUser, @Body() dto: SubmitApplicationDto) {
     return this.applications.submit(user.id, dto);
