@@ -13,7 +13,8 @@
     "db:migrate:dev": "prisma migrate dev --schema prisma/schema.prisma",
     "db:seed": "prisma db seed --schema prisma/schema.prisma",
     "bootstrap:admin": "tsx ../../database/seeds/bootstrap-admin.ts",
-    "test:unit": "tsx --test test/*.test.ts"
+    "test:unit": "tsx --test test/*.test.ts",
+    "db:migrate:deploy": "prisma migrate deploy --schema prisma/schema.prisma"
   },
   "prisma": {
     "seed": "tsx ../../database/seeds/seed.ts"
