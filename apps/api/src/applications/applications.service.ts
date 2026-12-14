@@ -94,7 +94,7 @@ export class ApplicationsService {
       orderBy: { submittedAt: "desc" },
       take: 100,
       select: {
-        id: true, trackingCode: true, status: true, currentRank: true, currentUnit: true,
+        id: true, trackingCode: true, status: true, declaredAge: true, currentRank: true, currentUnit: true,
         currentPosition: true, course: true, program: true, submittedAt: true, updatedAt: true,
         applicant: { select: { displayName: true, robloxUsername: true, robloxUserId: true } },
       },
