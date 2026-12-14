@@ -10,6 +10,7 @@ const permissionDefinitions = [
   ["applications.read", "View recruitment applications"],
   ["applications.submit", "Submit and view own recruitment applications"],
   ["announcements.manage", "Create and publish public recruitment announcements"],
+  ["recruitment.manage", "Open and close recruitment cycles"],
   ["applications.review", "Review and process applications"],
   ["exams.manage", "Manage entrance examinations"],
   ["selection.manage", "Manage interviews and selection decisions"],
@@ -30,9 +31,9 @@ const permissionDefinitions = [
 
 const roleDefinitions: Record<string, { name: string; description: string; permissions: string[] }> = {
   SUPER_ADMIN: { name: "Super Administrator", description: "Full platform authority.", permissions: permissionDefinitions.map(([key]) => key) },
-  SYSTEM_ADMIN: { name: "System Administrator", description: "Technical account, access, and platform administration.", permissions: ["accounts.read","accounts.manage","roles.read","roles.manage","announcements.manage","settings.manage","audit.read","reports.read"] },
-  OCS_SUPERINTENDENT: { name: "OCS Superintendent", description: "Overall OCS oversight and authorized reporting.", permissions: ["applications.read","applications.review","announcements.manage","selection.manage","registration.manage","training.manage","assessments.manage","grades.read","grades.manage","attendance.read","attendance.manage","discipline.read","discipline.manage","reports.read"] },
-  RECRUITMENT_OFFICER: { name: "Recruitment Officer", description: "Recruitment intake and initial application review.", permissions: ["applications.read","applications.review","announcements.manage","reports.read"] },
+  SYSTEM_ADMIN: { name: "System Administrator", description: "Technical account, access, and platform administration.", permissions: ["accounts.read","accounts.manage","roles.read","roles.manage","announcements.manage","recruitment.manage","settings.manage","audit.read","reports.read"] },
+  OCS_SUPERINTENDENT: { name: "OCS Superintendent", description: "Overall OCS oversight and authorized reporting.", permissions: ["applications.read","applications.review","announcements.manage","recruitment.manage","selection.manage","registration.manage","training.manage","assessments.manage","grades.read","grades.manage","attendance.read","attendance.manage","discipline.read","discipline.manage","reports.read"] },
+  RECRUITMENT_OFFICER: { name: "Recruitment Officer", description: "Recruitment intake and initial application review.", permissions: ["applications.read","applications.review","announcements.manage","recruitment.manage","reports.read"] },
   ADMISSION_OFFICER: { name: "Admission Officer", description: "Admission screening and candidate processing.", permissions: ["applications.read","applications.review","exams.manage","selection.manage","registration.manage"] },
   EVALUATOR: { name: "Evaluator", description: "Assigned interview and selection evaluations.", permissions: ["applications.read","selection.manage"] },
   REGISTRAR: { name: "Registrar", description: "Candidate registration and registration documents.", permissions: ["registration.manage","cor.manage","grades.read","attendance.read"] },
