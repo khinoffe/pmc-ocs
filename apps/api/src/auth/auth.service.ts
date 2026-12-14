@@ -163,6 +163,43 @@ export class AuthService {
     return { success: true, message: "Email verified. You can now sign in and submit your application." };
   }
 
+  async resendApplicantVerification(emailInput: string) {
+    this.mailer.assertAvailable();
+    const email = emailInput.trim().toLowerCase();
+    const generic = { success: true, message: "If an unverified applicant account exists for that email, a new verification link will be sent." };
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user || user.status !== "INVITED" || user.emailVerifiedAt) return generic;
+
+    const rawToken = randomBytes(40).toString("base64url");
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    const tokenRecord = await this.prisma.$transaction(async (tx) => {
+      await tx.emailVerificationToken.updateMany({
+        where: { userId: user.id, usedAt: null }, data: { usedAt: now },
+      });
+      const created = await tx.emailVerificationToken.create({
+        data: { userId: user.id, tokenHash: hashToken(rawToken), expiresAt },
+      });
+      await tx.auditEvent.create({
+        data: { actorId: user.id, action: "APPLICANT_VERIFICATION_RESENT", targetType: "User", targetId: user.id },
+      });
+      return created;
+    });
+    const webOrigin = (process.env.WEB_ORIGIN ?? "http://localhost:3000").replace(/\\/$/, "");
+    const verificationUrl = webOrigin + "/verify-email?token=" + encodeURIComponent(rawToken);
+    try {
+      const delivered = await this.mailer.sendEmailVerification({ email, verificationUrl });
+      return {
+        ...generic,
+        emailDelivery: delivered ? "EMAIL_SENT" : "DEVELOPMENT_PREVIEW",
+        ...(!delivered && process.env.NODE_ENV !== "production" ? { verificationToken: rawToken, verificationUrl } : {}),
+      };
+    } catch (error) {
+      await this.prisma.emailVerificationToken.update({ where: { id: tokenRecord.id }, data: { usedAt: new Date() } });
+      throw error;
+    }
+  }
+
   async requestPasswordReset(emailInput: string) {
     this.mailer.assertAvailable();
     const email = emailInput.trim().toLowerCase();
