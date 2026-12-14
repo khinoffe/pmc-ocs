@@ -1,4 +1,4 @@
-import { IsBoolean, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { IsBoolean, IsDateString, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 
 export class CreateAnnouncementDto {
   @IsString()
@@ -19,4 +19,12 @@ export class CreateAnnouncementDto {
   @IsOptional()
   @IsBoolean()
   isPublished?: boolean;
+
+  @IsOptional()
+  @IsDateString()
+  startsAt?: string;
+
+  @IsOptional()
+  @IsDateString()
+  endsAt?: string;
 }
