@@ -15,33 +15,24 @@ Establish secure account identity, session handling, role assignment, and server
 - Log security-sensitive events without logging passwords, tokens, or unnecessary personal data.
 
 ## Role catalog
-Initial roles to seed:
-- SUPER_ADMIN
-- SYSTEM_ADMIN
-- OCS_SUPERINTENDENT
-- RECRUITMENT_OFFICER
-- ADMISSION_OFFICER
-- EVALUATOR
-- REGISTRAR
-- TRAINING_OFFICER
-- INSTRUCTOR
-- ACADEMIC_OFFICER
-- DISCIPLINARY_OFFICER
-- OFFICER_CANDIDATE
+SUPER_ADMIN, SYSTEM_ADMIN, OCS_SUPERINTENDENT, RECRUITMENT_OFFICER, ADMISSION_OFFICER, EVALUATOR, REGISTRAR, TRAINING_OFFICER, INSTRUCTOR, ACADEMIC_OFFICER, DISCIPLINARY_OFFICER, OFFICER_CANDIDATE.
 
-Public visitors and applicants are not privileged staff roles. Fine-grained permissions are attached to roles and checked by API guards.
-
-## Planned implementation
-- [ ] Account, role, permission, session, and invitation schema.
-- [ ] Password hashing and credential validation.
-- [ ] Access token issuance and refresh-token rotation.
-- [ ] Login, logout, refresh, and current-user endpoints.
-- [ ] Role/permission guards and decorators.
-- [ ] Invite-only staff provisioning.
-- [ ] Initial role and permission seed data.
-- [ ] Security event audit trail.
-- [ ] Automated tests for authentication and authorization.
-- [ ] Production MFA integration and account recovery policy.
+## Implementation progress
+- [x] Account, role, permission, session, invitation, and audit schema.
+- [x] Argon2id password verification.
+- [x] Short-lived signed access token issuance.
+- [x] Refresh-token hashing and rotation.
+- [x] Login, logout, refresh, and current-user endpoints.
+- [x] JWT authentication guard with active-session validation.
+- [x] Permission decorator and database-backed permission guard.
+- [x] Idempotent initial role and permission seed script.
+- [x] Security and authorization documentation.
+- [ ] Staff invitation creation and acceptance workflow.
+- [ ] Email verification and password reset.
+- [ ] MFA for privileged roles.
+- [ ] Login rate limiting and security monitoring.
+- [ ] Automated authentication and authorization tests.
+- [ ] Install dependencies, generate Prisma client, validate schema, migrate, seed, and run application builds.
 
 ## Acceptance criteria
 1. Passwords are stored only as Argon2id hashes.
@@ -52,3 +43,4 @@ Public visitors and applicants are not privileged staff roles. Fine-grained perm
 6. Access is denied by default when role or permission checks fail.
 7. Authentication events are auditable without exposing credentials.
 8. Automated tests cover success and failure paths.
+9. Record-level authorization is enforced by each business module before release.
