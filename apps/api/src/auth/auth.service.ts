@@ -219,6 +219,7 @@ export class AuthService {
             email: invitation.email,
             displayName: displayNameInput.trim(),
             passwordHash,
+            emailVerifiedAt: now,
             status: "ACTIVE",
             roles: { create: { role: { connect: { id: invitation.roleId } } } },
           },
