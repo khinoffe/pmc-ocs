@@ -3,20 +3,10 @@ import { randomBytes } from "node:crypto";
 import { ApplicationStatus } from "../generated/prisma";
 import { PrismaService } from "../prisma/prisma.service";
 import { SubmitApplicationDto } from "./dto/submit-application.dto";
+import { canTransitionApplicationStatus } from "./application-workflow";
 import { UpdateApplicationStatusDto } from "./dto/update-application-status.dto";
 
-const TRANSITIONS: Record<string, string[]> = {
-  SUBMITTED: ["UNDER_REVIEW", "FOR_CORRECTION", "REJECTED"],
-  UNDER_REVIEW: ["FOR_CORRECTION", "FOR_EXAMINATION", "REJECTED"],
-  FOR_CORRECTION: ["SUBMITTED", "REJECTED"],
-  FOR_EXAMINATION: ["EXAMINATION_COMPLETED", "REJECTED"],
-  EXAMINATION_COMPLETED: ["PASSED", "FAILED"],
-  PASSED: ["FINAL_APPLICATION", "REJECTED", "WAITLISTED"],
-  FINAL_APPLICATION: ["FOR_INTERVIEW", "REJECTED"],
-  FOR_INTERVIEW: ["FOR_SELECTION_BOARD", "REJECTED"],
-  FOR_SELECTION_BOARD: ["ACCEPTED", "REJECTED", "WAITLISTED"],
-  WAITLISTED: ["ACCEPTED", "REJECTED"],
-};
+
 
 @Injectable()
 export class ApplicationsService {
@@ -104,7 +94,7 @@ export class ApplicationsService {
   async updateStatus(applicationId: string, reviewerId: string, dto: UpdateApplicationStatusDto) {
     const application = await this.prisma.application.findUnique({ where: { id: applicationId } });
     if (!application) throw new NotFoundException("Application not found.");
-    if (!(TRANSITIONS[application.status] ?? []).includes(dto.status)) {
+    if (!canTransitionApplicationStatus(application.status, dto.status)) {
       throw new ConflictException("That application status transition is not permitted.");
     }
 
