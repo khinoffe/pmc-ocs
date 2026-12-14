@@ -7,6 +7,8 @@ import { RequirePermissions } from "./decorators/require-permissions.decorator";
 import { AcceptInvitationDto } from "./dto/accept-invitation.dto";
 import { CreateInvitationDto } from "./dto/create-invitation.dto";
 import { LoginDto } from "./dto/login.dto";
+import { RequestPasswordResetDto } from "./dto/request-password-reset.dto";
+import { ResetPasswordDto } from "./dto/reset-password.dto";
 import { RegisterApplicantDto } from "./dto/register-applicant.dto";
 import { VerifyEmailDto } from "./dto/verify-email.dto";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
@@ -50,6 +52,18 @@ export class AuthController {
   @Post("applicant/verify-email")
   verifyApplicantEmail(@Body() dto: VerifyEmailDto) {
     return this.auth.verifyApplicantEmail(dto.token);
+  }
+
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @Post("password/forgot")
+  requestPasswordReset(@Body() dto: RequestPasswordResetDto) {
+    return this.auth.requestPasswordReset(dto.email);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post("password/reset")
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.auth.resetPassword(dto.token, dto.newPassword);
   }
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
