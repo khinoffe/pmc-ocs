@@ -9,6 +9,8 @@ import { CreateInvitationDto } from "./dto/create-invitation.dto";
 import { LoginDto } from "./dto/login.dto";
 import { RequestPasswordResetDto } from "./dto/request-password-reset.dto";
 import { ResetPasswordDto } from "./dto/reset-password.dto";
+import { RegisterApplicantDto } from "./dto/register-applicant.dto";
+import { VerifyEmailDto } from "./dto/verify-email.dto";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { PermissionGuard } from "./guards/permission.guard";
 import { readCookie } from "./security/cookies";
@@ -38,6 +40,18 @@ export class AuthController {
   private clearSessionCookies(response: Response) {
     response.clearCookie(ACCESS_COOKIE, this.cookieOptions("/api/v1", 0));
     response.clearCookie(REFRESH_COOKIE, this.cookieOptions("/api/v1/auth", 0));
+  }
+
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @Post("applicant/register")
+  registerApplicant(@Body() dto: RegisterApplicantDto) {
+    return this.auth.registerApplicant(dto);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post("applicant/verify-email")
+  verifyApplicantEmail(@Body() dto: VerifyEmailDto) {
+    return this.auth.verifyApplicantEmail(dto.token);
   }
 
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
