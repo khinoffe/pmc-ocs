@@ -1,16 +1,34 @@
 {
-  "name":"pmc-ocs","version":"0.1.0","private":true,
-  "description":"Roblox roleplay Officer Candidate School management platform",
-  "packageManager":"pnpm@10.0.0","engines":{"node":">=22"},
-  "scripts":{
-    "dev:web":"pnpm --filter @pmc-ocs/web dev",
-    "dev:api":"pnpm --filter @pmc-ocs/api start:dev",
-    "build:web":"pnpm --filter @pmc-ocs/web build",
-    "build:api":"pnpm --filter @pmc-ocs/api build",
-    "db:generate":"pnpm --filter @pmc-ocs/api exec prisma generate --schema ../../database/schema/schema.prisma",
-    "db:validate":"pnpm --filter @pmc-ocs/api exec prisma validate --schema ../../database/schema/schema.prisma",
-    "typecheck":"pnpm -r typecheck",
-    "check:format":"prettier --check .","format":"prettier --write ."
+  "name": "pmc-ocs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Roblox roleplay Officer Candidate School management platform",
+  "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": ">=22"
   },
-  "devDependencies":{"prettier":"^3.5.0","typescript":"^5.8.0"}
+  "scripts": {
+    "dev:web": "pnpm --filter @pmc-ocs/web dev",
+    "dev:api": "pnpm --filter @pmc-ocs/api start:dev",
+    "build:web": "pnpm --filter @pmc-ocs/web build",
+    "build:api": "pnpm --filter @pmc-ocs/api build",
+    "db:generate": "pnpm --filter @pmc-ocs/api exec prisma generate --schema ../../database/schema/schema.prisma",
+    "db:validate": "pnpm --filter @pmc-ocs/api exec prisma validate --schema ../../database/schema/schema.prisma",
+    "typecheck": "pnpm -r typecheck",
+    "check:format": "prettier --check .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "^3.5.0",
+    "typescript": "^5.8.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "argon2",
+      "esbuild",
+      "prisma"
+    ]
+  }
 }
