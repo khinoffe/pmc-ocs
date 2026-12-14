@@ -67,7 +67,7 @@ export class PublicService {
       data: {
         title: dto.title.trim(),
         slug: dto.slug.toLowerCase().trim(),
-        description: dto.description?.trim(),
+        description: dto.description?.trim() ?? null,
         opensAt,
         closesAt,
         status: "DRAFT",
