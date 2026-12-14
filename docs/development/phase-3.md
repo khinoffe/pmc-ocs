@@ -17,6 +17,8 @@
 - [x] Phase 3 database migration for announcements, cycles, applications, reviews, and email verification.
 - [x] Applicant registration, verification, application, tracking, and staff review screens.
 - [x] Responsive public homepage and staff review layout.
+- [x] Staff application queue API supports status filtering, text search, bounded pagination, and total-page metadata.
+- [x] Staff can retrieve application review history, including reviewer and internal notes, with applications.read permission.
 
 ## API routes
 ### Public
@@ -31,7 +33,8 @@
 - POST /api/v1/applications
 - GET /api/v1/applications/mine
 - GET /api/v1/applications/track/:trackingCode
-- GET /api/v1/applications (applications.read)
+- GET /api/v1/applications (applications.read; query: status, search, page, pageSize)
+- GET /api/v1/applications/:id/history (applications.read)
 - PATCH /api/v1/applications/:id/status (applications.review)
 
 ### Recruitment content management
@@ -40,17 +43,25 @@
 - PATCH /api/v1/public/recruitment-cycles/:id/status (recruitment.manage)
 
 ## Remaining before Phase 3 acceptance
-- [x] Run and pass CI: Prisma generation/validation, disposable PostgreSQL migrations, role/permission seeding, unit tests, typechecks, and both application builds.
-- [x] Apply both Prisma migrations and seed roles/permissions against disposable PostgreSQL in CI.\n- [ ] Repeat migration and seed verification against the actual staging database.
+- [x] CI: Prisma generation/validation, disposable PostgreSQL migrations, role/permission seeding, unit tests, typechecks, and both application builds.
+- [x] Apply both Prisma migrations and seed roles/permissions against disposable PostgreSQL in CI.
+- [x] Add bounded staff queue filters and pagination at the API layer.
+- [x] Add permission-gated application review history endpoint.
 - [ ] Add automated integration tests for applicant registration, verification, submission, tracking, and review permissions.
-- [ ] Add staff queue filters, pagination, and detailed application history.
 - [ ] Add announcement editing, scheduling controls, and public announcement detail pages.
 - [ ] Add applicant email resend and expired-verification recovery.
-- [ ] Verify Roblox identity ownership if the community requires stronger account proof.
+- [ ] Verify Roblox identity ownership if stronger account proof is required.
 - [ ] Perform end-to-end browser acceptance testing with a test recruitment cycle.
+- [ ] Confirm staff UI consumes the new pagination/filter contract and displays review history.
+
+## Queue API contract
+GET /api/v1/applications?status=UNDER_REVIEW&search=alpha&page=1&pageSize=20
+
+Returns an object with data and pagination fields: page, pageSize, total, totalPages, hasNextPage, and hasPreviousPage. pageSize is capped at 50. Search matches tracking code, roleplay rank/unit, candidate display name, Roblox username, and Roblox User ID.
 
 ## Data protection
 - Roblox identity fields refer to the roleplay account, not legal identity.
 - The age field is the roleplay character's declared age, not real-world age.
 - Tracking lookup returns only tracking code, status, and timestamps.
 - Candidate records are restricted by authenticated identity; staff access is permission-checked.
+- Review history contains internal staff notes and is not exposed through public tracking or candidate self-service endpoints.
