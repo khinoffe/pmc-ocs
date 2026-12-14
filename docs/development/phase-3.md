@@ -2,6 +2,8 @@
 
 ## Implemented in this branch
 - [x] Public homepage shows published announcements and currently open recruitment cycles.
+- [x] Public announcement detail lookup by published slug.
+- [x] Announcement editing, publication controls, and scheduled start/end windows are permission-gated and audited.
 - [x] Applicant account registration using email and Roblox account identifiers.
 - [x] Roblox User ID and username input validation.
 - [x] Applicant email verification with a one-time hashed 24-hour token.
@@ -23,6 +25,8 @@
 ## API routes
 ### Public
 - GET /api/v1/public/announcements
+- GET /api/v1/public/announcements/:slug (published, currently visible announcements only)
+- PATCH /api/v1/public/announcements/:id (announcements.manage; editable fields: title, excerpt, content, isPublished, startsAt, endsAt)
 - GET /api/v1/public/recruitment-cycles
 
 ### Applicant account
@@ -48,8 +52,8 @@
 - [x] Add bounded staff queue filters and pagination at the API layer.
 - [x] Add permission-gated application review history endpoint.
 - [ ] Add automated integration tests for applicant registration, verification, submission, tracking, and review permissions.
-- [ ] Add announcement editing, scheduling controls, and public announcement detail pages.
-- [ ] Add applicant email resend and expired-verification recovery.
+- [x] Add announcement editing, scheduling controls, and public announcement detail API.
+- [x] Add applicant email resend and expired-verification recovery endpoint. The endpoint invalidates earlier unused tokens and sends a new 24-hour token.
 - [ ] Verify Roblox identity ownership if stronger account proof is required.
 - [ ] Perform end-to-end browser acceptance testing with a test recruitment cycle.
 - [ ] Confirm staff UI consumes the new pagination/filter contract and displays review history.
