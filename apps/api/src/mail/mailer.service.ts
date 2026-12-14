@@ -35,4 +35,29 @@ export class MailerService {
     }
     return true;
   }
+
+  async sendPasswordReset(input: { email: string; resetUrl: string }): Promise<boolean> {
+    this.assertAvailable();
+    if (!this.isConfigured()) return false;
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + process.env.RESEND_API_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: process.env.MAIL_FROM,
+        to: [input.email],
+        subject: "Reset your PMC OCS portal password",
+        text: "Use this one-time link to reset your password within one hour: " + input.resetUrl,
+        html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#172a22"><p style="letter-spacing:2px;color:#9b834c;font-size:11px">OFFICER CANDIDATE SCHOOL</p><h1>Reset your password</h1><p>We received a request to reset your portal password.</p><p><a href="' + input.resetUrl + '" style="display:inline-block;background:#172a22;color:#fff;padding:14px 22px;text-decoration:none">Reset password</a></p><p style="font-size:12px;color:#68746d">This one-time link expires in one hour. If you did not request this, ignore this email.</p></div>',
+      }),
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      throw new ServiceUnavailableException("Password reset email delivery failed: " + detail.slice(0, 300));
+    }
+    return true;
+  }
+
 }
