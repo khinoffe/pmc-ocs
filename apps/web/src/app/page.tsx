@@ -1,2 +1,110 @@
-const cards=[["01","Recruitment & Admissions","Applications, entrance examinations, interviews, and selection decisions."],["02","Officer Candidate Training","Training batches, six learning phases, subjects, schedules, and progress."],["03","Academic Records","Attendance, assessments, evaluations, and registration records in one portal."]];
-export default function HomePage(){return <main className="min-h-screen"><header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-10"><div className="flex items-center gap-3"><div className="grid size-12 place-items-center rounded-xl bg-pmc-deep text-sm font-bold tracking-widest text-pmc-gold">OCS</div><div><p className="text-sm font-bold tracking-[.16em] text-pmc-deep">OFFICER CANDIDATE SCHOOL</p><p className="mt-1 text-[10px] tracking-[.24em] text-pmc-muted">MANAGEMENT PORTAL</p></div></div><span className="hidden rounded-full border border-pmc-gold/50 px-4 py-2 text-xs font-semibold text-pmc-forest sm:inline-flex">COMMUNITY ROLEPLAY PLATFORM</span></header><section className="mx-auto grid min-h-[68vh] max-w-7xl items-center gap-12 px-6 pb-20 pt-12 lg:grid-cols-[1.15fr_.85fr] lg:px-10"><div><p className="mb-6 flex items-center gap-3 text-xs font-bold uppercase tracking-[.24em] text-pmc-forest"><span className="h-px w-10 bg-pmc-gold"/>Leadership • Discipline • Service</p><h1 className="max-w-3xl text-5xl font-semibold leading-[1.05] tracking-tight text-pmc-deep sm:text-6xl lg:text-7xl">Develop the next generation of <span className="text-pmc-forest">leaders.</span></h1><p className="mt-7 max-w-2xl text-base leading-8 text-pmc-muted sm:text-lg">A unified digital environment for recruitment, officer candidate training, academic administration, and candidate records.</p><a href="#about" className="mt-10 inline-flex min-h-12 items-center rounded-lg bg-pmc-deep px-6 text-sm font-semibold text-white transition hover:bg-pmc-forest">Explore the portal</a><p className="mt-8 max-w-xl text-xs leading-6 text-pmc-muted">Unofficial Roblox roleplay community project. Not an official Philippine government or Philippine Marine Corps website.</p></div><div className="relative"><div className="absolute -inset-5 rounded-[2rem] border border-pmc-gold/30"/><div className="relative rounded-3xl bg-pmc-deep p-8 text-white shadow-institutional sm:p-10"><div className="flex justify-between text-xs font-semibold tracking-[.22em] text-pmc-gold"><span>OCS PORTAL</span><span className="text-white/50">FOUNDATION BUILD</span></div><div className="my-12 border-y border-white/10 py-10"><div className="mx-auto grid size-28 place-items-center rounded-full border border-pmc-gold/70"><div className="grid size-20 place-items-center rounded-full bg-pmc-forest text-xs font-bold leading-6 tracking-[.2em] text-pmc-gold">PMC<br/>OCS</div></div><p className="mt-8 text-center text-2xl font-semibold tracking-wide">ACADEMIC & TRAINING</p><p className="mt-2 text-center text-xs tracking-[.22em] text-white/55">MANAGEMENT SYSTEM</p></div><div className="grid grid-cols-3 gap-3 text-center">{[["06","TRAINING PHASES"],["01","UNIFIED PORTAL"],["RBAC","ACCESS MODEL"]].map(([v,l])=><div key={l}><p className="text-xl font-semibold text-pmc-gold">{v}</p><p className="mt-2 text-[9px] leading-4 tracking-[.12em] text-white/55">{l}</p></div>)}</div></div></div></section><section id="about" className="border-t border-pmc-forest/10 bg-white/60"><div className="mx-auto max-w-7xl px-6 py-20 lg:px-10"><p className="text-xs font-bold uppercase tracking-[.22em] text-pmc-gold">One coordinated system</p><h2 className="mt-4 max-w-2xl text-3xl font-semibold tracking-tight text-pmc-deep sm:text-4xl">From application to candidate development.</h2><div className="mt-12 grid gap-5 md:grid-cols-3">{cards.map(([n,t,d])=><article key={n} className="rounded-2xl border border-pmc-forest/10 bg-white p-7 shadow-sm"><span className="text-sm font-bold tracking-widest text-pmc-gold">{n}</span><h3 className="mt-8 text-lg font-semibold text-pmc-deep">{t}</h3><p className="mt-3 text-sm leading-7 text-pmc-muted">{d}</p></article>)}</div></div></section><footer className="mx-auto flex max-w-7xl justify-between px-6 py-8 text-xs text-pmc-muted lg:px-10"><span>PMC OCS Management Portal</span><span>Foundation release • Phase 1</span></footer></main>}
+"use client";
+
+import { FormEvent, useState } from "react";
+
+type LoginResponse = {
+  accessToken: string;
+  expiresIn: number;
+  user: { displayName: string; email: string | null; roles: string[] };
+};
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
+
+export default function HomePage() {
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [account, setAccount] = useState<LoginResponse["user"] | null>(null);
+  const [accessToken, setAccessToken] = useState("");
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`${API_URL}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier, password }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message ?? "Unable to sign in. Check your credentials.");
+      const result = data as LoginResponse;
+      setAccount(result.user);
+      setAccessToken(result.accessToken);
+      setPassword("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "A connection error occurred.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleLogout() {
+    if (accessToken) {
+      await fetch(`${API_URL}/auth/logout`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }).catch(() => undefined);
+    }
+    setAccount(null);
+    setAccessToken("");
+    setIdentifier("");
+  }
+
+  return (
+    <main className="site-shell">
+      <nav className="topbar">
+        <a className="brand" href="/" aria-label="Officer Candidate School home">
+          <span className="brand-mark">OCS</span>
+          <span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span>
+        </a>
+        <a className="nav-link" href="#about">About the Academy <span>↗</span></a>
+      </nav>
+      <section className="hero">
+        <div className="hero-copy">
+          <div className="eyebrow"><span className="eyebrow-line" /> CANDIDATE DEVELOPMENT PROGRAM</div>
+          <h1>Earn the trust.<br /><em>Lead with purpose.</em></h1>
+          <p className="hero-description">A structured candidate experience for recruitment, selection, training, and officer development within the PMC roleplay community.</p>
+          <div className="hero-meta"><span><i className="status-dot" /> APPLICATION PORTAL</span><span className="meta-divider" /><span>SECURE CANDIDATE ACCESS</span></div>
+          <div className="hero-note"><span className="note-rule" /><p>Discipline is a habit. Leadership is a responsibility.</p></div>
+        </div>
+        <aside className="login-card">
+          <div className="card-topline"><span>SECURE ACCESS</span><span className="lock-icon">◆</span></div>
+          {account ? (
+            <div className="signed-in">
+              <div className="success-mark">✓</div>
+              <p className="form-kicker">AUTHENTICATION COMPLETE</p>
+              <h2>Welcome, {account.displayName}.</h2>
+              <p className="form-subtitle">Your credentials were accepted. Your assigned portal workspace will be connected in the next implementation step.</p>
+              <div className="role-list">{account.roles.map((role) => <span key={role}>{role.replaceAll("_", " ")}</span>)}</div>
+              <button className="submit-button" onClick={handleLogout}>Sign out <span>→</span></button>
+            </div>
+          ) : (
+            <>
+              <p className="form-kicker">CANDIDATE & STAFF PORTAL</p>
+              <h2>Welcome back.</h2>
+              <p className="form-subtitle">Sign in to continue to your OCS workspace.</p>
+              <form onSubmit={handleLogin}>
+                <label htmlFor="identifier">EMAIL OR ROBLOX USER ID</label>
+                <input id="identifier" autoComplete="username" value={identifier} onChange={(event) => setIdentifier(event.target.value)} placeholder="Enter your registered email or ID" required />
+                <div className="password-label"><label htmlFor="password">PASSWORD</label><span>Protected sign-in</span></div>
+                <input id="password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" required />
+                {error && <p className="form-error" role="alert">{error}</p>}
+                <button className="submit-button" type="submit" disabled={busy}>{busy ? "Authenticating…" : "Sign in to portal"} <span>→</span></button>
+              </form>
+              <div className="card-foot"><span>STAFF ACCESS BY INVITATION</span><span>ENCRYPTED SESSION</span></div>
+            </>
+          )}
+        </aside>
+      </section>
+      <section className="info-strip" id="about">
+        <div><span className="strip-number">01</span><span><strong>RECRUITMENT</strong><small>Application & candidate screening</small></span></div>
+        <div><span className="strip-number">02</span><span><strong>SELECTION</strong><small>Assessment & board evaluation</small></span></div>
+        <div><span className="strip-number">03</span><span><strong>TRAINING</strong><small>Structured phases & performance</small></span></div>
+        <div><span className="strip-number">04</span><span><strong>RECORDS</strong><small>Registration & candidate progress</small></span></div>
+      </section>
+      <footer><span>PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span>© {new Date().getFullYear()} OCS</span></footer>
+    </main>
+  );
+}
