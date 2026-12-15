@@ -10,6 +10,7 @@
 - Applicant email-verification resend with generic response, token rotation, and one-time hashed tokens.
 - Recruitment cycle creation and status management.
 - CI validates Prisma, applies migrations and seeds on disposable PostgreSQL, runs tests/typechecks and builds API/web.
+- Opt-in black-box integration test covering applicant registration, verification-token rotation and replay protection, login/session cookies, staff queue permission denial, application submission, candidate history, public tracking, duplicate-application prevention, and logout.
 
 ## Routes
 - GET /api/v1/public/announcements
@@ -29,6 +30,16 @@
 - GET /api/v1/applications/:id/history (applications.read)
 - PATCH /api/v1/applications/:id/status (applications.review)
 
+## Integration test execution
+
+Run against a disposable staging environment only. The API must be configured for development-preview email delivery, and a recruitment cycle must already be open. The test creates a synthetic applicant account and one application; remove those records after the run if the environment is shared.
+
+```bash
+RUN_RECRUITMENT_INTEGRATION=true API_BASE_URL=http://localhost:4000 pnpm --filter @pmc-ocs/api test:integration
+```
+
+The test deliberately skips unless both opt-in variables are supplied and refuses to run when NODE_ENV=production. It expects the registration/resend endpoints to return development-preview verification tokens; do not enable this mode in production.
+
 ## Announcement scheduling
 A published announcement is visible only when its start time is absent or has passed and its end time is absent or has not passed. Editors can unpublish by setting isPublished=false. A start/end window with end at or before start is rejected. Times are ISO-8601 timestamps; use explicit timezone offsets.
 
@@ -36,10 +47,10 @@ A published announcement is visible only when its start time is absent or has pa
 The endpoint accepts an email address but always returns the same generic success message, whether an unverified account exists or not. Existing unused tokens are invalidated before a fresh 24-hour token is issued. Requests are rate-limited. Production delivery requires Resend configuration.
 
 ## Remaining acceptance work
-- [ ] Automated integration tests for registration, verification, submission, tracking, and permission denial.
+- [ ] Run the automated integration suite against disposable staging with an open test recruitment cycle and preview email delivery.
 - [ ] Frontend admin screens for announcement editing/scheduling.
 - [ ] Frontend resend-verification action and expired-link recovery UX.
-- [ ] Confirm staff UI consumes queue pagination/filter contract and displays review history.
+- [ ] Confirm staff UI consumes the queue pagination/filter contract and displays review history.
 - [ ] Roblox account ownership verification if required by the community.
 - [ ] End-to-end browser acceptance with a test recruitment cycle and configured email sender.
 
