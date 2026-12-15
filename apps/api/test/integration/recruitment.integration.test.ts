@@ -120,6 +120,20 @@ test(
       });
       assert.equal(forbiddenQueue.response.status, 403, "applicants must not access the staff queue");
 
+      const forbiddenAnnouncements = await request("/public/announcements/manage", {
+        headers: { cookie: cookies },
+      });
+      assert.equal(forbiddenAnnouncements.response.status, 403, "applicants must not manage announcements");
+
+      const forbiddenRecruitment = await request("/public/recruitment-cycles/manage", {
+        headers: { cookie: cookies },
+      });
+      assert.equal(forbiddenRecruitment.response.status, 403, "applicants must not manage recruitment cycles");
+
+      const publicCycles = await request("/public/recruitment-cycles");
+      assert.equal(publicCycles.response.status, 200);
+      assert.ok(publicCycles.body.some((item: { slug: string }) => item.slug === "integration-" + suffix));
+
       const applicationPayload = {
         declaredAge: 21,
         currentRank: "Candidate",
