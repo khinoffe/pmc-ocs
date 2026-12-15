@@ -1,4 +1,4 @@
-import { IsDateString, IsEnum, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { IsDateString, IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from "class-validator";
 
 export enum PersonnelState {
   ACTIVE = "ACTIVE",
@@ -37,7 +37,7 @@ export class CreateUnitDto {
 export class CreateRankDto {
   @IsString() @MinLength(2) @MaxLength(24) code!: string;
   @IsString() @MinLength(2) @MaxLength(80) name!: string;
-  @IsString() level!: number;
+  @IsInt() @Min(1) @Max(1000) level!: number;
   @IsOptional() @IsString() @MaxLength(500) description?: string;
 }
 
