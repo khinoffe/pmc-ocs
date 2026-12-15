@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useState } from "react";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Announcement = {
   id: string; slug: string; title: string; excerpt: string; content: string;
-  isPublished: boolean; publishedAt: string | null; startsAt: string | null; endsAt: string | null;
+  isPublished: boolean; publishedAt: string | null; startsAt: string | null; endsAt: string | null; updatedAt: string;
 };
 type Draft = { title: string; excerpt: string; content: string; startsAt: string; endsAt: string; isPublished: boolean };
 const emptyDraft: Draft = { title: "", excerpt: "", content: "", startsAt: "", endsAt: "", isPublished: false };
