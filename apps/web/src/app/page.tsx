@@ -106,7 +106,7 @@ export default function HomePage() {
               <h2>Welcome, {account.displayName}.</h2>
               <p className="form-subtitle">Your role-based portal access is ready. Choose the workspace available to your account.</p>
               <div className="role-list">{account.roles.map((role) => <span key={role}>{role.replaceAll("_", " ")}</span>)}</div>
-              <div className="portal-workspaces">{account.roles.includes("OFFICER_CANDIDATE") ? <a href="/track">Track my application <span>→</span></a> : <><a href="/staff/applications">Application review queue <span>→</span></a>{account.roles.some((role) => ["SUPER_ADMIN", "SYSTEM_ADMIN", "OCS_SUPERINTENDENT", "RECRUITMENT_OFFICER"].includes(role)) && <><a href="/staff/announcements">Manage announcements <span>→</span></a><a href="/staff/recruitment">Manage recruitment cycles <span>→</span></a></>}</>}</div>
+              <div className="portal-workspaces">{account.roles.includes("OFFICER_CANDIDATE") ? <><a href="/apply">Submit an application <span>→</span></a><a href="/track">Track my application <span>→</span></a></> : <><a href="/staff/applications">Application review queue <span>→</span></a>{account.roles.some((role) => ["SUPER_ADMIN", "SYSTEM_ADMIN", "OCS_SUPERINTENDENT", "RECRUITMENT_OFFICER"].includes(role)) && <><a href="/staff/announcements">Manage announcements <span>→</span></a><a href="/staff/recruitment">Manage recruitment cycles <span>→</span></a></>}</>}</div>
               <button className="submit-button" onClick={handleLogout}>Sign out <span>→</span></button>
             </div>
           ) : (
