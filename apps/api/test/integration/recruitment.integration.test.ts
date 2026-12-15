@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { PrismaClient } from "../../src/generated/prisma";
 
 const enabled =
@@ -22,7 +22,7 @@ test(
     const suffix = randomUUID().replace(/-/g, "").slice(0, 12);
     const email = \`ocs-integration-\${suffix}@example.test\`;
     const password = "Integration-Test-Password-2026!";
-    const robloxUserId = String(BigInt("7" + randomUUID().replace(/-/g, "").slice(0, 17)));
+    const robloxUserId = String(randomInt(100_000_000, 999_999_999));
     const robloxUsername = \`OCSTest_\${suffix.slice(0, 8)}\`;
     let cycleId: string | undefined;
 
