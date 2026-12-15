@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "nest build",
+    "build": "nest build && node scripts/copy-prisma-client.mjs",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main",
@@ -15,8 +15,7 @@
     "bootstrap:admin": "tsx ../../database/seeds/bootstrap-admin.ts",
     "test:unit": "tsx --test test/*.test.ts",
     "test:integration": "tsx --test test/integration/*.test.ts",
-    "db:migrate:deploy": "prisma migrate deploy --schema prisma/schema.prisma",
-    "postbuild": "node scripts/copy-prisma-client.mjs"
+    "db:migrate:deploy": "prisma migrate deploy --schema prisma/schema.prisma"
   },
   "prisma": {
     "seed": "tsx ../../database/seeds/seed.ts"
