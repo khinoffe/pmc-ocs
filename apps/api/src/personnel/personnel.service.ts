@@ -89,6 +89,6 @@ export class PersonnelService {
   async createPosition(dto: CreatePositionDto) {
     const code = dto.code.trim().toUpperCase();
     if (await this.prisma.position.findUnique({ where: { code } })) throw new ConflictException("Position code already exists.");
-    return this.prisma.position.create({ data: { code, title: dto.title.trim(), description: dto.description?.trim() } });
+    return this.prisma.position.create({ data: { code, title: dto.title.trim(), description: dto.description?.trim() || null } });
   }
 }
