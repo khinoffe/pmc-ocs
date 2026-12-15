@@ -59,9 +59,15 @@ jobs:
       - name: Run API unit tests
         run: pnpm --filter @pmc-ocs/api test:unit
 
+      - name: Typecheck API
+        run: pnpm --filter @pmc-ocs/api typecheck
+
+      - name: Build API
+        run: pnpm build:api
+
       - name: Start API for integration tests
         run: |
-          NODE_ENV=development JWT_ACCESS_SECRET="pmc-ocs-ci-integration-secret-at-least-32-characters" PORT=4000 WEB_ORIGIN="http://localhost:3000" pnpm --filter @pmc-ocs/api exec tsx src/main.ts > /tmp/pmc-ocs-api.log 2>&1 &
+          NODE_ENV=development JWT_ACCESS_SECRET="pmc-ocs-ci-integration-secret-at-least-32-characters" PORT=4000 WEB_ORIGIN="http://localhost:3000" pnpm --filter @pmc-ocs/api start:prod > /tmp/pmc-ocs-api.log 2>&1 &
           echo $! > /tmp/pmc-ocs-api.pid
           for attempt in {1..30}; do
             if curl --fail --silent http://127.0.0.1:4000/api/v1/health; then
@@ -82,12 +88,6 @@ jobs:
       - name: Print API logs
         if: always()
         run: cat /tmp/pmc-ocs-api.log || true
-
-      - name: Typecheck API
-        run: pnpm --filter @pmc-ocs/api typecheck
-
-      - name: Build API
-        run: pnpm build:api
 
       - name: Build web application
         run: pnpm build:web
