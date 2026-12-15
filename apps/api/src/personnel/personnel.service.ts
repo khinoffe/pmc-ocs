@@ -26,7 +26,13 @@ export class PersonnelService {
     ]);
     if (!user) throw new NotFoundException("Account not found.");
     if (!rank || !rank.isActive) throw new NotFoundException("Active rank not found.");
-    const existing = await this.prisma.personnelRecord.findFirst({ where: { OR: [{ userId: dto.userId }, { personnelNumber: dto.personnelNumber }] } });
+    const [position, unit, existing] = await Promise.all([
+      dto.positionId ? this.prisma.position.findUnique({ where: { id: dto.positionId } }) : Promise.resolve(null),
+      dto.organizationUnitId ? this.prisma.organizationUnit.findUnique({ where: { id: dto.organizationUnitId } }) : Promise.resolve(null),
+      this.prisma.personnelRecord.findFirst({ where: { OR: [{ userId: dto.userId }, { personnelNumber: dto.personnelNumber.trim() }] } }),
+    ]);
+    if (dto.positionId && (!position || !position.isActive)) throw new NotFoundException("Active position not found.");
+    if (dto.organizationUnitId && (!unit || !unit.isActive)) throw new NotFoundException("Active organizational unit not found.");
     if (existing) throw new ConflictException("This account or personnel number is already registered.");
     return this.prisma.personnelRecord.create({ data: {
       userId: dto.userId, personnelNumber: dto.personnelNumber.trim(), rankId: dto.rankId,
@@ -41,6 +47,14 @@ export class PersonnelService {
     if (dto.rankId) {
       const rank = await this.prisma.rank.findUnique({ where: { id: dto.rankId } });
       if (!rank || !rank.isActive) throw new NotFoundException("Active rank not found.");
+    }
+    if (dto.positionId) {
+      const position = await this.prisma.position.findUnique({ where: { id: dto.positionId } });
+      if (!position || !position.isActive) throw new NotFoundException("Active position not found.");
+    }
+    if (dto.organizationUnitId) {
+      const unit = await this.prisma.organizationUnit.findUnique({ where: { id: dto.organizationUnitId } });
+      if (!unit || !unit.isActive) throw new NotFoundException("Active organizational unit not found.");
     }
     return this.prisma.personnelRecord.update({ where: { id }, data: {
       ...(dto.rankId !== undefined ? { rankId: dto.rankId } : {}),
@@ -57,14 +71,24 @@ export class PersonnelService {
   positions() { return this.prisma.position.findMany({ where: { isActive: true }, orderBy: { title: "asc" } }); }
 
   async createUnit(dto: CreateUnitDto) {
-    if (dto.parentId && !(await this.prisma.organizationUnit.findUnique({ where: { id: dto.parentId } }))) throw new NotFoundException("Parent unit not found.");
-    return this.prisma.organizationUnit.create({ data: { code: dto.code.trim().toUpperCase(), name: dto.name.trim(), description: dto.description?.trim(), parentId: dto.parentId || null } });
+    const code = dto.code.trim().toUpperCase();
+    if (await this.prisma.organizationUnit.findUnique({ where: { code } })) throw new ConflictException("Organizational unit code already exists.");
+    if (dto.parentId) {
+      const parent = await this.prisma.organizationUnit.findUnique({ where: { id: dto.parentId } });
+      if (!parent || !parent.isActive) throw new NotFoundException("Active parent unit not found.");
+    }
+    return this.prisma.organizationUnit.create({ data: { code, name: dto.name.trim(), description: dto.description?.trim(), parentId: dto.parentId || null } });
   }
   async createRank(dto: CreateRankDto) {
     if (!Number.isInteger(Number(dto.level)) || Number(dto.level) < 1) throw new ConflictException("Rank level must be a positive whole number.");
-    return this.prisma.rank.create({ data: { code: dto.code.trim().toUpperCase(), name: dto.name.trim(), level: Number(dto.level), description: dto.description?.trim() } });
+    const code = dto.code.trim().toUpperCase();
+    const existing = await this.prisma.rank.findFirst({ where: { OR: [{ code }, { level: Number(dto.level) }] } });
+    if (existing) throw new ConflictException("Rank code or rank level already exists.");
+    return this.prisma.rank.create({ data: { code, name: dto.name.trim(), level: Number(dto.level), description: dto.description?.trim() } });
   }
-  createPosition(dto: CreatePositionDto) {
-    return this.prisma.position.create({ data: { code: dto.code.trim().toUpperCase(), title: dto.title.trim(), description: dto.description?.trim() } });
+  async createPosition(dto: CreatePositionDto) {
+    const code = dto.code.trim().toUpperCase();
+    if (await this.prisma.position.findUnique({ where: { code } })) throw new ConflictException("Position code already exists.");
+    return this.prisma.position.create({ data: { code, title: dto.title.trim(), description: dto.description?.trim() } });
   }
 }
