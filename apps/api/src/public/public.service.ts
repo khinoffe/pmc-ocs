@@ -25,6 +25,13 @@ export class PublicService {
     });
   }
 
+  async manageableAnnouncements() {
+    return this.prisma.announcement.findMany({
+      orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
+      take: 100,
+    });
+  }
+
   async announcementBySlug(slug: string) {
     const now = new Date();
     const item = await this.prisma.announcement.findFirst({
