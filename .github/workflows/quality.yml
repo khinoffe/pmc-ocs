@@ -79,6 +79,10 @@ jobs:
           API_BASE_URL: http://127.0.0.1:4000
           NODE_ENV: development
 
+      - name: Print API logs
+        if: always()
+        run: cat /tmp/pmc-ocs-api.log || true
+
       - name: Typecheck API
         run: pnpm --filter @pmc-ocs/api typecheck
 
