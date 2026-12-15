@@ -12,8 +12,17 @@ import { PublicService } from "./public.service";
 @Controller("public")
 export class PublicController {
   constructor(private readonly publicService: PublicService) {}
+
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @RequirePermissions("announcements.manage")
+  @Get("announcements/manage")
+  manageableAnnouncements() {
+    return this.publicService.manageableAnnouncements();
+  }
+
   @Get("announcements")
   announcements() { return this.publicService.announcements(); }
+
   @Get("announcements/:slug")
   announcementBySlug(@Param("slug") slug: string) { return this.publicService.announcementBySlug(slug); }
 
