@@ -15,6 +15,6 @@ import { MailerService } from "../mail/mailer.service";
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtAuthGuard, PermissionGuard, MailerService],
-  exports: [AuthService, JwtAuthGuard, PermissionGuard],
+  exports: [AuthService, JwtAuthGuard, PermissionGuard, JwtModule],
 })
 export class AuthModule {}
