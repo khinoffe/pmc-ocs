@@ -72,8 +72,8 @@ export class PublicService {
   async updateAnnouncement(actorId: string, id: string, dto: UpdateAnnouncementDto) {
     const existing = await this.prisma.announcement.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException("Announcement not found.");
-    const startsAt = dto.startsAt === undefined ? existing.startsAt : new Date(dto.startsAt);
-    const endsAt = dto.endsAt === undefined ? existing.endsAt : new Date(dto.endsAt);
+    const startsAt = dto.startsAt === undefined ? existing.startsAt : dto.startsAt ? new Date(dto.startsAt) : null;
+    const endsAt = dto.endsAt === undefined ? existing.endsAt : dto.endsAt ? new Date(dto.endsAt) : null;
     this.validateAnnouncementWindow(startsAt, endsAt);
     const updated = await this.prisma.announcement.update({ where: { id }, data: {
       ...(dto.title !== undefined ? { title: dto.title.trim() } : {}),
