@@ -4,12 +4,11 @@
 - Public homepage with announcements and open recruitment cycles.
 - Applicant registration, email verification, and server-assigned candidate role.
 - Initial application submission, high-entropy tracking code, candidate self-service, and staff status review.
-- Permission-gated staff queue search, status filters, bounded pagination, and review-history API.
-- Permission-gated announcement creation and editing.
-- Announcement scheduling with start/end visibility windows and public detail lookup by slug.
-- Applicant email-verification resend with generic response, token rotation, and one-time hashed tokens.
+- Permission-gated staff queue search, status filters, bounded pagination, and review-history display.
+- Permission-gated announcement creation and editing APIs, including scheduling windows and public detail lookup.
+- Applicant verification resend endpoint and frontend expired/invalid-link recovery UI.
 - Recruitment cycle creation and status management.
-- CI validates Prisma, applies migrations and seeds on disposable PostgreSQL, runs tests/typechecks and builds API/web.
+- CI validates Prisma, applies migrations and seeds on disposable PostgreSQL, runs unit tests/typechecks and builds API/web.
 - Opt-in black-box integration test covering applicant registration, verification-token rotation and replay protection, login/session cookies, staff queue permission denial, application submission, candidate history, public tracking, duplicate-application prevention, and logout.
 
 ## Routes
@@ -38,7 +37,7 @@ Run against a disposable staging environment only. The API must be configured fo
 RUN_RECRUITMENT_INTEGRATION=true API_BASE_URL=http://localhost:4000 pnpm --filter @pmc-ocs/api test:integration
 ```
 
-The test deliberately skips unless both opt-in variables are supplied and refuses to run when NODE_ENV=production. It expects the registration/resend endpoints to return development-preview verification tokens; do not enable this mode in production.
+The test deliberately skips unless both opt-in variables are supplied and refuses to run when NODE_ENV=production. It expects registration and resend endpoints to return development-preview verification tokens; do not enable this mode in production.
 
 ## Announcement scheduling
 A published announcement is visible only when its start time is absent or has passed and its end time is absent or has not passed. Editors can unpublish by setting isPublished=false. A start/end window with end at or before start is rejected. Times are ISO-8601 timestamps; use explicit timezone offsets.
@@ -48,11 +47,10 @@ The endpoint accepts an email address but always returns the same generic succes
 
 ## Remaining acceptance work
 - [ ] Run the automated integration suite against disposable staging with an open test recruitment cycle and preview email delivery.
-- [ ] Frontend admin screens for announcement editing/scheduling.
-- [ ] Frontend resend-verification action and expired-link recovery UX.
-- [ ] Confirm staff UI consumes the queue pagination/filter contract and displays review history.
-- [ ] Roblox account ownership verification if required by the community.
-- [ ] End-to-end browser acceptance with a test recruitment cycle and configured email sender.
+- [ ] Add frontend staff screens for announcement creation, editing, and scheduling.
+- [ ] Decide whether Roblox account ownership verification is required by the community; implement it if required.
+- [ ] Complete end-to-end browser acceptance with a test recruitment cycle and configured email sender.
+- [ ] Confirm production email delivery and operational configuration in a non-production environment.
 
 ## Privacy
 Roblox identity and age fields are roleplay-account information only. Do not collect real-world legal identity, age, address, medical information, or personal phone numbers. Public tracking reveals status and timestamps only; internal reviewer notes remain staff-only.
