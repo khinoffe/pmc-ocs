@@ -6,6 +6,7 @@ import { HealthModule } from "./health/health.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { ApplicationsModule } from "./applications/applications.module";
 import { PublicModule } from "./public/public.module";
+import { PersonnelModule } from "./personnel/personnel.module";
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { PublicModule } from "./public/public.module";
     HealthModule,
     ApplicationsModule,
     PublicModule,
+    PersonnelModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
