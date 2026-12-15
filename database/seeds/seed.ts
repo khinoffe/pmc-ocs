@@ -4,6 +4,9 @@ const prisma = new PrismaClient();
 
 const permissionDefinitions = [
   ["accounts.read", "View account profiles"],
+  ["personnel.read", "View personnel directory and records"],
+  ["personnel.manage", "Create and update personnel records"],
+  ["organization.manage", "Manage organizational units, ranks, and positions"],
   ["accounts.manage", "Create, update, suspend, and disable accounts"],
   ["roles.read", "View roles and permission assignments"],
   ["roles.manage", "Manage role and permission assignments"],
@@ -31,12 +34,12 @@ const permissionDefinitions = [
 
 const roleDefinitions: Record<string, { name: string; description: string; permissions: string[] }> = {
   SUPER_ADMIN: { name: "Super Administrator", description: "Full platform authority.", permissions: permissionDefinitions.map(([key]) => key) },
-  SYSTEM_ADMIN: { name: "System Administrator", description: "Technical account, access, and platform administration.", permissions: ["accounts.read","accounts.manage","roles.read","roles.manage","announcements.manage","recruitment.manage","settings.manage","audit.read","reports.read"] },
-  OCS_SUPERINTENDENT: { name: "OCS Superintendent", description: "Overall OCS oversight and authorized reporting.", permissions: ["applications.read","applications.review","announcements.manage","recruitment.manage","selection.manage","registration.manage","training.manage","assessments.manage","grades.read","grades.manage","attendance.read","attendance.manage","discipline.read","discipline.manage","reports.read"] },
+  SYSTEM_ADMIN: { name: "System Administrator", description: "Technical account, access, and platform administration.", permissions: ["accounts.read","accounts.manage","personnel.read","personnel.manage","organization.manage","roles.read","roles.manage","announcements.manage","recruitment.manage","settings.manage","audit.read","reports.read"] },
+  OCS_SUPERINTENDENT: { name: "OCS Superintendent", description: "Overall OCS oversight and authorized reporting.", permissions: ["applications.read","applications.review","personnel.read","personnel.manage","organization.manage","announcements.manage","recruitment.manage","selection.manage","registration.manage","training.manage","assessments.manage","grades.read","grades.manage","attendance.read","attendance.manage","discipline.read","discipline.manage","reports.read"] },
   RECRUITMENT_OFFICER: { name: "Recruitment Officer", description: "Recruitment intake and initial application review.", permissions: ["applications.read","applications.review","announcements.manage","recruitment.manage","reports.read"] },
   ADMISSION_OFFICER: { name: "Admission Officer", description: "Admission screening and candidate processing.", permissions: ["applications.read","applications.review","exams.manage","selection.manage","registration.manage"] },
   EVALUATOR: { name: "Evaluator", description: "Assigned interview and selection evaluations.", permissions: ["applications.read","selection.manage"] },
-  REGISTRAR: { name: "Registrar", description: "Candidate registration and registration documents.", permissions: ["registration.manage","cor.manage","grades.read","attendance.read"] },
+  REGISTRAR: { name: "Registrar", description: "Candidate registration and registration documents.", permissions: ["registration.manage","cor.manage","personnel.read","grades.read","attendance.read"] },
   TRAINING_OFFICER: { name: "Training Officer", description: "Training structure and instructional assignments.", permissions: ["training.manage","assessments.manage","grades.read","grades.manage","attendance.read","attendance.manage","reports.read"] },
   INSTRUCTOR: { name: "Instructor", description: "Assigned instruction, assessment, grading, and attendance.", permissions: ["training.manage","assessments.manage","grades.read","grades.manage","attendance.read","attendance.manage"] },
   ACADEMIC_OFFICER: { name: "Academic Officer", description: "Academic evaluation and progress oversight.", permissions: ["training.manage","assessments.manage","grades.read","grades.manage","attendance.read","reports.read"] },
