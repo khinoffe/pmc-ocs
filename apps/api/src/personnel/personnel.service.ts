@@ -8,11 +8,11 @@ export class PersonnelService {
 
   async list(query = "") {
     return this.prisma.personnelRecord.findMany({
-      where: query ? { OR: [
+      ...(query ? { where: { OR: [
         { personnelNumber: { contains: query, mode: "insensitive" } },
         { user: { displayName: { contains: query, mode: "insensitive" } } },
         { user: { robloxUsername: { contains: query, mode: "insensitive" } } },
-      ] } : undefined,
+      ] } } : {}),
       orderBy: [{ createdAt: "desc" }],
       take: 100,
       include: { user: { select: { id: true, displayName: true, robloxUserId: true, robloxUsername: true, status: true } }, rank: true, position: true, organizationUnit: true },
@@ -37,7 +37,7 @@ export class PersonnelService {
     return this.prisma.personnelRecord.create({ data: {
       userId: dto.userId, personnelNumber: dto.personnelNumber.trim(), rankId: dto.rankId,
       positionId: dto.positionId || null, organizationUnitId: dto.organizationUnitId || null,
-      joinedAt: dto.joinedAt ? new Date(dto.joinedAt) : undefined, notes: dto.notes?.trim() || null,
+      ...(dto.joinedAt ? { joinedAt: new Date(dto.joinedAt) } : {}), notes: dto.notes?.trim() || null,
     }, include: { user: { select: { id: true, displayName: true, robloxUsername: true } }, rank: true, position: true, organizationUnit: true } });
   }
 
@@ -77,14 +77,14 @@ export class PersonnelService {
       const parent = await this.prisma.organizationUnit.findUnique({ where: { id: dto.parentId } });
       if (!parent || !parent.isActive) throw new NotFoundException("Active parent unit not found.");
     }
-    return this.prisma.organizationUnit.create({ data: { code, name: dto.name.trim(), description: dto.description?.trim(), parentId: dto.parentId || null } });
+    return this.prisma.organizationUnit.create({ data: { code, name: dto.name.trim(), description: dto.description?.trim() || null, parentId: dto.parentId || null } });
   }
   async createRank(dto: CreateRankDto) {
     if (!Number.isInteger(Number(dto.level)) || Number(dto.level) < 1) throw new ConflictException("Rank level must be a positive whole number.");
     const code = dto.code.trim().toUpperCase();
     const existing = await this.prisma.rank.findFirst({ where: { OR: [{ code }, { level: Number(dto.level) }] } });
     if (existing) throw new ConflictException("Rank code or rank level already exists.");
-    return this.prisma.rank.create({ data: { code, name: dto.name.trim(), level: Number(dto.level), description: dto.description?.trim() } });
+    return this.prisma.rank.create({ data: { code, name: dto.name.trim(), level: Number(dto.level), description: dto.description?.trim() || null } });
   }
   async createPosition(dto: CreatePositionDto) {
     const code = dto.code.trim().toUpperCase();
