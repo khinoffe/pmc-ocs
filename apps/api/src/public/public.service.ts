@@ -45,6 +45,14 @@ export class PublicService {
     return item;
   }
 
+  async manageableRecruitmentCycles() {
+    return this.prisma.recruitmentCycle.findMany({
+      orderBy: [{ createdAt: "desc" }],
+      take: 100,
+      include: { _count: { select: { applications: true } } },
+    });
+  }
+
   async recruitmentCycles() {
     const now = new Date();
     const cycles = await this.prisma.recruitmentCycle.findMany({
