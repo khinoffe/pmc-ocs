@@ -20,10 +20,10 @@ test(
     const baseUrl = process.env.API_BASE_URL!.replace(/\/$/, "");
     const api = (path: string) => baseUrl + "/api/v1" + path;
     const suffix = randomUUID().replace(/-/g, "").slice(0, 12);
-    const email = \`ocs-integration-\${suffix}@example.test\`;
+    const email = `ocs-integration-${suffix}@example.test`;
     const password = "Integration-Test-Password-2026!";
     const robloxUserId = String(randomInt(100_000_000, 999_999_999));
-    const robloxUsername = \`OCSTest_\${suffix.slice(0, 8)}\`;
+    const robloxUsername = `OCSTest_${suffix.slice(0, 8)}`;
     let cycleId: string | undefined;
 
     async function request(path: string, options: RequestInit = {}) {
