@@ -4,6 +4,6 @@ export class UpdateAnnouncementDto {
   @IsOptional() @IsString() @MinLength(4) @MaxLength(240) excerpt?: string;
   @IsOptional() @IsString() @MinLength(10) @MaxLength(12000) content?: string;
   @IsOptional() @IsBoolean() isPublished?: boolean;
-  @IsOptional() @IsISO8601() startsAt?: string;
-  @IsOptional() @IsISO8601() endsAt?: string;
+  @IsOptional() @IsISO8601() startsAt?: string | null;
+  @IsOptional() @IsISO8601() endsAt?: string | null;
 }
