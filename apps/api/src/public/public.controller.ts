@@ -40,6 +40,13 @@ export class PublicController {
     return this.publicService.updateAnnouncement(user.id, id, dto);
   }
 
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @RequirePermissions("recruitment.manage")
+  @Get("recruitment-cycles/manage")
+  manageableRecruitmentCycles() {
+    return this.publicService.manageableRecruitmentCycles();
+  }
+
   @Get("recruitment-cycles")
   recruitmentCycles() { return this.publicService.recruitmentCycles(); }
 
