@@ -22,6 +22,14 @@ enum RecruitmentCycleStatus {
   ARCHIVED
 }
 
+enum PersonnelStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  GRADUATED
+  DISCHARGED
+}
+
 enum ApplicationStatus {
   DRAFT
   SUBMITTED
@@ -56,6 +64,7 @@ model User {
   invitationsSent StaffInvitation[] @relation("InvitationIssuer")
   auditEvents    AuditEvent[]  @relation("AuditActor")
   applications   Application[]
+  personnelRecord PersonnelRecord?
   applicationReviews ApplicationReview[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens PasswordResetToken[]
@@ -270,4 +279,74 @@ model PasswordResetToken {
 
   @@index([userId, expiresAt])
   @@map("password_reset_tokens")
+}
+
+
+model OrganizationUnit {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  parentId    String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  parent      OrganizationUnit?  @relation("UnitHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children    OrganizationUnit[] @relation("UnitHierarchy")
+  personnel   PersonnelRecord[]
+
+  @@index([parentId, isActive])
+  @@map("organization_units")
+}
+
+model Rank {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  level       Int      @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  personnel   PersonnelRecord[]
+
+  @@index([isActive, level])
+  @@map("ranks")
+}
+
+model Position {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  title       String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  personnel   PersonnelRecord[]
+
+  @@index([isActive, title])
+  @@map("positions")
+}
+
+model PersonnelRecord {
+  id               String          @id @default(cuid())
+  userId           String          @unique
+  personnelNumber  String          @unique
+  rankId           String
+  positionId       String?
+  organizationUnitId String?
+  status           PersonnelStatus @default(ACTIVE)
+  joinedAt         DateTime        @default(now())
+  notes            String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  user             User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  rank             Rank            @relation(fields: [rankId], references: [id], onDelete: Restrict)
+  position         Position?       @relation(fields: [positionId], references: [id], onDelete: SetNull)
+  organizationUnit OrganizationUnit? @relation(fields: [organizationUnitId], references: [id], onDelete: SetNull)
+
+  @@index([status, rankId])
+  @@index([organizationUnitId, status])
+  @@index([positionId, status])
+  @@map("personnel_records")
 }
