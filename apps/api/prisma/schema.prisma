@@ -22,6 +22,11 @@ enum RecruitmentCycleStatus {
   ARCHIVED
 }
 
+enum ExamStatus { DRAFT PUBLISHED CLOSED }
+enum ExamAttemptStatus { IN_PROGRESS SUBMITTED GRADED }
+enum InterviewStatus { SCHEDULED COMPLETED CANCELLED }
+enum SelectionOutcome { ACCEPTED REJECTED WAITLISTED }
+
 enum PersonnelStatus {
   ACTIVE
   INACTIVE
@@ -65,7 +70,7 @@ model User {
   auditEvents    AuditEvent[]  @relation("AuditActor")
   applications   Application[]
   personnelRecord PersonnelRecord?
-  applicationReviews ApplicationReview[]
+  examAttempts ExamAttempt[]\n  interviewsAsCandidate Interview[] @relation("InterviewCandidate")\n  interviewsAsInterviewer Interview[] @relation("InterviewInterviewer")\n  selectionDecisions SelectionDecision[]\n  applicationReviews ApplicationReview[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens PasswordResetToken[]
 
@@ -232,7 +237,7 @@ model Application {
   updatedAt         DateTime          @updatedAt
   applicant         User              @relation(fields: [applicantId], references: [id], onDelete: Restrict)
   recruitmentCycle  RecruitmentCycle? @relation(fields: [recruitmentCycleId], references: [id], onDelete: SetNull)
-  reviews           ApplicationReview[]
+  reviews           ApplicationReview[]\n  examAttempts ExamAttempt[]\n  interviews Interview[]\n  selectionDecision SelectionDecision?
 
   @@index([applicantId, status])
   @@index([recruitmentCycleId, status])
@@ -253,6 +258,91 @@ model ApplicationReview {
   @@index([applicationId, createdAt])
   @@index([reviewerId, createdAt])
   @@map("application_reviews")
+}
+
+
+model EntranceExam {
+  id String @id @default(cuid())
+  title String
+  description String?
+  instructions String?
+  durationMinutes Int
+  totalPoints Int
+  passingPoints Int
+  status ExamStatus @default(DRAFT)
+  opensAt DateTime?
+  closesAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  attempts ExamAttempt[]
+  @@index([status, opensAt, closesAt])
+  @@map("entrance_exams")
+}
+
+model ExamAttempt {
+  id String @id @default(cuid())
+  examId String
+  applicationId String
+  candidateId String
+  status ExamAttemptStatus @default(IN_PROGRESS)
+  startedAt DateTime @default(now())
+  submittedAt DateTime?
+  score Int?
+  gradedById String?
+  gradedAt DateTime?
+  feedback String?
+  exam EntranceExam @relation(fields:[examId], references:[id], onDelete:Restrict)
+  application Application @relation(fields:[applicationId], references:[id], onDelete:Restrict)
+  candidate User @relation(fields:[candidateId], references:[id], onDelete:Restrict)
+  @@unique([examId, applicationId])
+  @@index([candidateId, status])
+  @@map("exam_attempts")
+}
+
+model Interview {
+  id String @id @default(cuid())
+  applicationId String
+  candidateId String
+  interviewerId String
+  scheduledAt DateTime
+  durationMinutes Int @default(30)
+  locationOrChannel String?
+  status InterviewStatus @default(SCHEDULED)
+  privateNotes String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  application Application @relation(fields:[applicationId], references:[id], onDelete:Restrict)
+  candidate User @relation("InterviewCandidate", fields:[candidateId], references:[id], onDelete:Restrict)
+  interviewer User @relation("InterviewInterviewer", fields:[interviewerId], references:[id], onDelete:Restrict)
+  evaluation InterviewEvaluation?
+  @@index([interviewerId, scheduledAt])
+  @@index([candidateId, scheduledAt])
+  @@map("interviews")
+}
+
+model InterviewEvaluation {
+  id String @id @default(cuid())
+  interviewId String @unique
+  score Int
+  recommendation String
+  strengths String?
+  concerns String?
+  comments String?
+  submittedAt DateTime @default(now())
+  interview Interview @relation(fields:[interviewId], references:[id], onDelete:Restrict)
+  @@map("interview_evaluations")
+}
+
+model SelectionDecision {
+  id String @id @default(cuid())
+  applicationId String @unique
+  decidedById String
+  outcome SelectionOutcome
+  rationale String
+  decidedAt DateTime @default(now())
+  application Application @relation(fields:[applicationId], references:[id], onDelete:Restrict)
+  decidedBy User @relation(fields:[decidedById], references:[id], onDelete:Restrict)
+  @@map("selection_decisions")
 }
 
 model EmailVerificationToken {
