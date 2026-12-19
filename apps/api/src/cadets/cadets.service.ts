@@ -34,25 +34,67 @@ export class CadetsService {
   }
 
   async enroll(dto: { applicationId: string; batchId?: string; admittedAt?: string }, actorId: string) {
-    const application = await this.prisma.application.findUnique({ where: { id: dto.applicationId }, include: { applicant: { include: { roles: { include: { role: { select: { key: true } } } } } } } });
+    const application = await this.prisma.application.findUnique({
+      where: { id: dto.applicationId },
+      select: { id: true, applicantId: true, status: true },
+    });
     if (!application) throw new NotFoundException("Application not found.");
     if (application.status !== "ACCEPTED") throw new ConflictException("Only accepted applicants can be enrolled as cadets.");
-    if (await this.prisma.cadetRecord.findFirst({ where: { OR: [{ applicationId: application.id }, { userId: application.applicantId }] } })) throw new ConflictException("This applicant is already registered as a cadet.");
+
     if (dto.batchId) {
       const batch = await this.prisma.cadetBatch.findUnique({ where: { id: dto.batchId } });
       if (!batch || !batch.isActive) throw new NotFoundException("Active cadet batch not found.");
     }
     const role = await this.prisma.role.findUnique({ where: { key: "OFFICER_CANDIDATE" } });
     if (!role) throw new NotFoundException("Officer Candidate role is not configured.");
-    const count = await this.prisma.cadetRecord.count();
-    const cadetNumber = `OCS-${new Date().getUTCFullYear()}-${String(count + 1).padStart(5, "0")}`;
-    const record = await this.prisma.$transaction(async tx => {
-      await tx.userRole.upsert({ where: { userId_roleId: { userId: application.applicantId, roleId: role.id } }, update: {}, create: { userId: application.applicantId, roleId: role.id, assignedBy: actorId } });
-      const cadet = await tx.cadetRecord.create({ data: { userId: application.applicantId, applicationId: application.id, cadetNumber, batchId: dto.batchId || null, admittedAt: dto.admittedAt ? new Date(dto.admittedAt) : new Date() }, include: { user: { select: { id: true, displayName: true, robloxUsername: true } }, batch: true } });
-      await tx.auditEvent.create({ data: { actorId, action: "CADET_ENROLLED", targetType: "CadetRecord", targetId: cadet.id, metadata: { applicationId: application.id, cadetNumber } } });
-      return cadet;
-    });
-    return record;
+
+    // Serialize number allocation so simultaneous enrollments cannot generate the same cadet number.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(async tx => {
+          const duplicate = await tx.cadetRecord.findFirst({
+            where: { OR: [{ applicationId: application.id }, { userId: application.applicantId }] },
+            select: { id: true },
+          });
+          if (duplicate) throw new ConflictException("This applicant is already registered as a cadet.");
+
+          const count = await tx.cadetRecord.count();
+          const cadetNumber = `OCS-${new Date().getUTCFullYear()}-${String(count + 1).padStart(5, "0")}`;
+          await tx.userRole.upsert({
+            where: { userId_roleId: { userId: application.applicantId, roleId: role.id } },
+            update: {},
+            create: { userId: application.applicantId, roleId: role.id, assignedBy: actorId },
+          });
+          const cadet = await tx.cadetRecord.create({
+            data: {
+              userId: application.applicantId,
+              applicationId: application.id,
+              cadetNumber,
+              batchId: dto.batchId || null,
+              admittedAt: dto.admittedAt ? new Date(dto.admittedAt) : new Date(),
+            },
+            include: { user: { select: { id: true, displayName: true, robloxUsername: true } }, batch: true },
+          });
+          await tx.auditEvent.create({
+            data: { actorId, action: "CADET_ENROLLED", targetType: "CadetRecord", targetId: cadet.id, metadata: { applicationId: application.id, cadetNumber } },
+          });
+          return cadet;
+        }, { isolationLevel: "Serializable" });
+      } catch (error) {
+        if (error instanceof ConflictException || (typeof error === "object" && error !== null && "getStatus" in error)) throw error;
+        const code = typeof error === "object" && error !== null && "code" in error ? String((error as { code: unknown }).code) : "";
+        if (code === "P2034" || code === "P2002") {
+          const duplicate = await this.prisma.cadetRecord.findFirst({
+            where: { OR: [{ applicationId: application.id }, { userId: application.applicantId }] },
+            select: { id: true },
+          });
+          if (duplicate) throw new ConflictException("This applicant is already registered as a cadet.");
+          if (attempt < 2) continue;
+        }
+        throw error;
+      }
+    }
+    throw new ConflictException("Cadet number allocation conflicted with another enrollment. Please retry.");
   }
 
   async updateStatus(id: string, dto: { status: string; notes?: string }, actorId: string) {
