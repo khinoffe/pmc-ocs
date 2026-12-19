@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from "@ne
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { PermissionGuard } from "../auth/guards/permission.guard";
 import { RequirePermissions } from "../auth/decorators/require-permissions.decorator";
-import { CreatePersonnelDto, CreatePositionDto, CreateRankDto, CreateUnitDto, UpdatePersonnelDto } from "./dto/personnel.dto";
+import { CreatePersonnelDto, CreatePositionDto, CreateRankDto, CreateUnitDto, UpdatePersonnelDto, UpdateUnitDto } from "./dto/personnel.dto";
 import { PersonnelService } from "./personnel.service";
 
 @Controller()
@@ -29,6 +29,10 @@ export class PersonnelController {
   @Post("organization/units")
   @RequirePermissions("organization.manage")
   createUnit(@Body() dto: CreateUnitDto) { return this.personnel.createUnit(dto); }
+
+  @Patch("organization/units/:id")
+  @RequirePermissions("organization.manage")
+  updateUnit(@Param("id") id: string, @Body() dto: UpdateUnitDto) { return this.personnel.updateUnit(id, dto); }
 
   @Get("organization/ranks")
   @RequirePermissions("personnel.read")
