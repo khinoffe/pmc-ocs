@@ -1,0 +1,93 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { ForbiddenException } from "@nestjs/common";
+import { DisciplineService } from "../src/discipline/discipline.service";
+
+function makeCase(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "case-1",
+    caseNumber: "ODPA-2026-TEST0001",
+    subjectId: "subject-1",
+    reporterId: "reporter-1",
+    assignedToId: "investigator-1",
+    subjectType: "CADET",
+    severity: "MINOR",
+    category: "Conduct",
+    description: "Test incident description",
+    incidentAt: new Date("2026-12-01T00:00:00.000Z"),
+    status: "INVESTIGATION",
+    decisionOutcome: null,
+    decisionRationale: null,
+    decidedById: null,
+    decidedAt: null,
+    resolvedAt: null,
+    closedAt: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    subject: { id: "subject-1", robloxUsername: "CadetOne", displayName: "Cadet One" },
+    reporter: { id: "reporter-1", robloxUsername: "ReporterOne", displayName: "Reporter One" },
+    assignee: { id: "investigator-1", robloxUsername: "Investigator", displayName: "Investigator" },
+    events: [{ id: "event-1", action: "INVESTIGATION_NOTE_ADDED", notes: "Confidential internal note" }],
+    evidence: [{ id: "evidence-1", label: "Private attachment", storageKey: "private/key" }],
+    decision: null,
+    appeals: [],
+    ...overrides,
+  };
+}
+
+function makeService(options: { permissions?: string[]; record?: Record<string, unknown> } = {}) {
+  const record = makeCase(options.record);
+  const calls: Array<{ model: string; args: any }> = [];
+  const prisma: any = {
+    userRole: {
+      findMany: async () => [{
+        role: { permissions: (options.permissions ?? []).map((key) => ({ permission: { key } })) },
+      }],
+    },
+    disciplineCase: {
+      findUnique: async () => record,
+      update: async (args: any) => { calls.push({ model: "disciplineCase.update", args }); return { id: "case-1", ...args.data }; },
+    },
+    disciplineDecision: {
+      create: async (args: any) => { calls.push({ model: "disciplineDecision.create", args }); return { id: "decision-1", ...args.data }; },
+    },
+    auditEvent: {
+      create: async (args: any) => { calls.push({ model: "auditEvent.create", args }); return args.data; },
+    },
+    $transaction: async (callback: (tx: any) => Promise<unknown>) => callback(prisma),
+  };
+  return { service: new DisciplineService(prisma), calls };
+}
+
+test("major and critical dismissals require School Command authority", async () => {
+  const { service } = makeService({ record: makeCase({ severity: "MAJOR" }) });
+  await assert.rejects(
+    service.dismiss("case-1", "Evidence does not support the allegation.", "decision-maker"),
+    (error: unknown) => error instanceof ForbiddenException,
+  );
+});
+
+test("an assigned investigator cannot dismiss their own case", async () => {
+  const { service } = makeService({ permissions: ["discipline.decide"] });
+  await assert.rejects(
+    service.dismiss("case-1", "Evidence does not support the allegation.", "investigator-1"),
+    (error: unknown) => error instanceof ForbiddenException,
+  );
+});
+
+test("authorized ODPA dismissal records a decision, status transition, and audit event", async () => {
+  const { service, calls } = makeService({ permissions: ["discipline.decide"] });
+  await service.dismiss("case-1", "Evidence does not support the allegation.", "odpa-decider");
+  assert.ok(calls.some((call) => call.model === "disciplineDecision.create" && call.args.data.outcome === "DISMISSED"));
+  assert.ok(calls.some((call) => call.model === "disciplineCase.update" && call.args.data.status === "DISMISSED"));
+  assert.ok(calls.some((call) => call.model === "auditEvent.create" && call.args.data.action === "DISCIPLINE_CASE_DISMISSED"));
+});
+
+test("subject-facing case detail omits internal investigation and evidence records", async () => {
+  const { service } = makeService({ record: makeCase({ status: "DECIDED", decidedAt: new Date() }) });
+  const detail = await service.detail("case-1", "subject-1") as Record<string, unknown>;
+  assert.equal("events" in detail, false);
+  assert.equal("evidence" in detail, false);
+  assert.equal("reporter" in detail, false);
+  assert.equal("assignee" in detail, false);
+});
