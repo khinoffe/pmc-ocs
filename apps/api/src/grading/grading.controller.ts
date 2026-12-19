@@ -23,6 +23,10 @@ class GradeDto {
 export class GradingController {
   constructor(private readonly grading: GradingService) {}
 
+  @Get("candidates")
+  @RequirePermissions("grades.read")
+  candidates() { return this.grading.candidates(); }
+
   @Post("subjects/:subjectId/assessments")
   @RequirePermissions("assessments.manage")
   createAssessment(@Param("subjectId") subjectId: string, @Body() dto: AssessmentDto, @CurrentUser() user: AuthenticatedUser) {
