@@ -187,3 +187,12 @@ test("case closure requires an authorized closer and a resolved decision", async
   assert.ok(calls.some((call) => call.model === "disciplineCase.update" && call.args.data.status === "CLOSED"));
 });
 
+
+test("the reporting party cannot issue a decision even with decision permissions", async () => {
+  const { service } = makeService({ permissions: ["discipline.assign", "discipline.decide"] });
+  await assert.rejects(
+    service.decide("case-1", { outcome: "Written warning", rationale: "The finding is supported by the evidence." }, "reporter-1"),
+    (error: unknown) => error instanceof ForbiddenException,
+  );
+});
+
