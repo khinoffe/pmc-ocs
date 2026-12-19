@@ -50,7 +50,7 @@ function makeService(options: { permissions?: string[]; record?: Record<string, 
     },
     disciplineEvidence: {
       create: async (args: any) => { calls.push({ model: "disciplineEvidence.create", args }); return { id: "evidence-2", ...args.data, content: undefined }; },
-      findFirst: async () => ({ id: "evidence-1", label: "Private attachment.pdf", mimeType: "application/pdf", sizeBytes: 12, content: Buffer.from("private-file") }),
+      findFirst: async () => ({ id: "evidence-1", label: "Private attachment.pdf", mimeType: "application/pdf", sizeBytes: 12, content: Buffer.from("%PDF-private") }),
     },
     disciplineCaseEvent: {
       create: async (args: any) => { calls.push({ model: "disciplineCaseEvent.create", args }); return args.data; },
@@ -101,13 +101,17 @@ test("subject-facing case detail omits internal investigation and evidence recor
 
 test("only assigned investigators can upload bounded private evidence", async () => {
   const { service, calls } = makeService({ permissions: ["discipline.investigate"] });
-  const file = { originalname: "evidence.pdf", mimetype: "application/pdf", size: 12, buffer: Buffer.from("private-file") };
+  const file = { originalname: "evidence.pdf", mimetype: "application/pdf", size: 12, buffer: Buffer.from("%PDF-private") };
   const saved = await service.uploadEvidence("case-1", file, "Relevant document", "investigator-1");
   assert.equal(saved.id, "evidence-2");
   assert.ok(calls.some((call) => call.model === "disciplineEvidence.create" && call.args.data.content.equals(file.buffer)));
   await assert.rejects(
     service.uploadEvidence("case-1", { ...file, size: 6 * 1024 * 1024 }, undefined, "investigator-1"),
     /5 MB or smaller/,
+  );
+  await assert.rejects(
+    service.uploadEvidence("case-1", { ...file, buffer: Buffer.from("not-a-pdf") }, undefined, "investigator-1"),
+    /valid PDF, JPEG, or PNG/,
   );
 });
 
@@ -122,6 +126,6 @@ test("evidence download is denied to the case subject", async () => {
 test("assigned investigator can retrieve private evidence bytes", async () => {
   const { service } = makeService({ permissions: ["discipline.investigate"] });
   const evidence = await service.downloadEvidence("case-1", "evidence-1", "investigator-1");
-  assert.equal(evidence.content.toString(), "private-file");
+  assert.equal(evidence.content.toString(), "%PDF-private");
 });
 
