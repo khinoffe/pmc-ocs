@@ -21,10 +21,14 @@ export class PersonnelService {
 
   async create(dto: CreatePersonnelDto, actorId: string) {
     const [user, rank] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: dto.userId } }),
+      this.prisma.user.findUnique({ where: { id: dto.userId }, include: { roles: { include: { role: { select: { key: true } } } } } }),
       this.prisma.rank.findUnique({ where: { id: dto.rankId } }),
     ]);
     if (!user || user.status !== "ACTIVE") throw new NotFoundException("Active staff account not found.");
+    const staffRoleKeys = ["SUPER_ADMIN", "SYSTEM_ADMIN", "OCS_SUPERINTENDENT", "RECRUITMENT_OFFICER", "ADMISSION_OFFICER", "EVALUATOR", "REGISTRAR", "TRAINING_OFFICER", "INSTRUCTOR", "ACADEMIC_OFFICER", "DISCIPLINARY_OFFICER"];
+    if (!user.roles.some(({ role }) => staffRoleKeys.includes(role.key))) {
+      throw new ConflictException("Only an active staff account with an authorized staff role can be registered as personnel.");
+    }
     if (!rank || !rank.isActive) throw new NotFoundException("Active rank not found.");
     const [position, unit, existing] = await Promise.all([
       dto.positionId ? this.prisma.position.findUnique({ where: { id: dto.positionId } }) : Promise.resolve(null),
