@@ -33,7 +33,7 @@ test(
         "/organization/ranks",
         "/organization/positions",
         "/screening/candidate/exams",
-        "/screening/exams",
+        "/screening/interviews",
         "/academics/programs",
         "/cadets",
         "/cadets/batches",
