@@ -68,7 +68,46 @@ export class DisciplineService {
 
   async detail(id: string, userId: string) {
     const record = await this.getCase(id);
-    await this.assertAccess(record, userId);
+    const keys = await this.assertAccess(record, userId);
+    const isSubject = record.subjectId === userId;
+    const isReporter = record.reporterId === userId;
+    const hasInternalCaseAccess =
+      record.assignedToId === userId ||
+      keys.has("discipline.oversight") ||
+      (keys.has("discipline.command.review") && (record.severity === "MAJOR" || record.severity === "CRITICAL")) ||
+      (keys.has("discipline.assign") && !isSubject && !isReporter);
+
+    // Subjects and referring users receive a limited status view, never internal
+    // investigation notes, reporter identity, evidence metadata, or deliberations.
+    if ((isSubject || isReporter) && !hasInternalCaseAccess) {
+      return {
+        id: record.id,
+        caseNumber: record.caseNumber,
+        subjectType: record.subjectType,
+        severity: record.severity,
+        category: record.category,
+        description: record.description,
+        incidentAt: record.incidentAt,
+        status: record.status,
+        decisionOutcome: record.decisionOutcome,
+        decisionRationale: record.decidedAt ? record.decisionRationale : null,
+        decidedAt: record.decidedAt,
+        resolvedAt: record.resolvedAt,
+        closedAt: record.closedAt,
+        createdAt: record.createdAt,
+        updatedAt: record.updatedAt,
+        appeals: isSubject
+          ? record.appeals.filter((appeal) => appeal.submittedById === userId).map((appeal) => ({
+              id: appeal.id,
+              reason: appeal.reason,
+              status: appeal.status,
+              reviewNotes: appeal.reviewNotes,
+              submittedAt: appeal.submittedAt,
+              reviewedAt: appeal.reviewedAt,
+            }))
+          : [],
+      };
+    }
     return record;
   }
 
