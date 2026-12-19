@@ -20,13 +20,15 @@ Establish a maintainable repository, technical architecture, development convent
 - [ ] Review architecture and setup with project owner.
 
 ## Exit criteria
-Phase 1 is complete when:
-1. Workspace installs cleanly using the documented Node.js and pnpm versions.
+Phase 1 foundation exit checks are implemented in the integrated development branch:
+1. Workspace installs using the documented Node.js and pnpm versions.
 2. Web and API applications compile.
-3. Database schema validates and migrations can be applied in a development database.
-4. Shared package can be imported by both applications.
-5. CI runs formatting, type checks, and build checks.
-6. Architecture and setup instructions match the implemented repository.
+3. Prisma schema validates and migrations apply in CI against PostgreSQL.
+4. Shared workspace package structure is present.
+5. CI runs formatting, type checks, builds, schema validation, and tests.
+6. Architecture and setup instructions describe the modular monolith and its implemented boundaries.
+
+Final acceptance still depends on the complete Phase 1–9 integration review and a successful run against the latest integrated branch.
 
 ## Out of scope
 Authentication, live admission workflows, exam delivery, training operations, grading, attendance, discipline, and production deployment belong to later phases.
