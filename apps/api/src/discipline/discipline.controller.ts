@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Param, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
 import { CurrentUser, AuthenticatedUser } from "../auth/decorators/current-user.decorator";
 import { RequirePermissions } from "../auth/decorators/require-permissions.decorator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
@@ -39,6 +40,43 @@ export class DisciplineController {
   @RequirePermissions("discipline.investigate")
   investigation(@Param("id") id: string, @Body() dto: CaseNotesDto, @CurrentUser() user: AuthenticatedUser) {
     return this.discipline.addInvestigationNote(id, dto.notes ?? "", user.id);
+  }
+
+  @Post("cases/:id/evidence")
+  @RequirePermissions("discipline.investigate")
+  @UseInterceptors(FileInterceptor("file", {
+    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+    fileFilter: (_request, file, callback) => {
+      const allowed = ["application/pdf", "image/jpeg", "image/png"];
+      if (!allowed.includes(file.mimetype)) return callback(new BadRequestException("Only PDF, JPEG, and PNG evidence files are accepted."), false);
+      callback(null, true);
+    },
+  }))
+  uploadEvidence(
+    @Param("id") id: string,
+    @UploadedFile() file: { originalname: string; mimetype: string; size: number; buffer: Buffer },
+    @Body("description") description: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.discipline.uploadEvidence(id, file, description, user.id);
+  }
+
+  @Get("cases/:id/evidence/:evidenceId")
+  @RequirePermissions("discipline.read")
+  async downloadEvidence(
+    @Param("id") id: string,
+    @Param("evidenceId") evidenceId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Res() response: any,
+  ) {
+    const evidence = await this.discipline.downloadEvidence(id, evidenceId, user.id);
+    const filename = encodeURIComponent(evidence.label).replace(/['()]/g, escape);
+    response.setHeader("Content-Type", evidence.mimeType);
+    response.setHeader("Content-Length", evidence.sizeBytes);
+    response.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${filename}`);
+    response.setHeader("Cache-Control", "private, no-store");
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.end(evidence.content);
   }
 
   @Post("cases/:id/decision")
