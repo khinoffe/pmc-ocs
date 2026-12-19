@@ -43,7 +43,7 @@ export class NotificationsService {
           title: input.title.trim().slice(0, 120),
           message: input.message.trim().slice(0, 4000),
           href,
-          metadata: input.metadata,
+          ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
         },
       });
     }
