@@ -8,7 +8,7 @@ const enabled =
   Boolean(process.env.DATABASE_URL);
 
 test(
-  "Phase 1–10 modules are mounted, protected, and seeded with their expected role permissions",
+  "Phase 1–10 module routes are mounted and protected, with required roles and departments seeded",
   { skip: !enabled },
   async () => {
     if (process.env.NODE_ENV === "production") {
@@ -22,15 +22,18 @@ test(
     try {
       await prisma.$connect();
 
-      // A 401 proves the controller route exists and its authentication guard is active.
-      // A 404 would indicate that the module/controller was not mounted.
+      // A 401 confirms that a GET route is mounted behind authentication.
+      // Keep each route unique so the check cannot pass by testing the same
+      // controller endpoint twice while leaving another module untested.
       const protectedRoutes = [
         "/auth/me",
         "/applications",
         "/personnel",
         "/organization/units",
+        "/organization/ranks",
+        "/organization/positions",
         "/screening/candidate/exams",
-        "/academics/programs",
+        "/screening/exams",
         "/academics/programs",
         "/cadets",
         "/cadets/batches",
