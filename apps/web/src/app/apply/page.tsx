@@ -1,0 +1,65 @@
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
+
+export default function ApplyPage() {
+  const [ready, setReady] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [form, setForm] = useState({ declaredAge: "18", currentRank: "", currentUnit: "", currentPosition: "", course: "", program: "" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [trackingCode, setTrackingCode] = useState("");
+
+  useEffect(() => {
+    fetch(`${API_URL}/auth/me`, { credentials: "include" })
+      .then((response) => setSignedIn(response.ok))
+      .catch(() => setSignedIn(false))
+      .finally(() => setReady(true));
+  }, []);
+
+  function update(field: keyof typeof form, value: string) {
+    setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setTrackingCode("");
+    try {
+      const response = await fetch(`${API_URL}/applications`, {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, declaredAge: Number(form.declaredAge) }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message ?? "Application submission failed.");
+      setTrackingCode(data.trackingCode);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "A connection error occurred.");
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <main className="site-shell">
+      <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a><a className="nav-link" href="/track">Track application <span>↗</span></a></nav>
+      <section className="form-page">
+        <div className="form-page-intro"><div className="eyebrow"><span className="eyebrow-line" /> INITIAL APPLICATION</div><h1>Take the first<br /><em>step forward.</em></h1><p className="hero-description">Submit your initial OCS application. Recruitment staff will review your roleplay profile and application details.</p><p className="privacy-note">The age field refers to your roleplay character, not your real-world age. Do not submit real-world sensitive information.</p></div>
+        <section className="login-card form-page-card">
+          <div className="card-topline"><span>INITIAL CANDIDATE APPLICATION</span><span className="lock-icon">◆</span></div>
+          {!ready ? <p className="form-subtitle">Checking your portal session…</p> : !signedIn ? <><p className="form-kicker">SIGN-IN REQUIRED</p><h2>Access your account.</h2><p className="form-subtitle">Verify your email and sign in before submitting an application.</p><a className="submit-button button-link" href="/">Go to sign in <span>→</span></a><p className="form-subtitle">New applicant? <a href="/register">Create an account</a></p></> : trackingCode ? <><div className="success-mark">✓</div><p className="form-kicker">APPLICATION RECEIVED</p><h2>Submission successful.</h2><p className="form-subtitle">Keep this tracking code to check your application status.</p><div className="tracking-code">{trackingCode}</div><a className="submit-button button-link" href={"/track?code=" + trackingCode}>Track application <span>→</span></a></> : <>
+            <p className="form-kicker">CANDIDATE DETAILS</p><h2>Application information.</h2><p className="form-subtitle">Complete every field accurately using your in-game roleplay information.</p>
+            <form onSubmit={submit}>
+              <label htmlFor="declaredAge">ROLEPLAY CHARACTER AGE</label><input id="declaredAge" type="number" min="13" max="100" value={form.declaredAge} onChange={(e) => update("declaredAge", e.target.value)} required />
+              <div className="form-two-col"><div><label htmlFor="currentRank">CURRENT ROLEPLAY RANK</label><input id="currentRank" value={form.currentRank} onChange={(e) => update("currentRank", e.target.value)} required maxLength={80} placeholder="Current rank" /></div><div><label htmlFor="currentUnit">UNIT / DIVISION</label><input id="currentUnit" value={form.currentUnit} onChange={(e) => update("currentUnit", e.target.value)} required maxLength={100} placeholder="Assigned unit" /></div></div>
+              <label htmlFor="currentPosition">CURRENT POSITION</label><input id="currentPosition" value={form.currentPosition} onChange={(e) => update("currentPosition", e.target.value)} required maxLength={100} placeholder="Your role or appointment" />
+              <label htmlFor="course">COURSE</label><input id="course" value={form.course} onChange={(e) => update("course", e.target.value)} required maxLength={120} placeholder="Preferred course" />
+              <label htmlFor="program">PROGRAM</label><input id="program" value={form.program} onChange={(e) => update("program", e.target.value)} required maxLength={120} placeholder="OCS program" />
+              {error && <p className="form-error" role="alert">{error}</p>}
+              <button className="submit-button" type="submit" disabled={busy}>{busy ? "Submitting application…" : "Submit initial application"} <span>→</span></button>
+            </form>
+          </>}
+          <div className="card-foot"><span>ONE ACTIVE APPLICATION AT A TIME</span><span>STATUS IS TRACKED ONLINE</span></div>
+        </section>
+      </section>
+      <footer><span>PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span>© {new Date().getFullYear()} OCS</span></footer>
+    </main>
+  );
+}
