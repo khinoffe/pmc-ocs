@@ -18,7 +18,7 @@ class SubmitDto { @IsObject() answers!:Record<string,number>; }
 @Controller("screening")
 export class ScreeningController {
  constructor(private readonly service:ScreeningService){}
- @Get("cycles/:id/criteria") @UseGuards(JwtAuthGuard,PermissionGuard) @RequirePermissions("applications.read") criteria(@Param("id") id:string){return this.service.criteria(id);}
+ @Get("candidate/exams") @UseGuards(JwtAuthGuard) candidateExams(@CurrentUser() user:AuthenticatedUser){return this.service.candidateExams(user.id);}\n @Get("cycles/:id/criteria") @UseGuards(JwtAuthGuard,PermissionGuard) @RequirePermissions("applications.read") criteria(@Param("id") id:string){return this.service.criteria(id);}
  @Post("cycles/:id/criteria") @UseGuards(JwtAuthGuard,PermissionGuard) @RequirePermissions("screening.manage") addCriterion(@Param("id") id:string,@Body() dto:CriterionDto){return this.service.addCriterion(id,dto);}
  @Post("applications/:id/scores") @UseGuards(JwtAuthGuard,PermissionGuard) @RequirePermissions("screening.manage") score(@Param("id") id:string,@CurrentUser() user:AuthenticatedUser,@Body() dto:ScoreDto){return this.service.score(id,user.id,dto);}
  @Post("exams") @UseGuards(JwtAuthGuard,PermissionGuard) @RequirePermissions("exams.manage") createExam(@Body() dto:ExamDto){return this.service.createExam(dto);}
