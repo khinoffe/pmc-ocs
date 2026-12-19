@@ -34,6 +34,14 @@ export class CreateUnitDto {
   @IsOptional() @IsString() parentId?: string;
 }
 
+export class UpdateUnitDto {
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(100) name?: string;
+  @IsOptional() @IsString() @MaxLength(500) description?: string | null;
+  @IsOptional() @IsString() parentId?: string | null;
+  @IsOptional() @IsString() headPersonnelId?: string | null;
+  @IsOptional() isActive?: boolean;
+}
+
 export class CreateRankDto {
   @IsString() @MinLength(2) @MaxLength(24) code!: string;
   @IsString() @MinLength(2) @MaxLength(80) name!: string;
