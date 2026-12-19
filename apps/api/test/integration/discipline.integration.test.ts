@@ -66,14 +66,14 @@ test("Phase 11 authenticated case lifecycle works end to end with isolated test 
     const session = await prisma.session.create({
       data: { userId: user.id, tokenHash: randomUUID(), expiresAt: new Date(Date.now() + 15 * 60 * 1000) },
     });
-    const jwt = new JwtService({ secret: process.env.JWT_ACCESS_SECRET });
+    const jwt = new JwtService({ secret: process.env.JWT_ACCESS_SECRET ?? "" });
     const accessToken = await jwt.signAsync(
       { sub: user.id, sid: session.id, roles: [roleKey] },
       { expiresIn: 900, issuer: "pmc-ocs-api", audience: "pmc-ocs-web" },
     );
     return { user, headers: { Authorization: `Bearer ${accessToken}` } };
   }
-  async function request<T>(path: string, actor: { headers: { Cookie: string } }, method = "GET", body?: unknown) {
+  async function request<T>(path: string, actor: { headers: Record<string, string> }, method = "GET", body?: unknown) {
     const response = await fetch(baseUrl + "/api/v1" + path, {
       method,
       headers: { ...actor.headers, ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }) },
