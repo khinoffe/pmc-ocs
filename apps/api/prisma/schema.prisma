@@ -795,6 +795,7 @@ model DisciplineEvidence {
   uploadedById String
   label       String
   storageKey  String
+  content     Bytes?         @db.ByteA
   mimeType    String
   sizeBytes   Int
   description String?        @db.Text
