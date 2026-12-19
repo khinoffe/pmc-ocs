@@ -84,4 +84,27 @@ export class MailerService {
     return true;
   }
 
+  async sendNotificationEmail(input: { email: string; title: string; message: string; href?: string | null }): Promise<boolean> {
+    this.assertAvailable();
+    if (!this.isConfigured()) return false;
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + process.env.RESEND_API_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: process.env.MAIL_FROM,
+        to: [input.email],
+        subject: input.title.slice(0, 120),
+        text: input.message + (input.href ? "\\n\\nOpen in PMC OCS: " + input.href : ""),
+      }),
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      throw new ServiceUnavailableException("Notification email delivery failed: " + detail.slice(0, 300));
+    }
+    return true;
+  }
+
 }
