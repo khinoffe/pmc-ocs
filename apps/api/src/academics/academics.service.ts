@@ -5,6 +5,17 @@ import { PrismaService } from "../prisma/prisma.service";
 export class AcademicsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  instructors() {
+    return this.prisma.user.findMany({
+      where: {
+        status: "ACTIVE",
+        roles: { some: { role: { key: { in: ["INSTRUCTOR", "ACADEMIC_OFFICER", "TRAINING_OFFICER", "OCS_SUPERINTENDENT", "SUPER_ADMIN"] } } } },
+      },
+      select: { id: true, displayName: true, robloxUsername: true },
+      orderBy: { displayName: "asc" },
+    });
+  }
+
   programs() {
     return this.prisma.trainingProgram.findMany({
       where: { isActive: true },
