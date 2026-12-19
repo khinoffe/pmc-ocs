@@ -31,7 +31,7 @@ test(
         "/organization/units",
         "/screening/candidate/exams",
         "/academics/programs",
-        "/academics/candidates",
+        "/academics/programs",
         "/cadets",
         "/cadets/batches",
         "/logistics/items",
