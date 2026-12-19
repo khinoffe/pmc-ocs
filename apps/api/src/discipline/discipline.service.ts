@@ -1,12 +1,14 @@
-import { ForbiddenException, Injectable, NotFoundException, BadRequestException, ConflictException } from "@nestjs/common";
+import { ForbiddenException, Injectable, NotFoundException, BadRequestException, ConflictException, Optional } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { DisciplineCaseStatus, DisciplineSeverity, DisciplineSubjectType } from "../generated/prisma";
 import { randomUUID } from "node:crypto";
 import { CreateDisciplineCaseDto, DecideDisciplineCaseDto, ReviewAppealDto } from "./dto/discipline.dto";
+import { NotificationType } from "../generated/prisma";
+import { NotificationsService } from "../notifications/notifications.service";
 
 @Injectable()
 export class DisciplineService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly notifications?: NotificationsService) {}
 
   private async permissions(userId: string) {
     const roles = await this.prisma.userRole.findMany({
@@ -138,10 +140,18 @@ export class DisciplineService {
     const assignee = await this.prisma.user.findUnique({ where: { id: assigneeId }, include: { roles: { include: { role: { include: { permissions: { include: { permission: true } } } } } } } });
     const canInvestigate = assignee?.roles.some((r) => r.role.permissions.some((p) => p.permission.key === "discipline.investigate"));
     if (!assignee || assignee.status !== "ACTIVE" || !canInvestigate) throw new BadRequestException("Assignee must be an active account with investigation permission.");
-    return this.prisma.disciplineCase.update({ where: { id }, data: {
+    const updated = await this.prisma.disciplineCase.update({ where: { id }, data: {
       assignedToId: assigneeId, status: record.status === "REPORTED" ? "UNDER_REVIEW" : record.status,
       events: { create: { actorId, action: "CASE_ASSIGNED", notes: "Case assigned to an ODPA investigator.", metadata: { assigneeId } } },
     } });
+    await this.notifications?.notify({
+      userId: assigneeId,
+      type: NotificationType.STAFF_ASSIGNMENT,
+      title: "Discipline case assigned",
+      message: "A confidential discipline case has been assigned to your ODPA work queue.",
+      href: "/staff/discipline",
+    });
+    return updated;
   }
 
   async addInvestigationNote(id: string, notes: string, actorId: string) {
@@ -172,6 +182,14 @@ export class DisciplineService {
       await tx.auditEvent.create({ data: { actorId, action: "DISCIPLINE_DECISION_ISSUED", targetType: "DisciplineCase", targetId: id, metadata: { outcome: dto.outcome.trim() } } });
       return decision;
     });
+    await this.notifications?.notify({
+      userId: record.subjectId,
+      type: NotificationType.DISCIPLINE_UPDATE,
+      title: "Discipline case update",
+      message: "A decision has been recorded on a case involving your account. Sign in to review the notice.",
+      href: "/notifications",
+    });
+    return decision;
   }
 
   async dismiss(id: string, rationale: string, actorId: string) {
@@ -211,6 +229,14 @@ export class DisciplineService {
       });
       return decision;
     });
+    await this.notifications?.notify({
+      userId: record.subjectId,
+      type: NotificationType.DISCIPLINE_UPDATE,
+      title: "Discipline case update",
+      message: "A case involving your account has been dismissed. Sign in to review the notice.",
+      href: "/notifications",
+    });
+    return decision;
   }
 
   async appeal(id: string, reason: string, actorId: string) {
@@ -237,6 +263,14 @@ export class DisciplineService {
         events: { create: { actorId, action: "APPEAL_REVIEWED", notes: dto.reviewNotes.trim(), metadata: { appealStatus: dto.status } } } } });
       return updated;
     });
+    await this.notifications?.notify({
+      userId: appeal.case.subjectId,
+      type: NotificationType.DISCIPLINE_UPDATE,
+      title: "Appeal review completed",
+      message: "Your disciplinary appeal has been reviewed. Sign in to view the recorded outcome.",
+      href: "/notifications",
+    });
+    return updated;
   }
 
   async uploadEvidence(
@@ -307,7 +341,15 @@ export class DisciplineService {
     if (!keys.has("discipline.close")) throw new ForbiddenException();
     if (!["DECIDED", "RESOLVED", "DISMISSED"].includes(record.status)) throw new ConflictException("Only decided, resolved, or dismissed cases may be closed.");
     if (notes.trim().length < 3) throw new BadRequestException("Closure notes are required.");
-    return this.prisma.disciplineCase.update({ where: { id }, data: { status: "CLOSED", closedAt: new Date(),
+    const updated = await this.prisma.disciplineCase.update({ where: { id }, data: { status: "CLOSED", closedAt: new Date(),
       events: { create: { actorId, action: "CASE_CLOSED", notes: notes.trim() } } } });
+    await this.notifications?.notify({
+      userId: record.subjectId,
+      type: NotificationType.DISCIPLINE_UPDATE,
+      title: "Discipline case closed",
+      message: "A case involving your account has been closed. Sign in to review the available notice.",
+      href: "/notifications",
+    });
+    return updated;
   }
 }
