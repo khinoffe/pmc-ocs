@@ -38,6 +38,7 @@ test(
         "/cadets",
         "/cadets/batches",
         "/logistics/items",
+        "/discipline/cases",
       ];
 
       for (const path of protectedRoutes) {
@@ -88,7 +89,7 @@ test(
         ["TRAINING_OFFICER", "training.manage"],
         ["INSTRUCTOR", "grades.manage"],
         ["ACADEMIC_OFFICER", "grades.read"],
-        ["DISCIPLINARY_OFFICER", "discipline.manage"],
+        ["DISCIPLINARY_OFFICER", "discipline.assign"],
         ["LOGISTICS_OFFICER", "logistics.manage"],
         ["OFFICER_CANDIDATE", "applications.submit"],
       ] as const;
