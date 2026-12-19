@@ -362,10 +362,29 @@ model PersonnelRecord {
   @@map("personnel_records")
 }
 
-enum ExamStatus { DRAFT PUBLISHED CLOSED }
-enum ExamAttemptStatus { IN_PROGRESS SUBMITTED EXPIRED }
-enum InterviewStatus { SCHEDULED COMPLETED CANCELLED }
-enum SelectionOutcome { ACCEPTED REJECTED WAITLISTED }
+enum ExamStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum ExamAttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  EXPIRED
+}
+
+enum InterviewStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum SelectionOutcome {
+  ACCEPTED
+  REJECTED
+  WAITLISTED
+}
 
 model ScreeningCriterion {
  id String @id @default(cuid())
