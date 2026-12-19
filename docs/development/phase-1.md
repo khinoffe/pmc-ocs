@@ -1,7 +1,7 @@
 # Phase 1 – System Foundation and Architecture
 
 ## Objective
-Establish a maintainable repository, technical architecture, development conventions, and initial shared contracts before implementing user-facing workflows.
+Establish a maintainable repository, technical architecture, development conventions, and initial application scaffolds before implementing user-facing workflows.
 
 ## Scope
 - [x] Create repository documentation and baseline structure.
@@ -10,11 +10,14 @@ Establish a maintainable repository, technical architecture, development convent
 - [x] Document system architecture and module boundaries.
 - [x] Record foundational architecture decisions.
 - [x] Add initial shared application status contract.
-- [ ] Bootstrap Next.js web application.
-- [ ] Bootstrap NestJS API application.
-- [ ] Add Prisma and initial PostgreSQL schema.
-- [ ] Add linting, formatting, and CI checks.
-- [ ] Verify clean local installation and build.
+- [x] Bootstrap Next.js web application and initial landing page.
+- [x] Bootstrap NestJS API and health endpoint.
+- [x] Add Prisma and initial PostgreSQL foundation schema.
+- [x] Add local PostgreSQL Docker Compose configuration.
+- [x] Add GitHub Actions quality workflow.
+- [ ] Run dependency installation, type checks, and application builds in a local environment.
+- [ ] Validate Prisma schema and apply an initial development migration.
+- [ ] Review architecture and setup with project owner.
 
 ## Exit criteria
 Phase 1 is complete when:

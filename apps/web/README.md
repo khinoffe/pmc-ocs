@@ -1,12 +1,21 @@
 # Web Application
 
-The Next.js applicant, cadet, staff, and public-facing web experience will live here.
+The Next.js public-facing application scaffold is in place.
 
-Planned foundation:
-- Next.js App Router
-- React and TypeScript
-- Tailwind CSS and shadcn/ui
-- Motion for restrained interface animation
-- Zod for client-side form schemas (server validation remains authoritative)
+## Stack
+- Next.js App Router and React
+- TypeScript
+- Tailwind CSS with the PMC deep-green, forest-green, muted-gold, and off-white palette
+- Shared contracts from `@pmc-ocs/shared`
 
-The app is not bootstrapped in Phase 1. Authentication and role-specific pages are scheduled for later phases.
+## Run locally
+From the repository root:
+
+```bash
+pnpm install
+pnpm dev:web
+```
+
+Open http://localhost:3000.
+
+The current landing page is a visual foundation only. Applicant accounts, role-specific portals, and workflow pages will be implemented in later phases.

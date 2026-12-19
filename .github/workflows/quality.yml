@@ -1,0 +1,100 @@
+name: Quality Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, "phase/**"]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pmc_ocs
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pmc_ocs"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pmc_ocs
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm db:generate
+        env:
+          PRISMA_GENERATE_SKIP_AUTOINSTALL: "true"
+
+      - name: Validate Prisma schema
+        run: pnpm db:validate
+
+      - name: Apply database migrations
+        run: pnpm --filter @pmc-ocs/api db:migrate:deploy
+
+      - name: Seed system roles and permissions
+        run: pnpm --filter @pmc-ocs/api db:seed
+
+      - name: Typecheck shared contracts
+        run: pnpm --filter @pmc-ocs/shared typecheck
+
+      - name: Run API unit tests
+        run: pnpm --filter @pmc-ocs/api test:unit
+
+      - name: Typecheck API
+        run: pnpm --filter @pmc-ocs/api typecheck
+
+      - name: Build API
+        run: pnpm build:api
+
+      - name: Start API for integration tests
+        run: |
+          NODE_ENV=development JWT_ACCESS_SECRET="pmc-ocs-ci-integration-secret-at-least-32-characters" PORT=4000 WEB_ORIGIN="http://localhost:3000" pnpm --filter @pmc-ocs/api start:prod > /tmp/pmc-ocs-api.log 2>&1 &
+          echo $! > /tmp/pmc-ocs-api.pid
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4000/api/v1/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/pmc-ocs-api.log
+          exit 1
+
+      - name: Run recruitment API integration tests
+        run: pnpm --filter @pmc-ocs/api test:integration
+        env:
+          RUN_RECRUITMENT_INTEGRATION: "true"
+          API_BASE_URL: http://127.0.0.1:4000
+          NODE_ENV: development
+
+      - name: Run cross-module integration checks
+        run: pnpm --filter @pmc-ocs/api test:integration
+        env:
+          RUN_CROSS_MODULE_INTEGRATION: "true"
+          API_BASE_URL: http://127.0.0.1:4000
+          NODE_ENV: development
+
+      - name: Print API logs
+        if: always()
+        run: cat /tmp/pmc-ocs-api.log || true
+
+      - name: Build web application
+        run: pnpm build:web
