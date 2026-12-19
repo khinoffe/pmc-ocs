@@ -1,0 +1,160 @@
+import { ForbiddenException, Injectable, NotFoundException, BadRequestException, ConflictException } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
+import { DisciplineCaseStatus, DisciplineSeverity, DisciplineSubjectType } from "../generated/prisma";
+import { CreateDisciplineCaseDto, DecideDisciplineCaseDto, ReviewAppealDto } from "./dto/discipline.dto";
+
+@Injectable()
+export class DisciplineService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async permissions(userId: string) {
+    const roles = await this.prisma.userRole.findMany({
+      where: { userId },
+      select: { role: { select: { permissions: { select: { permission: { select: { key: true } } } } } },
+    });
+    return new Set(roles.flatMap((r) => r.role.permissions.map((p) => p.permission.key)));
+  }
+
+  private async getCase(id: string) {
+    const record = await this.prisma.disciplineCase.findUnique({
+      where: { id },
+      include: {
+        subject: { select: { id: true, robloxUsername: true, displayName: true } },
+        reporter: { select: { id: true, robloxUsername: true, displayName: true } },
+        assignee: { select: { id: true, robloxUsername: true, displayName: true } },
+        events: { orderBy: { createdAt: "asc" }, include: { actor: { select: { id: true, robloxUsername: true, displayName: true } } } },
+        evidence: { select: { id: true, label: true, mimeType: true, sizeBytes: true, description: true, createdAt: true } },
+        decision: true, appeals: true,
+      },
+    });
+    if (!record) throw new NotFoundException("Discipline case not found.");
+    return record;
+  }
+
+  private async assertAccess(record: { reporterId: string; subjectId: string; assignedToId: string | null; status: DisciplineCaseStatus }, userId: string) {
+    const keys = await this.permissions(userId);
+    if (record.reporterId === userId || record.subjectId === userId || record.assignedToId === userId) return keys;
+    if (keys.has("discipline.command.review") && ["ESCALATED", "FOR_DECISION", "DECIDED", "APPEALED", "RESOLVED", "CLOSED"].includes(record.status)) return keys;
+    if (keys.has("discipline.oversight") && record.status !== "CLOSED") return keys;
+    throw new ForbiddenException("You are not authorized to access this confidential case.");
+  }
+
+  async list(userId: string, status?: string) {
+    const keys = await this.permissions(userId);
+    const where: any = { OR: [{ reporterId: userId }, { subjectId: userId }, { assignedToId: userId }] };
+    if (keys.has("discipline.command.review")) where.OR.push({ status: { in: ["ESCALATED", "FOR_DECISION", "DECIDED", "APPEALED"] } });
+    if (keys.has("discipline.oversight")) where.OR.push({ status: { not: "CLOSED" } });
+    if (status && Object.values(DisciplineCaseStatus).includes(status as DisciplineCaseStatus)) where.status = status;
+    return this.prisma.disciplineCase.findMany({
+      where, orderBy: { updatedAt: "desc" }, take: 100,
+      select: { id: true, caseNumber: true, subjectType: true, severity: true, category: true, status: true, incidentAt: true, createdAt: true, updatedAt: true,
+        subject: { select: { id: true, robloxUsername: true, displayName: true } },
+        assignee: { select: { id: true, robloxUsername: true, displayName: true } } },
+    });
+  }
+
+  async detail(id: string, userId: string) {
+    const record = await this.getCase(id);
+    await this.assertAccess(record, userId);
+    return record;
+  }
+
+  async report(dto: CreateDisciplineCaseDto, reporterId: string) {
+    const subject = await this.prisma.user.findUnique({ where: { id: dto.subjectId } });
+    if (!subject || subject.status === "DISABLED") throw new NotFoundException("Subject account not found or disabled.");
+    const count = await this.prisma.disciplineCase.count();
+    const caseNumber = `ODPA-${new Date().getUTCFullYear()}-${String(count + 1).padStart(5, "0")}`;
+    const record = await this.prisma.disciplineCase.create({
+      data: {
+        caseNumber, subjectId: dto.subjectId, reporterId, subjectType: dto.subjectType,
+        severity: dto.severity, category: dto.category.trim(), description: dto.description.trim(),
+        incidentAt: new Date(dto.incidentAt),
+        status: dto.severity === DisciplineSeverity.MAJOR || dto.severity === DisciplineSeverity.CRITICAL ? "ESCALATED" : "REPORTED",
+        events: { create: { actorId: reporterId, action: "CASE_REPORTED", notes: "Incident report submitted." } },
+      },
+    });
+    await this.prisma.auditEvent.create({ data: { actorId: reporterId, action: "DISCIPLINE_CASE_REPORTED", targetType: "DisciplineCase", targetId: record.id, metadata: { caseNumber, severity: dto.severity } } });
+    return record;
+  }
+
+  async assign(id: string, assigneeId: string, actorId: string) {
+    const record = await this.getCase(id);
+    await this.assertAccess(record, actorId);
+    const actorPermissions = await this.permissions(actorId);
+    if (!actorPermissions.has("discipline.assign")) throw new ForbiddenException();
+    if (record.status === "CLOSED" || record.status === "DISMISSED") throw new ConflictException("Closed or dismissed cases cannot be assigned.");
+    if (assigneeId === record.subjectId || assigneeId === record.reporterId) throw new BadRequestException("The subject or reporting party cannot investigate this case.");
+    const assignee = await this.prisma.user.findUnique({ where: { id: assigneeId }, include: { roles: { include: { role: { include: { permissions: { include: { permission: true } } } } } } } });
+    const canInvestigate = assignee?.roles.some((r) => r.role.permissions.some((p) => p.permission.key === "discipline.investigate"));
+    if (!assignee || assignee.status !== "ACTIVE" || !canInvestigate) throw new BadRequestException("Assignee must be an active account with investigation permission.");
+    return this.prisma.disciplineCase.update({ where: { id }, data: {
+      assignedToId: assigneeId, status: record.status === "REPORTED" ? "UNDER_REVIEW" : record.status,
+      events: { create: { actorId, action: "CASE_ASSIGNED", notes: "Case assigned to an ODPA investigator.", metadata: { assigneeId } } },
+    } });
+  }
+
+  async addInvestigationNote(id: string, notes: string, actorId: string) {
+    if (notes.trim().length < 3) throw new BadRequestException("Investigation notes are required.");
+    const record = await this.getCase(id);
+    const keys = await this.assertAccess(record, actorId);
+    if (record.assignedToId !== actorId && !keys.has("discipline.oversight")) throw new ForbiddenException("Only the assigned investigator may add investigation notes.");
+    if (!["UNDER_REVIEW", "INVESTIGATION"].includes(record.status)) throw new ConflictException("This case is not in an investigation stage.");
+    return this.prisma.disciplineCase.update({ where: { id }, data: {
+      status: "INVESTIGATION",
+      events: { create: { actorId, action: "INVESTIGATION_NOTE_ADDED", notes: notes.trim() } },
+    } });
+  }
+
+  async decide(id: string, dto: DecideDisciplineCaseDto, actorId: string) {
+    const record = await this.getCase(id);
+    const keys = await this.assertAccess(record, actorId);
+    if (!["INVESTIGATION", "FOR_DECISION", "ESCALATED"].includes(record.status)) throw new ConflictException("Case must be investigated or escalated before a decision.");
+    const major = record.severity === "MAJOR" || record.severity === "CRITICAL";
+    if (major && !keys.has("discipline.command.decide")) throw new ForbiddenException("Major and critical cases require School Command decision authority.");
+    if (!major && !keys.has("discipline.decide")) throw new ForbiddenException("ODPA decision authority is required for this case.");
+    if (record.assignedToId === actorId) throw new ForbiddenException("The assigned investigator cannot decide the same case.");
+    return this.prisma.$transaction(async (tx) => {
+      const decision = await tx.disciplineDecision.create({ data: { caseId: id, decidedById: actorId, outcome: dto.outcome.trim(), rationale: dto.rationale.trim() } });
+      await tx.disciplineCase.update({ where: { id }, data: { status: "DECIDED", decisionOutcome: dto.outcome.trim(), decisionRationale: dto.rationale.trim(), decidedById: actorId, decidedAt: new Date(),
+        events: { create: { actorId, action: "DECISION_ISSUED", notes: dto.rationale.trim(), metadata: { outcome: dto.outcome.trim(), decisionId: decision.id } } } } });
+      await tx.auditEvent.create({ data: { actorId, action: "DISCIPLINE_DECISION_ISSUED", targetType: "DisciplineCase", targetId: id, metadata: { outcome: dto.outcome.trim() } } });
+      return decision;
+    });
+  }
+
+  async appeal(id: string, reason: string, actorId: string) {
+    const record = await this.getCase(id);
+    if (record.subjectId !== actorId) throw new ForbiddenException("Only the subject may submit an appeal.");
+    if (record.status !== "DECIDED") throw new ConflictException("Only a decided case may be appealed.");
+    return this.prisma.$transaction(async (tx) => {
+      const appeal = await tx.disciplineAppeal.create({ data: { caseId: id, submittedById: actorId, reason: reason.trim() } });
+      await tx.disciplineCase.update({ where: { id }, data: { status: "APPEALED", events: { create: { actorId, action: "APPEAL_SUBMITTED", notes: reason.trim() } } } });
+      return appeal;
+    });
+  }
+
+  async reviewAppeal(appealId: string, dto: ReviewAppealDto, actorId: string) {
+    const appeal = await this.prisma.disciplineAppeal.findUnique({ where: { id: appealId }, include: { case: true } });
+    if (!appeal) throw new NotFoundException("Appeal not found.");
+    const keys = await this.permissions(actorId);
+    if (!keys.has("discipline.appeal.review")) throw new ForbiddenException();
+    if (appeal.case.decidedById === actorId || appeal.case.assignedToId === actorId || appeal.submittedById === actorId) throw new ForbiddenException("Appeal reviewer must be independent from the original case.");
+    if (appeal.status !== "SUBMITTED" && appeal.status !== "UNDER_REVIEW") throw new ConflictException("This appeal has already been reviewed.");
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.disciplineAppeal.update({ where: { id: appealId }, data: { reviewerId: actorId, status: dto.status, reviewNotes: dto.reviewNotes.trim(), reviewedAt: new Date() } });
+      await tx.disciplineCase.update({ where: { id: appeal.caseId }, data: { status: dto.status === "REJECTED" || dto.status === "UPHELD" ? "RESOLVED" : "DECIDED",
+        events: { create: { actorId, action: "APPEAL_REVIEWED", notes: dto.reviewNotes.trim(), metadata: { appealStatus: dto.status } } } } });
+      return updated;
+    });
+  }
+
+  async close(id: string, notes: string, actorId: string) {
+    const record = await this.getCase(id);
+    const keys = await this.assertAccess(record, actorId);
+    if (!keys.has("discipline.close")) throw new ForbiddenException();
+    if (!["DECIDED", "RESOLVED", "DISMISSED"].includes(record.status)) throw new ConflictException("Only decided, resolved, or dismissed cases may be closed.");
+    if (notes.trim().length < 3) throw new BadRequestException("Closure notes are required.");
+    return this.prisma.disciplineCase.update({ where: { id }, data: { status: "CLOSED", closedAt: new Date(),
+      events: { create: { actorId, action: "CASE_CLOSED", notes: notes.trim() } } } });
+  }
+}
