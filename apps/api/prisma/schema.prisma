@@ -86,6 +86,8 @@ model User {
   cadetRecord CadetRecord?
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens PasswordResetToken[]
+  logisticsMovements LogisticsMovement[] @relation("LogisticsActor")
+  logisticsReceipts LogisticsMovement[] @relation("LogisticsRecipient")
 
   @@index([status])
   @@map("users")
@@ -642,4 +644,51 @@ model CadetRecord {
 
   @@index([batchId, status])
   @@map("cadet_records")
+}
+
+
+enum LogisticsMovementType {
+  RECEIVED
+  ISSUED
+  RETURNED
+  ADJUSTED
+}
+
+model LogisticsItem {
+  id            String   @id @default(cuid())
+  sku           String   @unique
+  name          String
+  category      String
+  description   String?
+  unit          String   @default("piece")
+  quantity      Int      @default(0)
+  reorderLevel  Int      @default(0)
+  location      String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  movements     LogisticsMovement[]
+
+  @@index([category, isActive])
+  @@index([quantity, reorderLevel])
+  @@map("logistics_items")
+}
+
+model LogisticsMovement {
+  id            String                @id @default(cuid())
+  itemId        String
+  actorId       String
+  recipientId   String?
+  type          LogisticsMovementType
+  quantity      Int
+  reference     String?
+  notes         String?
+  createdAt     DateTime              @default(now())
+  item          LogisticsItem         @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  actor         User                  @relation("LogisticsActor", fields: [actorId], references: [id], onDelete: Restrict)
+  recipient     User?                 @relation("LogisticsRecipient", fields: [recipientId], references: [id], onDelete: SetNull)
+
+  @@index([itemId, createdAt])
+  @@index([recipientId, createdAt])
+  @@map("logistics_movements")
 }
