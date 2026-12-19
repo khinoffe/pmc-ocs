@@ -67,7 +67,8 @@ test("Phase 11 authenticated case lifecycle works end to end with isolated test 
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ identifier: user.email, password }),
     });
-    assert.equal(login.status, 201, `test account login for ${label}`);
+    const loginBody = await login.clone().text();
+    assert.equal(login.status, 201, `test account login for ${label}: ${loginBody}`);
     const accessCookie = login.headers.getSetCookie().find((value) => value.startsWith("ocs_access="))?.split(";")[0];
     assert.ok(accessCookie, "login must issue the HttpOnly access cookie");
     return { user, headers: { Cookie: accessCookie } };
