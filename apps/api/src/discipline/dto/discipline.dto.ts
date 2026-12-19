@@ -26,3 +26,7 @@ export class ReviewAppealDto {
   @IsEnum(DisciplineAppealStatus) status!: DisciplineAppealStatus;
   @IsString() @MinLength(10) @MaxLength(10000) reviewNotes!: string;
 }
+
+export class DismissDisciplineCaseDto {
+  @IsString() @MinLength(10) @MaxLength(10000) rationale!: string;
+}
