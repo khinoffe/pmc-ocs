@@ -210,6 +210,11 @@ export class AuthService {
       });
       if (claimed.count !== 1) throw new UnauthorizedException("Password reset link has already been used.");
       await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
+      // A successful reset invalidates every other outstanding reset link for this account.
+      await tx.passwordResetToken.updateMany({
+        where: { userId: record.userId, usedAt: null },
+        data: { usedAt: now },
+      });
       await tx.session.updateMany({
         where: { userId: record.userId, revokedAt: null },
         data: { revokedAt: now },
