@@ -31,10 +31,11 @@ export class DisciplineService {
     return record;
   }
 
-  private async assertAccess(record: { reporterId: string; subjectId: string; assignedToId: string | null; status: DisciplineCaseStatus }, userId: string) {
+  private async assertAccess(record: { reporterId: string; subjectId: string; assignedToId: string | null; status: DisciplineCaseStatus; severity: DisciplineSeverity }, userId: string) {
     const keys = await this.permissions(userId);
     if (record.reporterId === userId || record.subjectId === userId || record.assignedToId === userId) return keys;
-    if (keys.has("discipline.command.review") && ["ESCALATED", "FOR_DECISION", "DECIDED", "APPEALED", "RESOLVED", "CLOSED"].includes(record.status)) return keys;
+    if (keys.has("discipline.command.review") && (record.severity === "MAJOR" || record.severity === "CRITICAL")) return keys;
+    if (keys.has("discipline.assign")) return keys;
     if (keys.has("discipline.oversight") && record.status !== "CLOSED") return keys;
     throw new ForbiddenException("You are not authorized to access this confidential case.");
   }
@@ -42,7 +43,7 @@ export class DisciplineService {
   async list(userId: string, status?: string) {
     const keys = await this.permissions(userId);
     const where: any = { OR: [{ reporterId: userId }, { subjectId: userId }, { assignedToId: userId }] };
-    if (keys.has("discipline.command.review")) where.OR.push({ status: { in: ["ESCALATED", "FOR_DECISION", "DECIDED", "APPEALED"] } });
+    if (keys.has("discipline.command.review")) where.OR.push({ severity: { in: ["MAJOR", "CRITICAL"] } });
     if (keys.has("discipline.oversight")) where.OR.push({ status: { not: "CLOSED" } });
     if (status && Object.values(DisciplineCaseStatus).includes(status as DisciplineCaseStatus)) where.status = status;
     return this.prisma.disciplineCase.findMany({
