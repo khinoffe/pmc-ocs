@@ -12,36 +12,39 @@ export class ApplicationsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async submit(applicantId: string, dto: SubmitApplicationDto) {
-    const existing = await this.prisma.application.findFirst({
-      where: { applicantId, status: { notIn: ["REJECTED", "FAILED"] } },
-      select: { trackingCode: true },
-    });
-    if (existing) throw new ConflictException("You already have an active application. Use its tracking code to follow your progress.");
-
     const now = new Date();
-    const cycles = await this.prisma.recruitmentCycle.findMany({
-      where: { status: "OPEN" },
-      orderBy: { createdAt: "desc" },
-    });
-    const cycle = cycles.find((item) =>
-      (!item.opensAt || item.opensAt <= now) && (!item.closesAt || item.closesAt >= now),
-    );
-    if (!cycle) throw new ConflictException("Recruitment is currently closed.");
-
     const trackingCode = "OCS-" + now.getUTCFullYear() + "-" + randomBytes(16).toString("hex").toUpperCase();
-    const application = await this.prisma.application.create({
-      data: {
-        trackingCode, applicantId, recruitmentCycleId: cycle.id,
-        declaredAge: dto.declaredAge, currentRank: dto.currentRank.trim(),
-        currentUnit: dto.currentUnit.trim(), currentPosition: dto.currentPosition.trim(),
-        course: dto.course.trim(), program: dto.program.trim(), status: "SUBMITTED",
-      },
-      select: { trackingCode: true, status: true, submittedAt: true, recruitmentCycle: { select: { title: true } } },
-    });
-    await this.prisma.auditEvent.create({
-      data: { actorId: applicantId, action: "APPLICATION_SUBMITTED", targetType: "Application", targetId: trackingCode },
-    });
-    return application;
+
+    return this.prisma.$transaction(async tx => {
+      const existing = await tx.application.findFirst({
+        where: { applicantId, status: { notIn: ["REJECTED", "FAILED"] } },
+        select: { trackingCode: true },
+      });
+      if (existing) throw new ConflictException("You already have an active application. Use its tracking code to follow your progress.");
+
+      const cycles = await tx.recruitmentCycle.findMany({
+        where: { status: "OPEN" },
+        orderBy: { createdAt: "desc" },
+      });
+      const cycle = cycles.find(item =>
+        (!item.opensAt || item.opensAt <= now) && (!item.closesAt || item.closesAt >= now),
+      );
+      if (!cycle) throw new ConflictException("Recruitment is currently closed.");
+
+      const application = await tx.application.create({
+        data: {
+          trackingCode, applicantId, recruitmentCycleId: cycle.id,
+          declaredAge: dto.declaredAge, currentRank: dto.currentRank.trim(),
+          currentUnit: dto.currentUnit.trim(), currentPosition: dto.currentPosition.trim(),
+          course: dto.course.trim(), program: dto.program.trim(), status: "SUBMITTED",
+        },
+        select: { trackingCode: true, status: true, submittedAt: true, recruitmentCycle: { select: { title: true } } },
+      });
+      await tx.auditEvent.create({
+        data: { actorId: applicantId, action: "APPLICATION_SUBMITTED", targetType: "Application", targetId: trackingCode },
+      });
+      return application;
+    }, { isolationLevel: "Serializable" });
   }
 
   async mine(applicantId: string) {
@@ -119,8 +122,13 @@ export class ApplicationsService {
       throw new ConflictException("That application status transition is not permitted.");
     }
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.application.update({
-        where: { id: applicationId }, data: { status: dto.status },
+      const claimed = await tx.application.updateMany({
+        where: { id: applicationId, status: application.status },
+        data: { status: dto.status },
+      });
+      if (claimed.count !== 1) throw new ConflictException("Application status changed while this update was being processed. Refresh and try again.");
+      const updated = await tx.application.findUniqueOrThrow({
+        where: { id: applicationId },
         select: { id: true, trackingCode: true, status: true, updatedAt: true },
       });
       await tx.applicationReview.create({
