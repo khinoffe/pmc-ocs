@@ -77,7 +77,9 @@ export class PersonnelService {
       const parent = await this.prisma.organizationUnit.findUnique({ where: { id: dto.parentId } });
       if (!parent || !parent.isActive) throw new NotFoundException("Active parent unit not found.");
     }
-    return this.prisma.organizationUnit.create({ data: { code, name: dto.name.trim(), description: dto.description?.trim() || null, parentId: dto.parentId || null } });
+    const unit = await this.prisma.organizationUnit.create({ data: { code, name: dto.name.trim(), description: dto.description?.trim() || null, parentId: dto.parentId || null } });
+    await this.prisma.auditEvent.create({ data: { action: "ORGANIZATION_UNIT_CREATED", targetType: "OrganizationUnit", targetId: unit.id, metadata: { code, name: unit.name, parentId: unit.parentId } } });
+    return unit;
   }
   async updateUnit(id: string, dto: import("./dto/personnel.dto").UpdateUnitDto) {
     const existing = await this.prisma.organizationUnit.findUnique({ where: { id } });
@@ -86,18 +88,36 @@ export class PersonnelService {
     if (dto.parentId) {
       const parent = await this.prisma.organizationUnit.findUnique({ where: { id: dto.parentId } });
       if (!parent || !parent.isActive) throw new NotFoundException("Active parent department not found.");
+      // Walk the proposed parent's ancestry to prevent indirect hierarchy cycles.
+      let ancestorId: string | null = parent.id;
+      const visited = new Set<string>();
+      while (ancestorId) {
+        if (ancestorId === id) throw new ConflictException("A department cannot be moved beneath one of its own descendants.");
+        if (visited.has(ancestorId)) throw new ConflictException("The existing organizational hierarchy contains a cycle.");
+        visited.add(ancestorId);
+        const ancestor: { parentId: string | null } | null = await this.prisma.organizationUnit.findUnique({
+          where: { id: ancestorId }, select: { parentId: true },
+        });
+        ancestorId = ancestor?.parentId ?? null;
+      }
     }
     if (dto.headPersonnelId) {
       const head = await this.prisma.personnelRecord.findUnique({ where: { id: dto.headPersonnelId } });
       if (!head || head.organizationUnitId !== id || head.status !== "ACTIVE") throw new ConflictException("Department head must be an active personnel member assigned to this department.");
     }
-    return this.prisma.organizationUnit.update({ where: { id }, data: {
+    const updated = await this.prisma.organizationUnit.update({ where: { id }, data: {
       ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
       ...(dto.description !== undefined ? { description: dto.description?.trim() || null } : {}),
       ...(dto.parentId !== undefined ? { parentId: dto.parentId || null } : {}),
       ...(dto.headPersonnelId !== undefined ? { headPersonnelId: dto.headPersonnelId || null } : {}),
       ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
     }, include: { parent: { select: { id: true, name: true } }, headPersonnel: { select: { id: true, personnelNumber: true, user: { select: { displayName: true, robloxUsername: true } } } } } });
+    await this.prisma.auditEvent.create({ data: {
+      action: "ORGANIZATION_UNIT_UPDATED", targetType: "OrganizationUnit", targetId: id,
+      metadata: { before: { name: existing.name, parentId: existing.parentId, headPersonnelId: existing.headPersonnelId, isActive: existing.isActive },
+        after: { name: updated.name, parentId: updated.parentId, headPersonnelId: updated.headPersonnelId, isActive: updated.isActive } },
+    } });
+    return updated;
   }
 
   async createRank(dto: CreateRankDto) {
