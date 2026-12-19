@@ -95,6 +95,7 @@ model User {
   disciplineDecisions DisciplineDecision[]
   disciplineAppeals DisciplineAppeal[] @relation("AppealSubmitter")
   disciplineAppealsReviewed DisciplineAppeal[] @relation("AppealReviewer")
+  disciplineEvidenceUploads DisciplineEvidence[]
 
   @@index([status])
   @@map("users")
