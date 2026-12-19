@@ -70,7 +70,9 @@ model User {
   auditEvents    AuditEvent[]  @relation("AuditActor")
   applications   Application[]
   personnelRecord PersonnelRecord?
-  examAttempts ExamAttempt[]\n  interviewsAsCandidate Interview[] @relation("InterviewCandidate")\n  interviewsAsInterviewer Interview[] @relation("InterviewInterviewer")\n  selectionDecisions SelectionDecision[]\n  applicationReviews ApplicationReview[]
+  examAttempts ExamAttempt[]\n  interviewsAsCandidate Interview[] @relation("InterviewCandidate")\n  interviewsAsInterviewer Interview[] @relation("InterviewInterviewer")\n  selectionDecisions SelectionDecision[]\n  interviews CandidateInterview[]
+  selectionDecisions SelectionDecision[]
+  applicationReviews ApplicationReview[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens PasswordResetToken[]
 
@@ -215,6 +217,8 @@ model RecruitmentCycle {
   createdAt   DateTime               @default(now())
   updatedAt   DateTime               @updatedAt
   applications Application[]
+  screeningCriteria ScreeningCriterion[]
+  entranceExams EntranceExam[]
 
   @@index([status, opensAt, closesAt])
   @@map("recruitment_cycles")
@@ -237,6 +241,10 @@ model Application {
   updatedAt         DateTime          @updatedAt
   applicant         User              @relation(fields: [applicantId], references: [id], onDelete: Restrict)
   recruitmentCycle  RecruitmentCycle? @relation(fields: [recruitmentCycleId], references: [id], onDelete: SetNull)
+  screeningScores ScreeningScore[]
+  examAttempts ExamAttempt[]
+  interviews CandidateInterview[]
+  selectionDecisions SelectionDecision[]
   reviews           ApplicationReview[]\n  examAttempts ExamAttempt[]\n  interviews Interview[]\n  selectionDecision SelectionDecision?
 
   @@index([applicantId, status])
