@@ -62,14 +62,13 @@ export class DisciplineService {
   async report(dto: CreateDisciplineCaseDto, reporterId: string) {
     const subject = await this.prisma.user.findUnique({ where: { id: dto.subjectId } });
     if (!subject || subject.status === "DISABLED") throw new NotFoundException("Subject account not found or disabled.");
-    const count = await this.prisma.disciplineCase.count();
-    const caseNumber = `ODPA-${new Date().getUTCFullYear()}-${String(count + 1).padStart(5, "0")}`;
+    const caseNumber = `ODPA-${new Date().getUTCFullYear()}-${Date.now().toString(36).toUpperCase()}`;
     const record = await this.prisma.disciplineCase.create({
       data: {
         caseNumber, subjectId: dto.subjectId, reporterId, subjectType: dto.subjectType,
         severity: dto.severity, category: dto.category.trim(), description: dto.description.trim(),
         incidentAt: new Date(dto.incidentAt),
-        status: dto.severity === DisciplineSeverity.MAJOR || dto.severity === DisciplineSeverity.CRITICAL ? "ESCALATED" : "REPORTED",
+        status: "REPORTED",
         events: { create: { actorId: reporterId, action: "CASE_REPORTED", notes: "Incident report submitted." } },
       },
     });
