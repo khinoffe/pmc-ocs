@@ -1,13 +1,28 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 
 @Injectable()
 export class GradingService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private async assertSubjectGradingAccess(subjectId: string, actorId: string) {
+    const subject = await this.prisma.academicSubject.findUnique({ where: { id: subjectId } });
+    if (!subject) throw new NotFoundException("Academic subject not found.");
+    if (subject.instructorId === actorId) return;
+    const account = await this.prisma.user.findUnique({
+      where: { id: actorId },
+      include: { roles: { include: { role: { select: { key: true } } } } },
+    });
+    const elevated = account?.roles.some(({ role }) =>
+      ["SUPER_ADMIN", "OCS_SUPERINTENDENT", "ACADEMIC_OFFICER", "TRAINING_OFFICER"].includes(role.key),
+    );
+    if (!elevated) throw new ForbiddenException("Only the assigned instructor or authorized academic leadership may manage this subject's assessments and grades.");
+  }
+
   async createAssessment(subjectId: string, dto: { title: string; description?: string; maxScore: number; dueAt?: string }, actorId: string) {
     const subject = await this.prisma.academicSubject.findUnique({ where: { id: subjectId } });
     if (!subject || !subject.isActive) throw new NotFoundException("Active academic subject not found.");
+    await this.assertSubjectGradingAccess(subjectId, actorId);
     const assessment = await this.prisma.academicAssessment.create({
       data: { subjectId, title: dto.title.trim(), description: dto.description?.trim() || null, maxScore: dto.maxScore, dueAt: dto.dueAt ? new Date(dto.dueAt) : null, createdById: actorId },
     });
@@ -27,6 +42,7 @@ export class GradingService {
       this.prisma.user.findUnique({ where: { id: dto.candidateId }, include: { roles: { include: { role: { select: { key: true } } } } } }),
     ]);
     if (!assessment || !assessment.isActive) throw new NotFoundException("Active assessment not found.");
+    await this.assertSubjectGradingAccess(assessment.subjectId, actorId);
     if (!candidate || !candidate.roles.some(({ role }) => role.key === "OFFICER_CANDIDATE")) throw new NotFoundException("Officer candidate account not found.");
     if (dto.score > assessment.maxScore) throw new BadRequestException("Score cannot exceed the assessment maximum.");
     const grade = await this.prisma.academicGrade.upsert({
