@@ -1,4 +1,6 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException, Optional } from "@nestjs/common";
+import { NotificationType } from "../generated/prisma";
+import { NotificationsService } from "../notifications/notifications.service";
 import { randomBytes } from "node:crypto";
 import { ApplicationStatus, Prisma } from "../generated/prisma";
 import { PrismaService } from "../prisma/prisma.service";
@@ -9,7 +11,7 @@ import { ListApplicationsQueryDto } from "./dto/list-applications-query.dto";
 
 @Injectable()
 export class ApplicationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly notifications?: NotificationsService) {}
 
   async submit(applicantId: string, dto: SubmitApplicationDto) {
     const existing = await this.prisma.application.findFirst({
@@ -40,6 +42,12 @@ export class ApplicationsService {
     });
     await this.prisma.auditEvent.create({
       data: { actorId: applicantId, action: "APPLICATION_SUBMITTED", targetType: "Application", targetId: trackingCode },
+    });
+    await this.notifications?.notifyRoles(["ADMISSION_OFFICER", "RECRUITMENT_OFFICER"], {
+      type: NotificationType.APPLICATION_UPDATE,
+      title: "New applicant submission",
+      message: "A new Officer Candidate School application is waiting for staff review.",
+      href: "/staff/applications",
     });
     return application;
   }
@@ -118,8 +126,8 @@ export class ApplicationsService {
     if (!canTransitionApplicationStatus(application.status, dto.status)) {
       throw new ConflictException("That application status transition is not permitted.");
     }
-    return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.application.update({
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.application.update({
         where: { id: applicationId }, data: { status: dto.status },
         select: { id: true, trackingCode: true, status: true, updatedAt: true },
       });
@@ -133,7 +141,16 @@ export class ApplicationsService {
           metadata: { from: application.status, to: dto.status },
         },
       });
-      return updated;
+      return result;
     });
+    await this.notifications?.notify({
+      userId: application.applicantId,
+      type: NotificationType.APPLICATION_UPDATE,
+      title: "Application status updated",
+      message: "Your Officer Candidate School application status has changed. Sign in to review the latest update.",
+      href: "/applications",
+      metadata: { trackingCode: application.trackingCode, status: dto.status },
+    });
+    return updated;
   }
 }
