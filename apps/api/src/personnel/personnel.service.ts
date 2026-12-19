@@ -44,6 +44,13 @@ export class PersonnelService {
   async update(id: string, dto: UpdatePersonnelDto) {
     const existing = await this.prisma.personnelRecord.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException("Personnel record not found.");
+    if ((dto.organizationUnitId !== undefined && dto.organizationUnitId !== existing.organizationUnitId) ||
+        (dto.status !== undefined && dto.status !== "ACTIVE")) {
+      const ledDepartment = await this.prisma.organizationUnit.findFirst({
+        where: { headPersonnelId: id }, select: { id: true, name: true },
+      });
+      if (ledDepartment) throw new ConflictException(`Reassign or clear the department head of ${ledDepartment.name} before moving or deactivating this personnel member.`);
+    }
     if (dto.rankId) {
       const rank = await this.prisma.rank.findUnique({ where: { id: dto.rankId } });
       if (!rank || !rank.isActive) throw new NotFoundException("Active rank not found.");
@@ -102,8 +109,8 @@ export class PersonnelService {
       }
     }
     if (dto.headPersonnelId) {
-      const head = await this.prisma.personnelRecord.findUnique({ where: { id: dto.headPersonnelId } });
-      if (!head || head.organizationUnitId !== id || head.status !== "ACTIVE") throw new ConflictException("Department head must be an active personnel member assigned to this department.");
+      const head = await this.prisma.personnelRecord.findUnique({ where: { id: dto.headPersonnelId }, include: { user: { select: { status: true } } } });
+      if (!head || head.organizationUnitId !== id || head.status !== "ACTIVE" || head.user.status !== "ACTIVE") throw new ConflictException("Department head must be an active account and active personnel member assigned to this department.");
     }
     const updated = await this.prisma.organizationUnit.update({ where: { id }, data: {
       ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
