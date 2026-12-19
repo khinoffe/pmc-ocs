@@ -182,7 +182,7 @@ test("appeal review by an independent officer records review and resolves the ca
 });
 
 test("case closure requires an authorized closer and a resolved decision", async () => {
-  const { service, calls } = makeService({ permissions: ["discipline.close"], record: makeCase({ status: "RESOLVED" }) });
+  const { service, calls } = makeService({ permissions: ["discipline.assign", "discipline.close"], record: makeCase({ status: "RESOLVED" }) });
   await service.close("case-1", "Required actions have been completed.", "closer");
   assert.ok(calls.some((call) => call.model === "disciplineCase.update" && call.args.data.status === "CLOSED"));
 });
