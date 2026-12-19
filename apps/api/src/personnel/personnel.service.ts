@@ -66,7 +66,7 @@ export class PersonnelService {
     }, include: { user: { select: { id: true, displayName: true, robloxUsername: true } }, rank: true, position: true, organizationUnit: true } });
   }
 
-  units() { return this.prisma.organizationUnit.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, include: { parent: { select: { id: true, name: true } } } }); }
+  units() { return this.prisma.organizationUnit.findMany({ orderBy: { name: "asc" }, include: { parent: { select: { id: true, name: true } }, headPersonnel: { select: { id: true, personnelNumber: true, user: { select: { displayName: true, robloxUsername: true } } } }, _count: { select: { personnel: true, children: true } } } }); }
   ranks() { return this.prisma.rank.findMany({ where: { isActive: true }, orderBy: { level: "asc" } }); }
   positions() { return this.prisma.position.findMany({ where: { isActive: true }, orderBy: { title: "asc" } }); }
 
@@ -79,6 +79,27 @@ export class PersonnelService {
     }
     return this.prisma.organizationUnit.create({ data: { code, name: dto.name.trim(), description: dto.description?.trim() || null, parentId: dto.parentId || null } });
   }
+  async updateUnit(id: string, dto: import("./dto/personnel.dto").UpdateUnitDto) {
+    const existing = await this.prisma.organizationUnit.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException("Department or organizational unit not found.");
+    if (dto.parentId === id) throw new ConflictException("A department cannot be its own parent.");
+    if (dto.parentId) {
+      const parent = await this.prisma.organizationUnit.findUnique({ where: { id: dto.parentId } });
+      if (!parent || !parent.isActive) throw new NotFoundException("Active parent department not found.");
+    }
+    if (dto.headPersonnelId) {
+      const head = await this.prisma.personnelRecord.findUnique({ where: { id: dto.headPersonnelId } });
+      if (!head || head.organizationUnitId !== id || head.status !== "ACTIVE") throw new ConflictException("Department head must be an active personnel member assigned to this department.");
+    }
+    return this.prisma.organizationUnit.update({ where: { id }, data: {
+      ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
+      ...(dto.description !== undefined ? { description: dto.description?.trim() || null } : {}),
+      ...(dto.parentId !== undefined ? { parentId: dto.parentId || null } : {}),
+      ...(dto.headPersonnelId !== undefined ? { headPersonnelId: dto.headPersonnelId || null } : {}),
+      ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+    }, include: { parent: { select: { id: true, name: true } }, headPersonnel: { select: { id: true, personnelNumber: true, user: { select: { displayName: true, robloxUsername: true } } } } } });
+  }
+
   async createRank(dto: CreateRankDto) {
     if (!Number.isInteger(Number(dto.level)) || Number(dto.level) < 1) throw new ConflictException("Rank level must be a positive whole number.");
     const code = dto.code.trim().toUpperCase();
