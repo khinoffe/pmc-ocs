@@ -4,7 +4,7 @@ import { CurrentUser, AuthenticatedUser } from "../auth/decorators/current-user.
 import { RequirePermissions } from "../auth/decorators/require-permissions.decorator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { PermissionGuard } from "../auth/guards/permission.guard";
-import { AppealDisciplineCaseDto, AssignDisciplineCaseDto, CaseNotesDto, CreateDisciplineCaseDto, DecideDisciplineCaseDto, ReviewAppealDto } from "./dto/discipline.dto";
+import { AppealDisciplineCaseDto, AssignDisciplineCaseDto, CaseNotesDto, CreateDisciplineCaseDto, DecideDisciplineCaseDto, DismissDisciplineCaseDto, ReviewAppealDto } from "./dto/discipline.dto";
 import { DisciplineService } from "./discipline.service";
 
 @Controller("discipline")
@@ -85,7 +85,7 @@ export class DisciplineController {
   }
 
   @Post("cases/:id/dismiss")
-  dismiss(@Param("id") id: string, @Body() dto: DecideDisciplineCaseDto, @CurrentUser() user: AuthenticatedUser) {
+  dismiss(@Param("id") id: string, @Body() dto: DismissDisciplineCaseDto, @CurrentUser() user: AuthenticatedUser) {
     return this.discipline.dismiss(id, dto.rationale, user.id);
   }
 
