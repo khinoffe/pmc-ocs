@@ -1,11 +1,11 @@
 import { Type } from "class-transformer";
-import { IsBoolean, IsEnum, IsInt, IsOptional, Max, Min } from "class-validator";
+import { IsBoolean, IsEnum, IsIn, IsInt, IsOptional, Max, Min } from "class-validator";
 import { NotificationType } from "../../generated/prisma";
 
 export class ListNotificationsQueryDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize?: number;
-  @IsOptional() @Type(() => Boolean) @IsBoolean() unreadOnly?: boolean;
+  @IsOptional() @IsIn(["true", "false"]) unreadOnly?: string;
 }
 
 export class UpdateNotificationPreferenceDto {
