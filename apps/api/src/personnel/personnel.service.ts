@@ -70,7 +70,7 @@ export class PersonnelService {
   ranks() { return this.prisma.rank.findMany({ where: { isActive: true }, orderBy: { level: "asc" } }); }
   positions() { return this.prisma.position.findMany({ where: { isActive: true }, orderBy: { title: "asc" } }); }
 
-  async createUnit(dto: CreateUnitDto) {
+  async createUnit(dto: CreateUnitDto, actorId: string) {
     const code = dto.code.trim().toUpperCase();
     if (await this.prisma.organizationUnit.findUnique({ where: { code } })) throw new ConflictException("Organizational unit code already exists.");
     if (dto.parentId) {
@@ -78,7 +78,7 @@ export class PersonnelService {
       if (!parent || !parent.isActive) throw new NotFoundException("Active parent unit not found.");
     }
     const unit = await this.prisma.organizationUnit.create({ data: { code, name: dto.name.trim(), description: dto.description?.trim() || null, parentId: dto.parentId || null } });
-    await this.prisma.auditEvent.create({ data: { action: "ORGANIZATION_UNIT_CREATED", targetType: "OrganizationUnit", targetId: unit.id, metadata: { code, name: unit.name, parentId: unit.parentId } } });
+    await this.prisma.auditEvent.create({ data: { actorId, action: "ORGANIZATION_UNIT_CREATED", targetType: "OrganizationUnit", targetId: unit.id, metadata: { code, name: unit.name, parentId: unit.parentId } } });
     return unit;
   }
   async updateUnit(id: string, dto: import("./dto/personnel.dto").UpdateUnitDto) {
