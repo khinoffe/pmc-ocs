@@ -48,6 +48,13 @@ function makeService(options: { permissions?: string[]; record?: Record<string, 
       findUnique: async () => record,
       update: async (args: any) => { calls.push({ model: "disciplineCase.update", args }); return { id: "case-1", ...args.data }; },
     },
+    disciplineEvidence: {
+      create: async (args: any) => { calls.push({ model: "disciplineEvidence.create", args }); return { id: "evidence-2", ...args.data, content: undefined }; },
+      findFirst: async () => ({ id: "evidence-1", label: "Private attachment.pdf", mimeType: "application/pdf", sizeBytes: 12, content: Buffer.from("private-file") }),
+    },
+    disciplineCaseEvent: {
+      create: async (args: any) => { calls.push({ model: "disciplineCaseEvent.create", args }); return args.data; },
+    },
     disciplineDecision: {
       create: async (args: any) => { calls.push({ model: "disciplineDecision.create", args }); return { id: "decision-1", ...args.data }; },
     },
@@ -91,3 +98,30 @@ test("subject-facing case detail omits internal investigation and evidence recor
   assert.equal("reporter" in detail, false);
   assert.equal("assignee" in detail, false);
 });
+
+test("only assigned investigators can upload bounded private evidence", async () => {
+  const { service, calls } = makeService({ permissions: ["discipline.investigate"] });
+  const file = { originalname: "evidence.pdf", mimetype: "application/pdf", size: 12, buffer: Buffer.from("private-file") };
+  const saved = await service.uploadEvidence("case-1", file, "Relevant document", "investigator-1");
+  assert.equal(saved.id, "evidence-2");
+  assert.ok(calls.some((call) => call.model === "disciplineEvidence.create" && call.args.data.content.equals(file.buffer)));
+  await assert.rejects(
+    service.uploadEvidence("case-1", { ...file, size: 6 * 1024 * 1024 }, undefined, "investigator-1"),
+    /5 MB or smaller/,
+  );
+});
+
+test("evidence download is denied to the case subject", async () => {
+  const { service } = makeService();
+  await assert.rejects(
+    service.downloadEvidence("case-1", "evidence-1", "subject-1"),
+    (error: unknown) => error instanceof ForbiddenException,
+  );
+});
+
+test("assigned investigator can retrieve private evidence bytes", async () => {
+  const { service } = makeService({ permissions: ["discipline.investigate"] });
+  const evidence = await service.downloadEvidence("case-1", "evidence-1", "investigator-1");
+  assert.equal(evidence.content.toString(), "private-file");
+});
+
