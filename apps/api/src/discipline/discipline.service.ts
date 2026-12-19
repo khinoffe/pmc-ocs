@@ -269,7 +269,7 @@ export class DisciplineService {
         uploadedById: actorId,
         label,
         storageKey: `database:${randomUUID()}`,
-        content: file.buffer,
+        content: new Uint8Array(file.buffer),
         mimeType: file.mimetype,
         sizeBytes: file.size,
         description: description?.trim().slice(0, 2000) || null,
