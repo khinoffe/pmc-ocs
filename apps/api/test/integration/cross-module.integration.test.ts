@@ -38,6 +38,7 @@ test(
         "/cadets",
         "/cadets/batches",
         "/logistics/items",
+        "/discipline/cases",
       ];
 
       for (const path of protectedRoutes) {
