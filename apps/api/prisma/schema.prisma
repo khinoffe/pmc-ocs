@@ -88,6 +88,13 @@ model User {
   passwordResetTokens PasswordResetToken[]
   logisticsMovements LogisticsMovement[] @relation("LogisticsActor")
   logisticsReceipts LogisticsMovement[] @relation("LogisticsRecipient")
+  disciplineCasesAsSubject DisciplineCase[] @relation("DisciplineSubject")
+  disciplineCasesReported DisciplineCase[] @relation("DisciplineReporter")
+  disciplineCasesAssigned DisciplineCase[] @relation("DisciplineAssignee")
+  disciplineEvents DisciplineCaseEvent[]
+  disciplineDecisions DisciplineDecision[]
+  disciplineAppeals DisciplineAppeal[] @relation("AppealSubmitter")
+  disciplineAppealsReviewed DisciplineAppeal[] @relation("AppealReviewer")
 
   @@index([status])
   @@map("users")
@@ -691,4 +698,140 @@ model LogisticsMovement {
   @@index([itemId, createdAt])
   @@index([recipientId, createdAt])
   @@map("logistics_movements")
+}
+
+
+enum DisciplineCaseStatus {
+  REPORTED
+  UNDER_REVIEW
+  INVESTIGATION
+  FOR_DECISION
+  ESCALATED
+  DECIDED
+  APPEALED
+  RESOLVED
+  CLOSED
+  DISMISSED
+}
+
+enum DisciplineSeverity {
+  MINOR
+  MODERATE
+  MAJOR
+  CRITICAL
+}
+
+enum DisciplineSubjectType {
+  APPLICANT
+  CADET
+  STAFF
+}
+
+enum DisciplineAppealStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  UPHELD
+  MODIFIED
+  OVERTURNED
+  REJECTED
+}
+
+model DisciplineCase {
+  id             String                @id @default(cuid())
+  caseNumber     String                @unique
+  subjectId      String
+  reporterId     String
+  assignedToId   String?
+  subjectType    DisciplineSubjectType
+  severity       DisciplineSeverity
+  category       String
+  description    String                @db.Text
+  incidentAt     DateTime
+  status         DisciplineCaseStatus  @default(REPORTED)
+  confidential   Boolean               @default(true)
+  decisionOutcome String?
+  decisionRationale String?             @db.Text
+  decidedById    String?
+  decidedAt      DateTime?
+  resolvedAt     DateTime?
+  closedAt       DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  subject        User                  @relation("DisciplineSubject", fields: [subjectId], references: [id], onDelete: Restrict)
+  reporter       User                  @relation("DisciplineReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  assignee       User?                 @relation("DisciplineAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  events         DisciplineCaseEvent[]
+  evidence       DisciplineEvidence[]
+  decision       DisciplineDecision?
+  appeals        DisciplineAppeal[]
+
+  @@index([subjectId, createdAt])
+  @@index([reporterId, createdAt])
+  @@index([assignedToId, status])
+  @@index([status, severity, createdAt])
+  @@map("discipline_cases")
+}
+
+model DisciplineCaseEvent {
+  id        String        @id @default(cuid())
+  caseId    String
+  actorId   String
+  action    String
+  notes     String?       @db.Text
+  metadata  Json?
+  createdAt DateTime      @default(now())
+  case      DisciplineCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  actor     User          @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([caseId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("discipline_case_events")
+}
+
+model DisciplineEvidence {
+  id          String         @id @default(cuid())
+  caseId      String
+  uploadedById String
+  label       String
+  storageKey  String
+  mimeType    String
+  sizeBytes   Int
+  description String?        @db.Text
+  createdAt   DateTime       @default(now())
+  case        DisciplineCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  uploadedBy  User           @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([caseId, createdAt])
+  @@map("discipline_evidence")
+}
+
+model DisciplineDecision {
+  id          String         @id @default(cuid())
+  caseId      String         @unique
+  decidedById String
+  outcome     String
+  rationale   String         @db.Text
+  decidedAt   DateTime       @default(now())
+  case        DisciplineCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  decidedBy   User           @relation(fields: [decidedById], references: [id], onDelete: Restrict)
+
+  @@map("discipline_decisions")
+}
+
+model DisciplineAppeal {
+  id           String                @id @default(cuid())
+  caseId       String
+  submittedById String
+  reviewerId   String?
+  reason       String                @db.Text
+  status       DisciplineAppealStatus @default(SUBMITTED)
+  reviewNotes  String?               @db.Text
+  submittedAt  DateTime              @default(now())
+  reviewedAt   DateTime?
+  case         DisciplineCase        @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  submittedBy  User                  @relation("AppealSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  reviewer     User?                 @relation("AppealReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([caseId, submittedAt])
+  @@map("discipline_appeals")
 }
