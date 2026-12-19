@@ -5,6 +5,18 @@ import { PrismaService } from "../prisma/prisma.service";
 export class GradingService {
   constructor(private readonly prisma: PrismaService) {}
 
+  candidates() {
+    return this.prisma.user.findMany({
+      where: {
+        status: "ACTIVE",
+        roles: { some: { role: { key: "OFFICER_CANDIDATE" } } },
+      },
+      select: { id: true, displayName: true, robloxUsername: true },
+      orderBy: { displayName: "asc" },
+      take: 500,
+    });
+  }
+
   private async assertSubjectGradingAccess(subjectId: string, actorId: string) {
     const subject = await this.prisma.academicSubject.findUnique({ where: { id: subjectId } });
     if (!subject) throw new NotFoundException("Academic subject not found.");
