@@ -44,6 +44,7 @@ export class DisciplineService {
     const keys = await this.permissions(userId);
     const where: any = { OR: [{ reporterId: userId }, { subjectId: userId }, { assignedToId: userId }] };
     if (keys.has("discipline.command.review")) where.OR.push({ severity: { in: ["MAJOR", "CRITICAL"] } });
+    if (keys.has("discipline.assign")) where.OR.push({ status: { notIn: ["CLOSED", "DISMISSED"] } });
     if (keys.has("discipline.oversight")) where.OR.push({ status: { not: "CLOSED" } });
     if (status && Object.values(DisciplineCaseStatus).includes(status as DisciplineCaseStatus)) where.status = status;
     return this.prisma.disciplineCase.findMany({
