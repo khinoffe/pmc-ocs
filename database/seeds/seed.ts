@@ -76,7 +76,17 @@ async function main() {
     }
   }
 
-  console.log("PMC OCS roles and permissions seeded.");
+  const departments = [
+    ["ACADEMICS", "Department of Academics", "Academic programs, instruction, assessment, and cadet performance."],
+    ["LOGISTICS", "Department of Logistics", "Equipment, supplies, facilities, and operational support."],
+    ["ADMISSIONS", "Department of Admissions", "Applicant intake, screening coordination, and candidate registration."],
+    ["DISCIPLINE", "Department of Discipline", "Conduct standards, disciplinary records, and corrective processes."],
+  ] as const;
+  for (const [code, name, description] of departments) {
+    await prisma.organizationUnit.upsert({ where: { code }, update: { name, description }, create: { code, name, description } });
+  }
+
+  console.log("PMC OCS roles, permissions, and departments seeded.");
 }
 
 main()

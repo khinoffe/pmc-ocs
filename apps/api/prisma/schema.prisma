@@ -319,6 +319,8 @@ model OrganizationUnit {
   parent      OrganizationUnit?  @relation("UnitHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children    OrganizationUnit[] @relation("UnitHierarchy")
   personnel   PersonnelRecord[]
+  headPersonnelId String? @unique
+  headPersonnel PersonnelRecord? @relation("UnitHead", fields: [headPersonnelId], references: [id], onDelete: SetNull)
 
   @@index([parentId, isActive])
   @@map("organization_units")
@@ -369,6 +371,7 @@ model PersonnelRecord {
   rank             Rank            @relation(fields: [rankId], references: [id], onDelete: Restrict)
   position         Position?       @relation(fields: [positionId], references: [id], onDelete: SetNull)
   organizationUnit OrganizationUnit? @relation(fields: [organizationUnitId], references: [id], onDelete: SetNull)
+  leadsOrganizationUnit OrganizationUnit? @relation("UnitHead")
 
   @@index([status, rankId])
   @@index([organizationUnitId, status])

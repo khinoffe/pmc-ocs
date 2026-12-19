@@ -44,6 +44,13 @@ export class PersonnelService {
   async update(id: string, dto: UpdatePersonnelDto) {
     const existing = await this.prisma.personnelRecord.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException("Personnel record not found.");
+    if ((dto.organizationUnitId !== undefined && dto.organizationUnitId !== existing.organizationUnitId) ||
+        (dto.status !== undefined && dto.status !== "ACTIVE")) {
+      const ledDepartment = await this.prisma.organizationUnit.findFirst({
+        where: { headPersonnelId: id }, select: { id: true, name: true },
+      });
+      if (ledDepartment) throw new ConflictException(`Reassign or clear the department head of ${ledDepartment.name} before moving or deactivating this personnel member.`);
+    }
     if (dto.rankId) {
       const rank = await this.prisma.rank.findUnique({ where: { id: dto.rankId } });
       if (!rank || !rank.isActive) throw new NotFoundException("Active rank not found.");
@@ -66,19 +73,60 @@ export class PersonnelService {
     }, include: { user: { select: { id: true, displayName: true, robloxUsername: true } }, rank: true, position: true, organizationUnit: true } });
   }
 
-  units() { return this.prisma.organizationUnit.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, include: { parent: { select: { id: true, name: true } } } }); }
+  units() { return this.prisma.organizationUnit.findMany({ orderBy: { name: "asc" }, include: { parent: { select: { id: true, name: true } }, headPersonnel: { select: { id: true, personnelNumber: true, user: { select: { displayName: true, robloxUsername: true } } } }, _count: { select: { personnel: true, children: true } } } }); }
   ranks() { return this.prisma.rank.findMany({ where: { isActive: true }, orderBy: { level: "asc" } }); }
   positions() { return this.prisma.position.findMany({ where: { isActive: true }, orderBy: { title: "asc" } }); }
 
-  async createUnit(dto: CreateUnitDto) {
+  async createUnit(dto: CreateUnitDto, actorId: string) {
     const code = dto.code.trim().toUpperCase();
     if (await this.prisma.organizationUnit.findUnique({ where: { code } })) throw new ConflictException("Organizational unit code already exists.");
     if (dto.parentId) {
       const parent = await this.prisma.organizationUnit.findUnique({ where: { id: dto.parentId } });
       if (!parent || !parent.isActive) throw new NotFoundException("Active parent unit not found.");
     }
-    return this.prisma.organizationUnit.create({ data: { code, name: dto.name.trim(), description: dto.description?.trim() || null, parentId: dto.parentId || null } });
+    const unit = await this.prisma.organizationUnit.create({ data: { code, name: dto.name.trim(), description: dto.description?.trim() || null, parentId: dto.parentId || null } });
+    await this.prisma.auditEvent.create({ data: { actorId, action: "ORGANIZATION_UNIT_CREATED", targetType: "OrganizationUnit", targetId: unit.id, metadata: { code, name: unit.name, parentId: unit.parentId } } });
+    return unit;
   }
+  async updateUnit(id: string, dto: import("./dto/personnel.dto").UpdateUnitDto, actorId: string) {
+    const existing = await this.prisma.organizationUnit.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException("Department or organizational unit not found.");
+    if (dto.parentId === id) throw new ConflictException("A department cannot be its own parent.");
+    if (dto.parentId) {
+      const parent = await this.prisma.organizationUnit.findUnique({ where: { id: dto.parentId } });
+      if (!parent || !parent.isActive) throw new NotFoundException("Active parent department not found.");
+      // Walk the proposed parent's ancestry to prevent indirect hierarchy cycles.
+      let ancestorId: string | null = parent.id;
+      const visited = new Set<string>();
+      while (ancestorId) {
+        if (ancestorId === id) throw new ConflictException("A department cannot be moved beneath one of its own descendants.");
+        if (visited.has(ancestorId)) throw new ConflictException("The existing organizational hierarchy contains a cycle.");
+        visited.add(ancestorId);
+        const ancestor: { parentId: string | null } | null = await this.prisma.organizationUnit.findUnique({
+          where: { id: ancestorId }, select: { parentId: true },
+        });
+        ancestorId = ancestor?.parentId ?? null;
+      }
+    }
+    if (dto.headPersonnelId) {
+      const head = await this.prisma.personnelRecord.findUnique({ where: { id: dto.headPersonnelId }, include: { user: { select: { status: true } } } });
+      if (!head || head.organizationUnitId !== id || head.status !== "ACTIVE" || head.user.status !== "ACTIVE") throw new ConflictException("Department head must be an active account and active personnel member assigned to this department.");
+    }
+    const updated = await this.prisma.organizationUnit.update({ where: { id }, data: {
+      ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
+      ...(dto.description !== undefined ? { description: dto.description?.trim() || null } : {}),
+      ...(dto.parentId !== undefined ? { parentId: dto.parentId || null } : {}),
+      ...(dto.headPersonnelId !== undefined ? { headPersonnelId: dto.headPersonnelId || null } : {}),
+      ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+    }, include: { parent: { select: { id: true, name: true } }, headPersonnel: { select: { id: true, personnelNumber: true, user: { select: { displayName: true, robloxUsername: true } } } } } });
+    await this.prisma.auditEvent.create({ data: {
+      actorId, action: "ORGANIZATION_UNIT_UPDATED", targetType: "OrganizationUnit", targetId: id,
+      metadata: { before: { name: existing.name, parentId: existing.parentId, headPersonnelId: existing.headPersonnelId, isActive: existing.isActive },
+        after: { name: updated.name, parentId: updated.parentId, headPersonnelId: updated.headPersonnelId, isActive: updated.isActive } },
+    } });
+    return updated;
+  }
+
   async createRank(dto: CreateRankDto) {
     if (!Number.isInteger(Number(dto.level)) || Number(dto.level) < 1) throw new ConflictException("Rank level must be a positive whole number.");
     const code = dto.code.trim().toUpperCase();
