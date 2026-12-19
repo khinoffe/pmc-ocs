@@ -32,6 +32,10 @@ class AssignmentDto {
 export class AcademicsController {
   constructor(private readonly academics: AcademicsService) {}
 
+  @Get("instructors")
+  @RequirePermissions("training.manage")
+  instructors() { return this.academics.instructors(); }
+
   @Get("programs")
   @RequirePermissions("training.manage")
   programs() { return this.academics.programs(); }
