@@ -92,6 +92,13 @@ jobs:
           API_BASE_URL: http://127.0.0.1:4000
           NODE_ENV: development
 
+      - name: Run discipline integration checks
+        run: pnpm --filter @pmc-ocs/api test:integration
+        env:
+          RUN_DISCIPLINE_INTEGRATION: "true"
+          API_BASE_URL: http://127.0.0.1:4000
+          NODE_ENV: development
+
       - name: Print API logs
         if: always()
         run: cat /tmp/pmc-ocs-api.log || true
