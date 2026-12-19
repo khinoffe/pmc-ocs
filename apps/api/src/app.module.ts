@@ -13,6 +13,7 @@ import { GradingModule } from "./grading/grading.module";
 import { CadetsModule } from "./cadets/cadets.module";
 import { LogisticsModule } from "./logistics/logistics.module";
 import { DisciplineModule } from "./discipline/discipline.module";
+import { NotificationsModule } from "./notifications/notifications.module";
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { DisciplineModule } from "./discipline/discipline.module";
     CadetsModule,
     LogisticsModule,
     DisciplineModule,
+    NotificationsModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
