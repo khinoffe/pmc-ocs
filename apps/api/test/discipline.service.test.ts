@@ -58,6 +58,11 @@ function makeService(options: { permissions?: string[]; record?: Record<string, 
     disciplineDecision: {
       create: async (args: any) => { calls.push({ model: "disciplineDecision.create", args }); return { id: "decision-1", ...args.data }; },
     },
+    disciplineAppeal: {
+      findUnique: async () => ({ id: "appeal-1", caseId: "case-1", submittedById: "subject-1", status: "SUBMITTED", case: record }),
+      create: async (args: any) => { calls.push({ model: "disciplineAppeal.create", args }); return { id: "appeal-1", ...args.data }; },
+      update: async (args: any) => { calls.push({ model: "disciplineAppeal.update", args }); return { id: "appeal-1", ...args.data }; },
+    },
     auditEvent: {
       create: async (args: any) => { calls.push({ model: "auditEvent.create", args }); return args.data; },
     },
@@ -127,5 +132,58 @@ test("assigned investigator can retrieve private evidence bytes", async () => {
   const { service } = makeService({ permissions: ["discipline.investigate"] });
   const evidence = await service.downloadEvidence("case-1", "evidence-1", "investigator-1");
   assert.equal(evidence.content.toString(), "%PDF-private");
+});
+
+
+test("only the assigned investigator can add investigation notes", async () => {
+  const { service, calls } = makeService({ permissions: ["discipline.investigate"], record: makeCase({ status: "UNDER_REVIEW" }) });
+  await service.addInvestigationNote("case-1", "Interview completed and recorded.", "investigator-1");
+  assert.ok(calls.some((call) => call.model === "disciplineCase.update" && call.args.data.status === "INVESTIGATION"));
+});
+
+test("an assigned investigator cannot issue the case decision", async () => {
+  const { service } = makeService({ permissions: ["discipline.assign", "discipline.decide"] });
+  await assert.rejects(
+    service.decide("case-1", { outcome: "Warning", rationale: "The finding is supported by the evidence." }, "investigator-1"),
+    (error: unknown) => error instanceof ForbiddenException,
+  );
+});
+
+test("a separate authorized officer can issue a decision after investigation", async () => {
+  const { service, calls } = makeService({ permissions: ["discipline.assign", "discipline.decide"] });
+  await service.decide("case-1", { outcome: "Written warning", rationale: "The finding is supported by the evidence." }, "odpa-decider");
+  assert.ok(calls.some((call) => call.model === "disciplineDecision.create"));
+  assert.ok(calls.some((call) => call.model === "auditEvent.create" && call.args.data.action === "DISCIPLINE_DECISION_ISSUED"));
+});
+
+test("only the subject may submit an appeal after a decision", async () => {
+  const { service, calls } = makeService({ record: makeCase({ status: "DECIDED" }) });
+  await service.appeal("case-1", "I request a review of the recorded decision.", "subject-1");
+  assert.ok(calls.some((call) => call.model === "disciplineAppeal.create"));
+  await assert.rejects(
+    service.appeal("case-1", "I request a review of the recorded decision.", "reporter-1"),
+    (error: unknown) => error instanceof ForbiddenException,
+  );
+});
+
+test("appeal review rejects the original decision maker", async () => {
+  const { service } = makeService({ permissions: ["discipline.appeal.review"], record: makeCase({ decidedById: "reviewer-1" }) });
+  await assert.rejects(
+    service.reviewAppeal("appeal-1", { status: "UPHELD", reviewNotes: "Independent review completed." }, "reviewer-1"),
+    (error: unknown) => error instanceof ForbiddenException,
+  );
+});
+
+test("appeal review by an independent officer records review and resolves the case", async () => {
+  const { service, calls } = makeService({ permissions: ["discipline.appeal.review"] });
+  await service.reviewAppeal("appeal-1", { status: "UPHELD", reviewNotes: "Independent review completed." }, "independent-reviewer");
+  assert.ok(calls.some((call) => call.model === "disciplineAppeal.update" && call.args.data.reviewerId === "independent-reviewer"));
+  assert.ok(calls.some((call) => call.model === "disciplineCase.update" && call.args.data.status === "RESOLVED"));
+});
+
+test("case closure requires an authorized closer and a resolved decision", async () => {
+  const { service, calls } = makeService({ permissions: ["discipline.close"], record: makeCase({ status: "RESOLVED" }) });
+  await service.close("case-1", "Required actions have been completed.", "closer");
+  assert.ok(calls.some((call) => call.model === "disciplineCase.update" && call.args.data.status === "CLOSED"));
 });
 
