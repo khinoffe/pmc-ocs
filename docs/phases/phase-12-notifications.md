@@ -15,7 +15,7 @@ Provide a unified notification center for applicants, cadets, instructors, ODPA 
 
 ## Channels
 - In-app notifications, enabled by default.
-- Email notifications, disabled by default; delivery requires explicit opt-in, a verified email address, and configured Resend credentials.
+- Email notifications, disabled by default; delivery requires explicit opt-in, a verified email address, and configured Gmail API OAuth credentials.
 - Push notifications are deferred.
 
 ## Privacy and access
@@ -29,7 +29,7 @@ Provide a unified notification center for applicants, cadets, instructors, ODPA 
 - [x] Notification and preference schema with additive PostgreSQL migration.
 - [x] Authenticated recipient-scoped API for listing, unread count, marking one/all read, and preferences.
 - [x] In-app enabled by default; email opt-in disabled by default and requires a verified email.
-- [x] Optional Resend email delivery.
+- [x] Gmail API email delivery using a server-side OAuth refresh token.
 - [x] Notification center UI and category preference controls.
 - [x] Application submission/status, exam result, interview schedule, grade update, discipline assignment/decision/dismissal/appeal/closure, and published announcement event hooks.
 - [x] Unit tests for recipient isolation, default preferences, email opt-in, and safe internal links.
