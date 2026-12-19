@@ -46,7 +46,7 @@ export class DisciplineService {
     const keys = await this.permissions(userId);
     if (record.reporterId === userId || record.subjectId === userId || record.assignedToId === userId) return keys;
     if (keys.has("discipline.command.review") && (record.severity === "MAJOR" || record.severity === "CRITICAL")) return keys;
-    if (keys.has("discipline.assign")) return keys;
+    if (keys.has("discipline.assign") && record.status !== "CLOSED" && record.status !== "DISMISSED") return keys;
     if (keys.has("discipline.oversight") && record.status !== "CLOSED") return keys;
     throw new ForbiddenException("You are not authorized to access this confidential case.");
   }
@@ -148,6 +148,7 @@ export class DisciplineService {
     if (notes.trim().length < 3) throw new BadRequestException("Investigation notes are required.");
     const record = await this.getCase(id);
     const keys = await this.assertAccess(record, actorId);
+    if (record.subjectId === actorId || record.reporterId === actorId) throw new ForbiddenException("The subject and reporting party cannot investigate the case.");
     if (record.assignedToId !== actorId && !keys.has("discipline.oversight")) throw new ForbiddenException("Only the assigned investigator may add investigation notes.");
     if (!["UNDER_REVIEW", "INVESTIGATION"].includes(record.status)) throw new ConflictException("This case is not in an investigation stage.");
     return this.prisma.disciplineCase.update({ where: { id }, data: {
@@ -163,7 +164,7 @@ export class DisciplineService {
     const major = record.severity === "MAJOR" || record.severity === "CRITICAL";
     if (major && !keys.has("discipline.command.decide")) throw new ForbiddenException("Major and critical cases require School Command decision authority.");
     if (!major && !keys.has("discipline.decide")) throw new ForbiddenException("ODPA decision authority is required for this case.");
-    if (record.assignedToId === actorId) throw new ForbiddenException("The assigned investigator cannot decide the same case.");
+    if (record.assignedToId === actorId || record.reporterId === actorId || record.subjectId === actorId) throw new ForbiddenException("The investigator, reporting party, or subject cannot decide the same case.");
     return this.prisma.$transaction(async (tx) => {
       const decision = await tx.disciplineDecision.create({ data: { caseId: id, decidedById: actorId, outcome: dto.outcome.trim(), rationale: dto.rationale.trim() } });
       await tx.disciplineCase.update({ where: { id }, data: { status: "DECIDED", decisionOutcome: dto.outcome.trim(), decisionRationale: dto.rationale.trim(), decidedById: actorId, decidedAt: new Date(),
@@ -187,8 +188,8 @@ export class DisciplineService {
     if (!major && !keys.has("discipline.decide")) {
       throw new ForbiddenException("ODPA decision authority is required to dismiss this case.");
     }
-    if (record.assignedToId === actorId) {
-      throw new ForbiddenException("The assigned investigator cannot decide or dismiss the same case.");
+    if (record.assignedToId === actorId || record.reporterId === actorId || record.subjectId === actorId) {
+      throw new ForbiddenException("The investigator, reporting party, or subject cannot decide or dismiss the same case.");
     }
     return this.prisma.$transaction(async (tx) => {
       const decision = await tx.disciplineDecision.create({
@@ -228,7 +229,7 @@ export class DisciplineService {
     if (!appeal) throw new NotFoundException("Appeal not found.");
     const keys = await this.permissions(actorId);
     if (!keys.has("discipline.appeal.review")) throw new ForbiddenException();
-    if (appeal.case.decidedById === actorId || appeal.case.assignedToId === actorId || appeal.submittedById === actorId) throw new ForbiddenException("Appeal reviewer must be independent from the original case.");
+    if (appeal.case.decidedById === actorId || appeal.case.assignedToId === actorId || appeal.case.reporterId === actorId || appeal.submittedById === actorId) throw new ForbiddenException("Appeal reviewer must be independent from the original case.");
     if (appeal.status !== "SUBMITTED" && appeal.status !== "UNDER_REVIEW") throw new ConflictException("This appeal has already been reviewed.");
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.disciplineAppeal.update({ where: { id: appealId }, data: { reviewerId: actorId, status: dto.status, reviewNotes: dto.reviewNotes.trim(), reviewedAt: new Date() } });
