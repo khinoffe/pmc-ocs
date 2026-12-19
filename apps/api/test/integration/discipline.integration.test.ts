@@ -127,7 +127,7 @@ test("Phase 11 authenticated case lifecycle works end to end with isolated test 
       reason: "Disposable CI appeal requesting independent review.",
     });
     assert.equal(appealed.response.status, 201);
-    const reviewed = await request(casePath.replace("/cases/", "/appeals/") + "/" + appealed.data.id + "/review", reviewer, "POST", {
+    const reviewed = await request("/discipline/appeals/" + appealed.data.id + "/review", reviewer, "POST", {
       status: "UPHELD",
       reviewNotes: "Independent CI appeal review completed.",
     });
