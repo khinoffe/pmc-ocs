@@ -19,12 +19,12 @@ export class PersonnelService {
     });
   }
 
-  async create(dto: CreatePersonnelDto) {
+  async create(dto: CreatePersonnelDto, actorId: string) {
     const [user, rank] = await Promise.all([
       this.prisma.user.findUnique({ where: { id: dto.userId } }),
       this.prisma.rank.findUnique({ where: { id: dto.rankId } }),
     ]);
-    if (!user) throw new NotFoundException("Account not found.");
+    if (!user || user.status !== "ACTIVE") throw new NotFoundException("Active staff account not found.");
     if (!rank || !rank.isActive) throw new NotFoundException("Active rank not found.");
     const [position, unit, existing] = await Promise.all([
       dto.positionId ? this.prisma.position.findUnique({ where: { id: dto.positionId } }) : Promise.resolve(null),
@@ -34,14 +34,18 @@ export class PersonnelService {
     if (dto.positionId && (!position || !position.isActive)) throw new NotFoundException("Active position not found.");
     if (dto.organizationUnitId && (!unit || !unit.isActive)) throw new NotFoundException("Active organizational unit not found.");
     if (existing) throw new ConflictException("This account or personnel number is already registered.");
-    return this.prisma.personnelRecord.create({ data: {
-      userId: dto.userId, personnelNumber: dto.personnelNumber.trim(), rankId: dto.rankId,
-      positionId: dto.positionId || null, organizationUnitId: dto.organizationUnitId || null,
-      ...(dto.joinedAt ? { joinedAt: new Date(dto.joinedAt) } : {}), notes: dto.notes?.trim() || null,
-    }, include: { user: { select: { id: true, displayName: true, robloxUsername: true } }, rank: true, position: true, organizationUnit: true } });
+    return this.prisma.$transaction(async tx => {
+      const record = await tx.personnelRecord.create({ data: {
+        userId: dto.userId, personnelNumber: dto.personnelNumber.trim(), rankId: dto.rankId,
+        positionId: dto.positionId || null, organizationUnitId: dto.organizationUnitId || null,
+        ...(dto.joinedAt ? { joinedAt: new Date(dto.joinedAt) } : {}), notes: dto.notes?.trim() || null,
+      }, include: { user: { select: { id: true, displayName: true, robloxUsername: true } }, rank: true, position: true, organizationUnit: true } });
+      await tx.auditEvent.create({ data: { actorId, action: "PERSONNEL_RECORD_CREATED", targetType: "PersonnelRecord", targetId: record.id, metadata: { userId: dto.userId, personnelNumber: record.personnelNumber } } });
+      return record;
+    });
   }
 
-  async update(id: string, dto: UpdatePersonnelDto) {
+  async update(id: string, dto: UpdatePersonnelDto, actorId: string) {
     const existing = await this.prisma.personnelRecord.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException("Personnel record not found.");
     if (dto.rankId) {
@@ -56,14 +60,22 @@ export class PersonnelService {
       const unit = await this.prisma.organizationUnit.findUnique({ where: { id: dto.organizationUnitId } });
       if (!unit || !unit.isActive) throw new NotFoundException("Active organizational unit not found.");
     }
-    return this.prisma.personnelRecord.update({ where: { id }, data: {
-      ...(dto.rankId !== undefined ? { rankId: dto.rankId } : {}),
-      ...(dto.positionId !== undefined ? { positionId: dto.positionId } : {}),
-      ...(dto.organizationUnitId !== undefined ? { organizationUnitId: dto.organizationUnitId } : {}),
-      ...(dto.status !== undefined ? { status: dto.status } : {}),
-      ...(dto.joinedAt !== undefined ? { joinedAt: new Date(dto.joinedAt) } : {}),
-      ...(dto.notes !== undefined ? { notes: dto.notes?.trim() || null } : {}),
-    }, include: { user: { select: { id: true, displayName: true, robloxUsername: true } }, rank: true, position: true, organizationUnit: true } });
+    return this.prisma.$transaction(async tx => {
+      const updated = await tx.personnelRecord.update({ where: { id }, data: {
+        ...(dto.rankId !== undefined ? { rankId: dto.rankId } : {}),
+        ...(dto.positionId !== undefined ? { positionId: dto.positionId } : {}),
+        ...(dto.organizationUnitId !== undefined ? { organizationUnitId: dto.organizationUnitId } : {}),
+        ...(dto.status !== undefined ? { status: dto.status } : {}),
+        ...(dto.joinedAt !== undefined ? { joinedAt: new Date(dto.joinedAt) } : {}),
+        ...(dto.notes !== undefined ? { notes: dto.notes?.trim() || null } : {}),
+      }, include: { user: { select: { id: true, displayName: true, robloxUsername: true } }, rank: true, position: true, organizationUnit: true } });
+      await tx.auditEvent.create({ data: {
+        actorId, action: "PERSONNEL_RECORD_UPDATED", targetType: "PersonnelRecord", targetId: id,
+        metadata: { before: { rankId: existing.rankId, positionId: existing.positionId, organizationUnitId: existing.organizationUnitId, status: existing.status },
+          after: { rankId: updated.rankId, positionId: updated.positionId, organizationUnitId: updated.organizationUnitId, status: updated.status } },
+      } });
+      return updated;
+    });
   }
 
   units() { return this.prisma.organizationUnit.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, include: { parent: { select: { id: true, name: true } } } }); }
