@@ -1,1 +1,0 @@
-ALTER TABLE "discipline_evidence" ADD COLUMN "content" BYTEA;
