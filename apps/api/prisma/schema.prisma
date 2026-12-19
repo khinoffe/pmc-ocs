@@ -284,6 +284,7 @@ model EntranceExam {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   attempts ExamAttempt[]
+  questions ExamQuestion[]
   @@index([status, opensAt, closesAt])
   @@map("entrance_exams")
 }
@@ -296,6 +297,7 @@ model ExamAttempt {
   status ExamAttemptStatus @default(IN_PROGRESS)
   startedAt DateTime @default(now())
   submittedAt DateTime?
+  expiresAt DateTime?
   score Int?
   gradedById String?
   gradedAt DateTime?
@@ -485,4 +487,17 @@ model ScreeningScore {
   @@unique([applicationId, criterionId, reviewerId])
   @@index([applicationId, createdAt])
   @@map("screening_scores")
+}
+
+model ExamQuestion {
+  id String @id @default(cuid())
+  examId String
+  prompt String
+  options Json
+  correctOptionIndex Int
+  points Int @default(1)
+  position Int
+  exam EntranceExam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  @@unique([examId, position])
+  @@map("exam_questions")
 }
