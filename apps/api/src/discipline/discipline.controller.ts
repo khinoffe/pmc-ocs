@@ -46,6 +46,11 @@ export class DisciplineController {
     return this.discipline.decide(id, dto, user.id);
   }
 
+  @Post("cases/:id/dismiss")
+  dismiss(@Param("id") id: string, @Body() dto: DecideDisciplineCaseDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.discipline.dismiss(id, dto.rationale, user.id);
+  }
+
   @Post("cases/:id/appeals")
   @RequirePermissions("discipline.appeal")
   appeal(@Param("id") id: string, @Body() dto: AppealDisciplineCaseDto, @CurrentUser() user: AuthenticatedUser) {
