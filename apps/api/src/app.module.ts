@@ -11,6 +11,7 @@ import { ScreeningModule } from "./screening/screening.module";
 import { AcademicsModule } from "./academics/academics.module";
 import { GradingModule } from "./grading/grading.module";
 import { CadetsModule } from "./cadets/cadets.module";
+import { LogisticsModule } from "./logistics/logistics.module";
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { CadetsModule } from "./cadets/cadets.module";
     AcademicsModule,
     GradingModule,
     CadetsModule,
+    LogisticsModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
