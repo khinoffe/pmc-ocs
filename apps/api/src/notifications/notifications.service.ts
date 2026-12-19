@@ -81,6 +81,14 @@ export class NotificationsService {
     await Promise.all(recipients.map((userId) => this.notify({ ...input, userId })));
   }
 
+  async notifyAllActive(input: Omit<Parameters<NotificationsService["notify"]>[0], "userId">) {
+    const users = await this.prisma.user.findMany({
+      where: { status: "ACTIVE" },
+      select: { id: true },
+    });
+    await Promise.all(users.map((user) => this.notify({ ...input, userId: user.id })));
+  }
+
   async list(userId: string, query: ListNotificationsQueryDto) {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 20;
