@@ -16,6 +16,8 @@ test("Phase 11 discipline routes are mounted and protected; tiered permissions a
       { path: "/discipline/cases/example", method: "GET" },
       { path: "/discipline/appeals/example/review", method: "POST" },
       { path: "/discipline/cases/example/dismiss", method: "POST" },
+      { path: "/discipline/cases/example/evidence", method: "POST" },
+      { path: "/discipline/cases/example/evidence/example-file", method: "GET" },
     ]) {
       const response = await fetch(baseUrl + "/api/v1" + route.path, { method: route.method, headers: { "Content-Type": "application/json" }, body: route.method === "POST" ? JSON.stringify({ status: "UPHELD", reviewNotes: "CI authorization probe" }) : undefined });
       assert.equal(response.status, 401, `${route.method} ${route.path} must require authentication (received ${response.status})`);
