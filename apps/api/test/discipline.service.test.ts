@@ -60,7 +60,7 @@ function makeService(options: { permissions?: string[]; record?: Record<string, 
 }
 
 test("major and critical dismissals require School Command authority", async () => {
-  const { service } = makeService({ record: makeCase({ severity: "MAJOR" }) });
+  const { service } = makeService({ permissions: ["discipline.assign"], record: makeCase({ severity: "MAJOR" }) });
   await assert.rejects(
     service.dismiss("case-1", "Evidence does not support the allegation.", "decision-maker"),
     (error: unknown) => error instanceof ForbiddenException,
@@ -76,7 +76,7 @@ test("an assigned investigator cannot dismiss their own case", async () => {
 });
 
 test("authorized ODPA dismissal records a decision, status transition, and audit event", async () => {
-  const { service, calls } = makeService({ permissions: ["discipline.decide"] });
+  const { service, calls } = makeService({ permissions: ["discipline.assign", "discipline.decide"] });
   await service.dismiss("case-1", "Evidence does not support the allegation.", "odpa-decider");
   assert.ok(calls.some((call) => call.model === "disciplineDecision.create" && call.args.data.outcome === "DISMISSED"));
   assert.ok(calls.some((call) => call.model === "disciplineCase.update" && call.args.data.status === "DISMISSED"));
