@@ -134,6 +134,45 @@ export class DisciplineService {
     });
   }
 
+  async dismiss(id: string, rationale: string, actorId: string) {
+    if (rationale.trim().length < 10) throw new BadRequestException("A dismissal rationale of at least 10 characters is required.");
+    const record = await this.getCase(id);
+    const keys = await this.assertAccess(record, actorId);
+    if (!["INVESTIGATION", "FOR_DECISION", "ESCALATED"].includes(record.status)) {
+      throw new ConflictException("A case must be investigated or escalated before dismissal.");
+    }
+    const major = record.severity === "MAJOR" || record.severity === "CRITICAL";
+    if (major && !keys.has("discipline.command.decide")) {
+      throw new ForbiddenException("Major and critical case dismissals require School Command authority.");
+    }
+    if (!major && !keys.has("discipline.decide")) {
+      throw new ForbiddenException("ODPA decision authority is required to dismiss this case.");
+    }
+    if (record.assignedToId === actorId) {
+      throw new ForbiddenException("The assigned investigator cannot decide or dismiss the same case.");
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const decision = await tx.disciplineDecision.create({
+        data: { caseId: id, decidedById: actorId, outcome: "DISMISSED", rationale: rationale.trim() },
+      });
+      await tx.disciplineCase.update({
+        where: { id },
+        data: {
+          status: "DISMISSED",
+          decisionOutcome: "DISMISSED",
+          decisionRationale: rationale.trim(),
+          decidedById: actorId,
+          decidedAt: new Date(),
+          events: { create: { actorId, action: "CASE_DISMISSED", notes: rationale.trim(), metadata: { decisionId: decision.id } } },
+        },
+      });
+      await tx.auditEvent.create({
+        data: { actorId, action: "DISCIPLINE_CASE_DISMISSED", targetType: "DisciplineCase", targetId: id },
+      });
+      return decision;
+    });
+  }
+
   async appeal(id: string, reason: string, actorId: string) {
     const record = await this.getCase(id);
     if (record.subjectId !== actorId) throw new ForbiddenException("Only the subject may submit an appeal.");
