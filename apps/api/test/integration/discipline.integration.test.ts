@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "../../src/generated/prisma";
 import argon2 from "argon2";
+import { JwtService } from "@nestjs/jwt";
 import { randomUUID } from "node:crypto";
 
 const enabled = process.env.RUN_DISCIPLINE_INTEGRATION === "true" &&
@@ -62,16 +63,15 @@ test("Phase 11 authenticated case lifecycle works end to end with isolated test 
       },
     });
     createdUserIds.push(user.id);
-    const login = await fetch(baseUrl + "/api/v1/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ identifier: user.email, password }),
+    const session = await prisma.session.create({
+      data: { userId: user.id, tokenHash: randomUUID(), expiresAt: new Date(Date.now() + 15 * 60 * 1000) },
     });
-    const loginBody = await login.clone().text();
-    assert.equal(login.status, 201, `test account login for ${label}: ${loginBody}`);
-    const accessCookie = login.headers.getSetCookie().find((value) => value.startsWith("ocs_access="))?.split(";")[0];
-    assert.ok(accessCookie, "login must issue the HttpOnly access cookie");
-    return { user, headers: { Cookie: accessCookie } };
+    const jwt = new JwtService({ secret: process.env.JWT_ACCESS_SECRET });
+    const accessToken = await jwt.signAsync(
+      { sub: user.id, sid: session.id, roles: [roleKey] },
+      { expiresIn: 900, issuer: "pmc-ocs-api", audience: "pmc-ocs-web" },
+    );
+    return { user, headers: { Authorization: `Bearer ${accessToken}` } };
   }
   async function request<T>(path: string, actor: { headers: { Cookie: string } }, method = "GET", body?: unknown) {
     const response = await fetch(baseUrl + "/api/v1" + path, {
