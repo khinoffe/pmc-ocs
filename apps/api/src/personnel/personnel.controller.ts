@@ -33,7 +33,7 @@ export class PersonnelController {
 
   @Patch("organization/units/:id")
   @RequirePermissions("organization.manage")
-  updateUnit(@Param("id") id: string, @Body() dto: UpdateUnitDto) { return this.personnel.updateUnit(id, dto); }
+  updateUnit(@Param("id") id: string, @Body() dto: UpdateUnitDto, @CurrentUser() user: AuthenticatedUser) { return this.personnel.updateUnit(id, dto, user.id); }
 
   @Get("organization/ranks")
   @RequirePermissions("personnel.read")
