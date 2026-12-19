@@ -87,7 +87,7 @@ export default function HomePage() {
           <span className="brand-mark">OCS</span>
           <span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span>
         </a>
-        <div className="nav-actions"><a className="nav-link" href="/register">Applicant registration</a><a className="nav-link" href="/track">Track application</a><a className="nav-link" href="#about">About the Academy <span>↗</span></a></div>
+        <div className="nav-actions">{account && <a className="nav-link" href="/notifications">Notifications</a>}<a className="nav-link" href="/register">Applicant registration</a><a className="nav-link" href="/track">Track application</a><a className="nav-link" href="#about">About the Academy <span>↗</span></a></div>
       </nav>
       <section className="hero">
         <div className="hero-copy">
@@ -106,7 +106,7 @@ export default function HomePage() {
               <h2>Welcome, {account.displayName}.</h2>
               <p className="form-subtitle">Your role-based portal access is ready. Choose the workspace available to your account.</p>
               <div className="role-list">{account.roles.map((role) => <span key={role}>{role.replaceAll("_", " ")}</span>)}</div>
-              <div className="portal-workspaces">{account.roles.includes("OFFICER_CANDIDATE") ? <><a href="/apply">Submit an application <span>→</span></a><a href="/track">Track my application <span>→</span></a></> : <><a href="/staff/applications">Application review queue <span>→</span></a>{account.roles.some((role) => ["SUPER_ADMIN", "SYSTEM_ADMIN", "OCS_SUPERINTENDENT", "RECRUITMENT_OFFICER"].includes(role)) && <><a href="/staff/announcements">Manage announcements <span>→</span></a><a href="/staff/recruitment">Manage recruitment cycles <span>→</span></a></>}</>}</div>
+              <div className="portal-workspaces"><a href="/notifications">Notification center <span>→</span></a>{account.roles.includes("OFFICER_CANDIDATE") ? <><a href="/apply">Submit an application <span>→</span></a><a href="/track">Track my application <span>→</span></a></> : <><a href="/staff/applications">Application review queue <span>→</span></a>{account.roles.some((role) => ["SUPER_ADMIN", "SYSTEM_ADMIN", "OCS_SUPERINTENDENT", "RECRUITMENT_OFFICER"].includes(role)) && <><a href="/staff/announcements">Manage announcements <span>→</span></a><a href="/staff/recruitment">Manage recruitment cycles <span>→</span></a></>}</>}</div>
               <button className="submit-button" onClick={handleLogout}>Sign out <span>→</span></button>
             </div>
           ) : (
