@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException, BadRequestException, ConflictException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { DisciplineCaseStatus, DisciplineSeverity, DisciplineSubjectType } from "../generated/prisma";
+import { randomUUID } from "node:crypto";
 import { CreateDisciplineCaseDto, DecideDisciplineCaseDto, ReviewAppealDto } from "./dto/discipline.dto";
 
 @Injectable()
@@ -10,7 +11,17 @@ export class DisciplineService {
   private async permissions(userId: string) {
     const roles = await this.prisma.userRole.findMany({
       where: { userId },
-      select: { role: { select: { permissions: { select: { permission: { select: { key: true } } } } } },
+      select: {
+        role: {
+          select: {
+            permissions: {
+              select: {
+                permission: { select: { key: true } },
+              },
+            },
+          },
+        },
+      },
     });
     return new Set(roles.flatMap((r) => r.role.permissions.map((p) => p.permission.key)));
   }
@@ -64,7 +75,7 @@ export class DisciplineService {
   async report(dto: CreateDisciplineCaseDto, reporterId: string) {
     const subject = await this.prisma.user.findUnique({ where: { id: dto.subjectId } });
     if (!subject || subject.status === "DISABLED") throw new NotFoundException("Subject account not found or disabled.");
-    const caseNumber = `ODPA-${new Date().getUTCFullYear()}-${Date.now().toString(36).toUpperCase()}`;
+    const caseNumber = `ODPA-${new Date().getUTCFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`;
     const record = await this.prisma.disciplineCase.create({
       data: {
         caseNumber, subjectId: dto.subjectId, reporterId, subjectType: dto.subjectType,
