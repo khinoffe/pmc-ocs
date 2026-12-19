@@ -59,7 +59,7 @@ export default function GradingPage() {
   useEffect(() => { void loadPrograms().catch(e => setError(e instanceof Error ? e.message : "Unable to load programs.")); }, [loadPrograms]);
   useEffect(() => {
     api<Candidate[]>("/academics/candidates")
-      .then(rows => { setCandidates(rows); if (rows[0]) setGradeForm(current => ({ ...current, candidateId: current.candidateId || rows[0].id })); })
+      .then(rows => { const first = rows[0]; setCandidates(rows); if (first) setGradeForm(current => ({ ...current, candidateId: current.candidateId || first.id })); })
       .catch(e => setError(e instanceof Error ? e.message : "Unable to load candidates."));
   }, []);
   useEffect(() => {
