@@ -238,6 +238,61 @@ export class DisciplineService {
     });
   }
 
+  async uploadEvidence(
+    id: string,
+    file: { originalname: string; mimetype: string; size: number; buffer: Buffer },
+    description: string | undefined,
+    actorId: string,
+  ) {
+    if (!file || !file.buffer?.length) throw new BadRequestException("An evidence file is required.");
+    if (file.size > 5 * 1024 * 1024) throw new BadRequestException("Evidence files must be 5 MB or smaller.");
+    const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png"]);
+    if (!allowedTypes.has(file.mimetype)) throw new BadRequestException("Only PDF, JPEG, and PNG evidence files are accepted.");
+    const record = await this.getCase(id);
+    const keys = await this.assertAccess(record, actorId);
+    if (record.assignedToId !== actorId && !keys.has("discipline.oversight")) {
+      throw new ForbiddenException("Only the assigned investigator or authorized ODPA oversight may upload evidence.");
+    }
+    if (["CLOSED", "DISMISSED"].includes(record.status)) throw new ConflictException("Evidence cannot be added to a closed or dismissed case.");
+    const label = file.originalname.replace(/[\\/\\r\\n\\0]/g, "_").slice(0, 180) || "evidence";
+    const evidence = await this.prisma.disciplineEvidence.create({
+      data: {
+        caseId: id,
+        uploadedById: actorId,
+        label,
+        storageKey: `database:${randomUUID()}`,
+        content: file.buffer,
+        mimeType: file.mimetype,
+        sizeBytes: file.size,
+        description: description?.trim().slice(0, 2000) || null,
+      },
+      select: { id: true, caseId: true, label: true, mimeType: true, sizeBytes: true, description: true, createdAt: true },
+    });
+    await this.prisma.disciplineCaseEvent.create({
+      data: { caseId: id, actorId, action: "EVIDENCE_UPLOADED", notes: "Private evidence attachment uploaded.", metadata: { evidenceId: evidence.id, mimeType: evidence.mimeType, sizeBytes: evidence.sizeBytes } },
+    });
+    await this.prisma.auditEvent.create({
+      data: { actorId, action: "DISCIPLINE_EVIDENCE_UPLOADED", targetType: "DisciplineCase", targetId: id, metadata: { evidenceId: evidence.id, sizeBytes: evidence.sizeBytes } },
+    });
+    return evidence;
+  }
+
+  async downloadEvidence(id: string, evidenceId: string, actorId: string) {
+    const record = await this.getCase(id);
+    const keys = await this.assertAccess(record, actorId);
+    const isSubjectOrReporter = record.subjectId === actorId || record.reporterId === actorId;
+    const hasInternalAccess = record.assignedToId === actorId || keys.has("discipline.oversight") ||
+      (keys.has("discipline.command.review") && (record.severity === "MAJOR" || record.severity === "CRITICAL")) ||
+      (keys.has("discipline.assign") && !isSubjectOrReporter);
+    if (!hasInternalAccess) throw new ForbiddenException("Evidence is restricted to authorized case personnel.");
+    const evidence = await this.prisma.disciplineEvidence.findFirst({
+      where: { id: evidenceId, caseId: id },
+      select: { id: true, label: true, mimeType: true, sizeBytes: true, content: true },
+    });
+    if (!evidence || !evidence.content) throw new NotFoundException("Evidence attachment not found.");
+    return evidence;
+  }
+
   async close(id: string, notes: string, actorId: string) {
     const record = await this.getCase(id);
     const keys = await this.assertAccess(record, actorId);
