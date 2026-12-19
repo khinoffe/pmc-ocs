@@ -70,8 +70,10 @@ model User {
   auditEvents    AuditEvent[]  @relation("AuditActor")
   applications   Application[]
   personnelRecord PersonnelRecord?
+  screeningScores ScreeningScore[]
   examAttempts ExamAttempt[]\n  interviewsAsCandidate Interview[] @relation("InterviewCandidate")\n  interviewsAsInterviewer Interview[] @relation("InterviewInterviewer")\n  selectionDecisions SelectionDecision[]\n  interviews CandidateInterview[]
   selectionDecisions SelectionDecision[]
+  screeningScores ScreeningScore[]
   applicationReviews ApplicationReview[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens PasswordResetToken[]
@@ -218,7 +220,6 @@ model RecruitmentCycle {
   updatedAt   DateTime               @updatedAt
   applications Application[]
   screeningCriteria ScreeningCriterion[]
-  entranceExams EntranceExam[]
 
   @@index([status, opensAt, closesAt])
   @@map("recruitment_cycles")
@@ -450,144 +451,38 @@ model PersonnelRecord {
 }
 
 
-enum ExamStatus {
-  DRAFT
-  PUBLISHED
-  ARCHIVED
-}
 
-enum ExamAttemptStatus {
-  IN_PROGRESS
-  SUBMITTED
-  EXPIRED
-  VOIDED
-}
-
-enum InterviewStatus {
-  SCHEDULED
-  COMPLETED
-  CANCELLED
-  NO_SHOW
-}
-
-enum SelectionOutcome {
-  ACCEPTED
-  REJECTED
-  WAITLISTED
-  DEFERRED
-}
 
 model ScreeningCriterion {
-  id          String   @id @default(cuid())
-  cycleId     String
-  name        String
+  id String @id @default(cuid())
+  cycleId String
+  name String
   description String?
-  weight      Float    @default(1)
-  isRequired  Boolean  @default(false)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  cycle       RecruitmentCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
-  scores      ScreeningScore[]
+  weight Float @default(1)
+  isRequired Boolean @default(false)
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  cycle RecruitmentCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  scores ScreeningScore[]
   @@unique([cycleId, name])
   @@index([cycleId, isActive])
   @@map("screening_criteria")
 }
 
 model ScreeningScore {
-  id           String   @id @default(cuid())
+  id String @id @default(cuid())
   applicationId String
-  criterionId  String
-  reviewerId   String
-  score        Float
-  notes        String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  application  Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  criterion    ScreeningCriterion @relation(fields: [criterionId], references: [id], onDelete: Restrict)
+  criterionId String
+  reviewerId String
+  score Float
+  notes String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  criterion ScreeningCriterion @relation(fields: [criterionId], references: [id], onDelete: Restrict)
+  reviewer User @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
   @@unique([applicationId, criterionId, reviewerId])
   @@index([applicationId, createdAt])
   @@map("screening_scores")
-}
-
-model EntranceExam {
-  id          String   @id @default(cuid())
-  cycleId     String
-  title       String
-  instructions String?
-  durationMinutes Int
-  totalPoints Float @default(0)
-  status      ExamStatus @default(DRAFT)
-  availableFrom DateTime?
-  availableUntil DateTime?
-  maxAttempts Int?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  cycle       RecruitmentCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
-  questions   ExamQuestion[]
-  attempts    ExamAttempt[]
-  @@index([cycleId, status])
-  @@map("entrance_exams")
-}
-
-model ExamQuestion {
-  id          String @id @default(cuid())
-  examId      String
-  prompt      String
-  points      Float @default(1)
-  position    Int
-  options     Json
-  correctOptionIndex Int
-  exam        EntranceExam @relation(fields: [examId], references: [id], onDelete: Cascade)
-  @@unique([examId, position])
-  @@map("exam_questions")
-}
-
-model ExamAttempt {
-  id           String @id @default(cuid())
-  examId       String
-  applicationId String
-  attemptNumber Int
-  status       ExamAttemptStatus @default(IN_PROGRESS)
-  startedAt    DateTime @default(now())
-  expiresAt    DateTime
-  submittedAt  DateTime?
-  answers      Json?
-  score        Float?
-  exam         EntranceExam @relation(fields: [examId], references: [id], onDelete: Restrict)
-  application  Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  @@unique([examId, applicationId, attemptNumber])
-  @@index([applicationId, status])
-  @@index([expiresAt, status])
-  @@map("exam_attempts")
-}
-
-model CandidateInterview {
-  id           String @id @default(cuid())
-  applicationId String
-  interviewerId String
-  scheduledAt  DateTime
-  status       InterviewStatus @default(SCHEDULED)
-  score        Float?
-  notes        String?
-  completedAt  DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  application  Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  interviewer  User @relation(fields: [interviewerId], references: [id], onDelete: Restrict)
-  @@index([applicationId, scheduledAt])
-  @@map("candidate_interviews")
-}
-
-model SelectionDecision {
-  id           String @id @default(cuid())
-  applicationId String
-  decidedById  String
-  outcome      SelectionOutcome
-  rationale    String
-  createdAt    DateTime @default(now())
-  application  Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  decidedBy    User @relation(fields: [decidedById], references: [id], onDelete: Restrict)
-  @@index([applicationId, createdAt])
-  @@map("selection_decisions")
 }
