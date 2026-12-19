@@ -71,6 +71,16 @@ export class NotificationsService {
     return notification;
   }
 
+  async notifyRoles(roleKeys: string[], input: Omit<Parameters<NotificationsService["notify"]>[0], "userId">) {
+    if (!roleKeys.length) return;
+    const assignments = await this.prisma.userRole.findMany({
+      where: { role: { key: { in: roleKeys } }, user: { status: "ACTIVE" } },
+      select: { userId: true },
+    });
+    const recipients = [...new Set(assignments.map((item) => item.userId))];
+    await Promise.all(recipients.map((userId) => this.notify({ ...input, userId })));
+  }
+
   async list(userId: string, query: ListNotificationsQueryDto) {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 20;
