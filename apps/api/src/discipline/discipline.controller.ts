@@ -42,7 +42,6 @@ export class DisciplineController {
   }
 
   @Post("cases/:id/decision")
-  @RequirePermissions("discipline.decide")
   decide(@Param("id") id: string, @Body() dto: DecideDisciplineCaseDto, @CurrentUser() user: AuthenticatedUser) {
     return this.discipline.decide(id, dto, user.id);
   }
