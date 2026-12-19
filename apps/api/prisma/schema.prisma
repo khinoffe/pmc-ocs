@@ -71,6 +71,7 @@ model User {
   interviewsAsInterviewer Interview[] @relation("InterviewInterviewer")
   selectionDecisions SelectionDecision[]
   applicationReviews ApplicationReview[]
+  academicSubjects AcademicSubject[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens PasswordResetToken[]
 
@@ -502,4 +503,54 @@ model SelectionDecision {
  application Application @relation(fields:[applicationId],references:[id],onDelete:Cascade)
  decidedBy User @relation(fields:[decidedById],references:[id],onDelete:Restrict)
  @@map("selection_decisions")
+}
+
+
+model TrainingProgram {
+  id          String         @id @default(cuid())
+  code        String         @unique
+  name        String
+  description String?
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  phases      TrainingPhase[]
+
+  @@map("training_programs")
+}
+
+model TrainingPhase {
+  id          String            @id @default(cuid())
+  programId   String
+  code        String
+  name        String
+  sequence    Int
+  description String?
+  isActive    Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  program     TrainingProgram   @relation(fields: [programId], references: [id], onDelete: Cascade)
+  subjects    AcademicSubject[]
+
+  @@unique([programId, code])
+  @@unique([programId, sequence])
+  @@map("training_phases")
+}
+
+model AcademicSubject {
+  id           String        @id @default(cuid())
+  phaseId      String
+  code         String        @unique
+  title        String
+  description  String?
+  units        Int
+  instructorId String?
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  phase        TrainingPhase @relation(fields: [phaseId], references: [id], onDelete: Cascade)
+  instructor   User?         @relation(fields: [instructorId], references: [id], onDelete: SetNull)
+
+  @@index([phaseId, isActive])
+  @@map("academic_subjects")
 }
