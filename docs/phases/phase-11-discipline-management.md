@@ -1,7 +1,7 @@
 # Phase 11 — Discipline Management
 
 ## Status
-Implementation and automated verification in progress. This phase is developed on `phase/11-discipline-management`, based on `integration/phases-1-10`. It is not merged or deployed.
+Implementation and automated verification passed; manual acceptance remains. This phase is developed on `phase/11-discipline-management`, based on `integration/phases-1-10`. It is not merged or deployed.
 
 ## Organizational authority
 
@@ -130,8 +130,9 @@ An outcome is not automatically applied to the cadet/personnel record. Any statu
 - [x] Role/permission seeds aligned to ODPA and command structure.
 - [x] Frontend case queue, case detail, assignment, decision, dismissal, evidence upload/download, and appeal controls.
 - [x] Unit tests for dismissal, evidence access/signatures/size, investigation, decision separation, appeals, review independence, closure, and subject-facing privacy.
-- [ ] Authenticated end-to-end integration test of the complete report-to-closure lifecycle with real test accounts and evidence upload/download. Current CI integration checks verify route authentication and seeded permission mappings; lifecycle rules are covered by service-level unit tests.
-- [ ] Latest CI green on the final Phase 11 commit and manual acceptance completed before Phase 11 is marked complete.
+- [x] Authenticated end-to-end integration test of the complete report-to-closure lifecycle with disposable test accounts and evidence upload/download; verifies denied subject evidence access.
+- [x] Latest CI green on Phase 11 implementation commit `9325786e7e11cdbc976600fef548e8afe6a9b8e5` (API build/typecheck, unit tests, migrations, recruitment/cross-module/discipline integration checks, and web build).
+- [ ] Manual role-based acceptance completed before Phase 11 is merged/deployed.
 
 ## Items requiring policy confirmation before final enforcement
 1. Which office/role is the final deciding authority for ordinary cases: Guidance Counselor, ODPA Chief of Staff, or School Commandant/Commandant of Cadets?
