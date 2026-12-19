@@ -1,9 +1,11 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
+import { NotificationsService } from "../notifications/notifications.service";
+import { NotificationType } from "../generated/prisma";
 
 @Injectable()
 export class AcademicsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly notifications?: NotificationsService) {}
 
   programs() {
     return this.prisma.trainingProgram.findMany({
@@ -100,6 +102,14 @@ export class AcademicsService {
     });
     await this.prisma.auditEvent.create({
       data: { actorId, action: "ACADEMIC_INSTRUCTOR_ASSIGNED", targetType: "AcademicSubject", targetId: subjectId, metadata: { instructorId } },
+    });
+    await this.notifications?.notify({
+      userId: instructorId,
+      type: NotificationType.STAFF_ASSIGNMENT,
+      title: "Academic teaching assignment",
+      message: "You have been assigned as instructor for " + subject.code + " - " + subject.title + ". Sign in to review your academic workspace.",
+      href: "/staff/academics",
+      metadata: { subjectId },
     });
     return updated;
   }
