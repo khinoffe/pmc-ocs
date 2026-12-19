@@ -60,7 +60,7 @@ const roleDefinitions: Record<string, { name: string; description: string; permi
   ACADEMIC_OFFICER: { name: "Academic Officer", description: "Academic evaluation and progress oversight.", permissions: ["training.manage","assessments.manage","grades.read","grades.manage","attendance.read","reports.read"] },
   DISCIPLINARY_OFFICER: { name: "Disciplinary Officer", description: "ODPA intake, assignment, investigation, and minor/moderate case administration. Access is case-scoped.", permissions: ["discipline.read","discipline.report","discipline.assign","discipline.investigate","discipline.decide","discipline.appeal","discipline.close"] },
   LOGISTICS_OFFICER: { name: "Logistics Officer", description: "Manage OCS equipment, supplies, and inventory transactions.", permissions: ["logistics.read","logistics.manage","reports.read"] },
-  OFFICER_CANDIDATE: { name: "Officer Candidate", description: "Candidate self-service access; record ownership is enforced separately.", permissions: ["applications.submit"] },
+  OFFICER_CANDIDATE: { name: "Officer Candidate", description: "Candidate self-service access; record ownership is enforced separately.", permissions: ["applications.submit","discipline.read","discipline.appeal"] },
 };
 
 async function main() {
