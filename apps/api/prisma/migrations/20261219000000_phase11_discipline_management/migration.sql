@@ -52,8 +52,6 @@ CREATE INDEX "discipline_evidence_caseId_createdAt_idx" ON "discipline_evidence"
 ALTER TABLE "discipline_evidence" ADD CONSTRAINT "discipline_evidence_caseId_fkey" FOREIGN KEY ("caseId") REFERENCES "discipline_cases"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "discipline_evidence" ADD CONSTRAINT "discipline_evidence_uploadedById_fkey" FOREIGN KEY ("uploadedById") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
-ALTER TABLE "discipline_evidence" ADD COLUMN "content" BYTEA;
-
 CREATE TABLE "discipline_decisions" (
   "id" TEXT NOT NULL, "caseId" TEXT NOT NULL, "decidedById" TEXT NOT NULL, "outcome" TEXT NOT NULL, "rationale" TEXT NOT NULL, "decidedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "discipline_decisions_pkey" PRIMARY KEY ("id")
