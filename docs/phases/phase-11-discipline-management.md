@@ -1,7 +1,7 @@
 # Phase 11 — Discipline Management
 
 ## Status
-Planning and implementation baseline. This phase is developed on `phase/11-discipline-management`, based on `integration/phases-1-10`. It is not merged or deployed.
+Implementation and automated verification in progress. This phase is developed on `phase/11-discipline-management`, based on `integration/phases-1-10`. It is not merged or deployed.
 
 ## Organizational authority
 
@@ -117,21 +117,21 @@ An outcome is not automatically applied to the cadet/personnel record. Any statu
 - Prevent self-assignment/self-decision where conflicts exist.
 - Require appeal review by a different authorized actor.
 - Keep a complete audit trail for reads of highly confidential records as well as writes.
-- Enforce attachment type/size limits and private storage in implementation.
+- Evidence is stored as private PostgreSQL binary data (not public URLs or local ephemeral files); uploads are limited to PDF/JPEG/PNG, checked against file signatures, and capped at 5 MB. Retrieval requires authenticated case-level authorization and is served as an attachment with `no-store` and `nosniff` headers. Production database encryption-at-rest and backup access controls remain infrastructure requirements.
 - Never expose case records through public applicant endpoints.
 - Use test-only database fixtures and never run integration tests against production.
 
 ## Acceptance checklist
-- [ ] Prisma schema and migration for discipline cases, assignments, evidence references, decisions, appeals, and case audit events.
-- [ ] ODPA API module with DTO validation, permission guards, and case-level authorization.
-- [ ] Report, assign, investigate, decide, appeal, resolve, and close workflows with validated transitions.
-- [ ] Conflict-of-interest and separation-of-duties enforcement.
+- [x] Prisma schema and migrations for discipline cases, assignments, private evidence bytes, decisions, appeals, and case audit events.
+- [x] ODPA API module with DTO validation, permission guards, and case-level authorization.
+- [x] Report, assign, investigate, decide, dismiss, appeal, review, resolve, and close API workflows with server-side state and authority checks.
+- [x] Conflict-of-interest and separation-of-duties enforcement for investigator/decision-maker and independent appeal reviewer.
 - [ ] Cadet/applicant self-service notices limited to their own permitted records.
-- [ ] Role/permission seeds aligned to ODPA and command structure.
-- [ ] Frontend case queue, case detail, assignment, decision, and appeal screens.
-- [ ] Unit tests for transition rules and authorization.
-- [ ] Integration tests for the complete case lifecycle and forbidden access paths.
-- [ ] CI green and manual acceptance completed before Phase 11 is marked complete.
+- [x] Role/permission seeds aligned to ODPA and command structure.
+- [x] Frontend case queue, case detail, assignment, decision, dismissal, evidence upload/download, and appeal controls.
+- [x] Unit tests for dismissal, evidence access/signatures/size, investigation, decision separation, appeals, review independence, closure, and subject-facing privacy.
+- [ ] Authenticated end-to-end integration test of the complete report-to-closure lifecycle with real test accounts and evidence upload/download. Current CI integration checks verify route authentication and seeded permission mappings; lifecycle rules are covered by service-level unit tests.
+- [ ] Latest CI green on the final Phase 11 commit and manual acceptance completed before Phase 11 is marked complete.
 
 ## Items requiring policy confirmation before final enforcement
 1. Which office/role is the final deciding authority for ordinary cases: Guidance Counselor, ODPA Chief of Staff, or School Commandant/Commandant of Cadets?
@@ -141,3 +141,13 @@ An outcome is not automatically applied to the cadet/personnel record. Any statu
 5. Should counseling be a separate confidential service record, entirely separate from discipline cases?
 
 Until these rules are confirmed, the system should support configurable delegation and escalation rather than hard-code a punishment authority.
+
+
+## Evidence storage implementation notes
+
+- Evidence binary data is stored in the private PostgreSQL `discipline_evidence.content` column. The migration is additive and ordered after the existing Phase 1–10 migrations.
+- API upload endpoint: `POST /api/v1/discipline/cases/:id/evidence` (multipart field `file`, optional `description`).
+- API download endpoint: `GET /api/v1/discipline/cases/:id/evidence/:evidenceId`.
+- Only the assigned investigator or authorized ODPA oversight may upload. Downloads are restricted to assigned investigators, ODPA oversight/assignment staff, and authorized School Command reviewers for major/critical cases. Applicants/reporters do not receive evidence downloads.
+- Accepted file signatures: PDF, JPEG, PNG. Maximum upload size: 5 MB. Download responses use attachment disposition, private no-store caching, and nosniff.
+- Operational follow-up: configure encrypted database storage/backups and retention policy; add malware scanning before accepting production evidence. Do not use real personal information or sensitive real-world evidence in this fictional Roblox roleplay platform.
