@@ -109,7 +109,7 @@ test("only assigned investigators can upload bounded private evidence", async ()
   const file = { originalname: "evidence.pdf", mimetype: "application/pdf", size: 12, buffer: Buffer.from("%PDF-private") };
   const saved = await service.uploadEvidence("case-1", file, "Relevant document", "investigator-1");
   assert.equal(saved.id, "evidence-2");
-  assert.ok(calls.some((call) => call.model === "disciplineEvidence.create" && call.args.data.content.equals(file.buffer)));
+  assert.ok(calls.some((call) => call.model === "disciplineEvidence.create" && Buffer.from(call.args.data.content).equals(file.buffer)));
   await assert.rejects(
     service.uploadEvidence("case-1", { ...file, size: 6 * 1024 * 1024 }, undefined, "investigator-1"),
     /5 MB or smaller/,
