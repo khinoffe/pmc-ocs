@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import { CurrentUser, AuthenticatedUser } from "../auth/decorators/current-user.decorator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { PermissionGuard } from "../auth/guards/permission.guard";
 import { RequirePermissions } from "../auth/decorators/require-permissions.decorator";
@@ -16,11 +17,11 @@ export class PersonnelController {
 
   @Post("personnel")
   @RequirePermissions("personnel.manage")
-  create(@Body() dto: CreatePersonnelDto) { return this.personnel.create(dto); }
+  create(@Body() dto: CreatePersonnelDto, @CurrentUser() user: AuthenticatedUser) { return this.personnel.create(dto, user.id); }
 
   @Patch("personnel/:id")
   @RequirePermissions("personnel.manage")
-  update(@Param("id") id: string, @Body() dto: UpdatePersonnelDto) { return this.personnel.update(id, dto); }
+  update(@Param("id") id: string, @Body() dto: UpdatePersonnelDto, @CurrentUser() user: AuthenticatedUser) { return this.personnel.update(id, dto, user.id); }
 
   @Get("organization/units")
   @RequirePermissions("personnel.read")
