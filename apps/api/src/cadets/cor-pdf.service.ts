@@ -23,12 +23,21 @@ const CODE39: Record<string,string> = {
 
 @Injectable()
 export class CorPdfService {
-  private async logo(url: string): Promise<Buffer | null> {
+  private async logo(url: string): Promise<Buffer> {
+    let response: Response;
     try {
-      const response = await fetch(url);
-      if (!response.ok) return null;
+      response = await fetch(url);
+    } catch {
+      throw new ServiceUnavailableException("Unable to load a required PMC OCS logo for the COR PDF: " + url);
+    }
+    if (!response.ok) {
+      throw new ServiceUnavailableException("A required PMC OCS logo could not be loaded for the COR PDF: " + url);
+    }
+    try {
       return await sharp(Buffer.from(await response.arrayBuffer())).png().toBuffer();
-    } catch { return null; }
+    } catch {
+      throw new ServiceUnavailableException("A required PMC OCS logo could not be processed for the COR PDF: " + url);
+    }
   }
 
   async generate(data: CorPdfData): Promise<Buffer> {
@@ -46,8 +55,8 @@ export class CorPdfService {
     });
     const maroon = "#65121d", gold = "#a88743", ink = "#29231f", muted = "#756b60";
     const pageWidth = doc.page.width - 92;
-    if (ocs) doc.image(ocs, 46, 34, { fit: [68, 68] });
-    if (pmc) doc.image(pmc, doc.page.width - 114, 34, { fit: [68, 68] });
+    doc.image(ocs, 46, 34, { fit: [68, 68] });
+    doc.image(pmc, doc.page.width - 114, 34, { fit: [68, 68] });
     doc.fillColor(gold).font("Helvetica-Bold").fontSize(8).text("PHILIPPINE MARINE CORPS  ·  ROLEPLAY ACADEMY", 120, 38, { width: pageWidth - 148, align: "center" });
     doc.fillColor(maroon).font("Helvetica-Bold").fontSize(17).text("OFFICER CANDIDATE SCHOOL", 120, 53, { width: pageWidth - 148, align: "center" });
     doc.fontSize(13).text("CERTIFICATE OF REGISTRATION", 120, 76, { width: pageWidth - 148, align: "center" });
