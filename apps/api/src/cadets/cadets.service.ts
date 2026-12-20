@@ -47,7 +47,7 @@ export class CadetsService {
     }
     const role = await this.prisma.role.findUnique({ where: { key: "OFFICER_CANDIDATE" } });
     if (!role) throw new NotFoundException("Officer Candidate role is not configured.");
-    const program = await this.prisma.trainingProgram.findUnique({ where: { code: application.program.trim().toUpperCase() } });
+    const program = await this.prisma.trainingProgram.findUnique({ where: { code: application.course.trim().toUpperCase() } });
     if (!program || !program.isActive) throw new ConflictException("The applicant's academic program is not configured. Configure the program and its first phase before enrollment.");
     const firstPhase = await this.prisma.trainingPhase.findFirst({ where: { programId: program.id, sequence: 1, isActive: true }, include: { subjects: { where: { isActive: true }, orderBy: { code: "asc" } } } });
     if (!firstPhase || firstPhase.subjects.length === 0) throw new ConflictException("The program's first phase has no active subjects. Add its subjects before enrolling cadets.");
