@@ -14,6 +14,7 @@ import { CadetsModule } from "./cadets/cadets.module";
 import { LogisticsModule } from "./logistics/logistics.module";
 import { DisciplineModule } from "./discipline/discipline.module";
 import { NotificationsModule } from "./notifications/notifications.module";
+import { DegreeProgressionModule } from "./degree/degree-progression.module";
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { NotificationsModule } from "./notifications/notifications.module";
     LogisticsModule,
     DisciplineModule,
     NotificationsModule,
+    DegreeProgressionModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

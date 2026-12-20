@@ -99,7 +99,36 @@ async function main() {
     await prisma.organizationUnit.upsert({ where: { code }, update: { name, description }, create: { code, name, description } });
   }
 
-  console.log("PMC OCS roles, permissions, and departments seeded.");
+  const degreePrograms = [
+    { code: "BMS", name: "BMS — Bachelor's Degree Program", level: "BACHELORS" },
+    { code: "BML", name: "BML — Bachelor's Degree Program", level: "BACHELORS" },
+    { code: "BNS", name: "BNS — Bachelor's Degree Program", level: "BACHELORS" },
+    { code: "MMS", name: "MMS — Master's Degree Program", level: "MASTERS" },
+    { code: "MML", name: "MML — Master's Degree Program", level: "MASTERS" },
+    { code: "MNS", name: "MNS — Master's Degree Program", level: "MASTERS" },
+    { code: "DMS", name: "DMS — Doctorate Degree Program", level: "DOCTORATE" },
+    { code: "DML", name: "DML — Doctorate Degree Program", level: "DOCTORATE" },
+    { code: "DNS", name: "DNS — Doctorate Degree Program", level: "DOCTORATE" },
+  ] as const;
+
+  for (const definition of degreePrograms) {
+    const program = await prisma.trainingProgram.upsert({
+      where: { code: definition.code },
+      update: { name: definition.name, isActive: true },
+      create: { code: definition.code, name: definition.name, description: `Six-phase ${definition.level.toLowerCase()} degree track.` },
+    });
+
+    for (let sequence = 1; sequence <= 6; sequence += 1) {
+      const phaseCode = `${definition.code}-P${sequence}`;
+      await prisma.trainingPhase.upsert({
+        where: { programId_code: { programId: program.id, code: phaseCode } },
+        update: { name: `Phase ${sequence}`, sequence, isActive: true },
+        create: { programId: program.id, code: phaseCode, name: `Phase ${sequence}`, sequence },
+      });
+    }
+  }
+
+  console.log("PMC OCS roles, permissions, departments, and nine six-phase degree programs seeded.");
 }
 
 main()
