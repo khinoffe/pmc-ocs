@@ -80,17 +80,17 @@ export class CorPdfService {
     const cols = [46, 82, 190, 456], widths = [36,108,266,50];
     doc.rect(46,y,pageWidth,20).fill(maroon);
     doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(7);
-    ["NO.","SUBJECT CODE","SUBJECT TITLE","UNITS"].forEach((t,i)=>doc.text(t,cols[i]+5,y+6,{width:widths[i]-10,align:i===3?"right":"left"}));
+    ["NO.","SUBJECT CODE","SUBJECT TITLE","UNITS"].forEach((t,i)=>doc.text(t,cols[i]!+5,y+6,{width:widths[i]!-10,align:i===3?"right":"left"}));
     y+=20;
     const rows = data.subjects.length ? data.subjects : [{code:"—",title:"No subjects configured at enrollment",units:0}];
     rows.forEach((s,i)=>{
       if (y > 625) { doc.addPage(); y=48; }
       if (i%2===0) doc.rect(46,y,pageWidth,22).fill("#f4efe5");
       doc.fillColor(ink).font("Helvetica").fontSize(7.5);
-      doc.text(String(i+1),cols[0]+5,y+7,{width:widths[0]-10});
-      doc.text(s.code,cols[1]+5,y+7,{width:widths[1]-10});
-      doc.text(s.title,cols[2]+5,y+7,{width:widths[2]-10});
-      doc.text(String(s.units),cols[3]+5,y+7,{width:widths[3]-10,align:"right"});
+      doc.text(String(i+1),cols[0]!+5,y+7,{width:widths[0]!-10});
+      doc.text(s.code,cols[1]!+5,y+7,{width:widths[1]!-10});
+      doc.text(s.title,cols[2]!+5,y+7,{width:widths[2]!-10});
+      doc.text(String(s.units),cols[3]!+5,y+7,{width:widths[3]!-10,align:"right"});
       y+=22;
     });
     y+=8; doc.fillColor(maroon).font("Helvetica-Bold").fontSize(8).text("TOTAL ACADEMIC UNITS",46,y,{width:pageWidth-55,align:"right"});
@@ -100,7 +100,7 @@ export class CorPdfService {
     const code = ("*"+data.verificationCode.toUpperCase()+"*").split("");
     let bx=60, by=y+4, barHeight=42;
     code.forEach((char,ci)=>{
-      const pattern=CODE39[char] ?? CODE39["0"];
+      const pattern=CODE39[char] ?? "nnnwwnwnn";
       pattern.split("").forEach((part,i)=>{ const w=part==="w"?2.2:0.8; if(i%2===0) doc.rect(bx,by,w,barHeight).fill(ink); bx+=w; });
       if(ci<code.length-1) bx+=0.8;
     });
