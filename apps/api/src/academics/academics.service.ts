@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { randomBytes } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 
 @Injectable()
@@ -195,4 +196,42 @@ export class AcademicsService {
       notice: "This is an academic record generated from assessments and grades currently recorded in PMC OCS. It is not an official graduation or completion certification.",
     };
   }
+
+  async issueTranscript(candidateId: string, issuerId: string) {
+    const snapshot = await this.transcript(candidateId);
+    if (snapshot.summary.status === "NO_GRADES_RECORDED") {
+      throw new ConflictException("A transcript cannot be issued before academic grades are recorded.");
+    }
+    const transcriptNo = `PMC-OCS-TR-${new Date().getFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
+    const record = await this.prisma.$transaction(async (tx) => {
+      const issued = await tx.transcriptRecord.create({
+        data: { candidateId, issuedById: issuerId, transcriptNo, snapshot: snapshot as any },
+      });
+      await tx.auditEvent.create({
+        data: {
+          actorId: issuerId, action: "ACADEMIC_TRANSCRIPT_ISSUED",
+          targetType: "TranscriptRecord", targetId: issued.id,
+          metadata: { transcriptNo, candidateId, subjectCount: snapshot.summary.subjectsOnRecord },
+        },
+      });
+      return issued;
+    });
+    return { ...record, snapshot };
+  }
+
+  async issuedTranscripts(candidateId: string) {
+    const candidate = await this.prisma.user.findUnique({
+      where: { id: candidateId },
+      select: { roles: { select: { role: { select: { key: true } } } } },
+    });
+    if (!candidate || !candidate.roles.some(({ role }) => role.key === "OFFICER_CANDIDATE")) {
+      throw new NotFoundException("Officer candidate record not found.");
+    }
+    return this.prisma.transcriptRecord.findMany({
+      where: { candidateId, status: "ISSUED" },
+      orderBy: { issuedAt: "desc" },
+      select: { id: true, transcriptNo: true, status: true, issuedAt: true, snapshot: true },
+    });
+  }
+
 }
