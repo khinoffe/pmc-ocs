@@ -14,6 +14,14 @@ export class ApplicationsService {
   constructor(private readonly prisma: PrismaService, @Optional() private readonly notifications?: NotificationsService) {}
 
   async submit(applicantId: string, dto: SubmitApplicationDto) {
+    const applicant = await this.prisma.user.findUnique({
+      where: { id: applicantId },
+      select: { robloxUserId: true },
+    });
+    if (!applicant?.robloxUserId) {
+      throw new ConflictException("Verify and connect your Roblox account from Account Settings before submitting an application.");
+    }
+
     const existing = await this.prisma.application.findFirst({
       where: { applicantId, status: { notIn: ["REJECTED", "FAILED"] } },
       select: { trackingCode: true },
