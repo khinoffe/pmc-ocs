@@ -30,6 +30,27 @@ export class DegreeProgressionService {
     }));
   }
 
+  async myEnrollments(userId: string) {
+    return this.prisma.academicEnrollment.findMany({
+      where: { userId }, orderBy: { startedAt: "desc" },
+      include: { program: true, cor: { select: { corNumber: true, verificationCode: true, status: true, issuedAt: true } },
+        previousEnrollment: { include: { program: true } } },
+    });
+  }
+
+  async createRequirement(actorId: string, programId: string, dto: { code: string; title: string; description?: string; isRequired?: boolean }) {
+    const program = await this.prisma.trainingProgram.findUnique({ where: { id: programId } });
+    if (!program || !program.isActive) throw new NotFoundException("Active program not found.");
+    const code = dto.code.trim().toUpperCase();
+    if (await this.prisma.degreeAdmissionRequirement.findFirst({ where: { targetProgramId: programId, code } }))
+      throw new ConflictException("A requirement with this code already exists for the program.");
+    const requirement = await this.prisma.degreeAdmissionRequirement.create({
+      data: { targetProgramId: programId, code, title: dto.title.trim(), description: dto.description?.trim() || null, isRequired: dto.isRequired ?? true },
+    });
+    await this.prisma.auditEvent.create({ data: { actorId, action: "DEGREE_ADMISSION_REQUIREMENT_CREATED", targetType: "DegreeAdmissionRequirement", targetId: requirement.id } });
+    return requirement;
+  }
+
   async myApplications(userId: string) {
     return this.prisma.degreeApplication.findMany({
       where: { userId }, orderBy: { createdAt: "desc" },
