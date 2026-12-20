@@ -72,6 +72,20 @@ A clean port branch has now been created from the canonical Phase 15 transcript 
 
 This is a focused port of the attendance files, not a merge of the alternate Phase 16 branch. PR #25 remains untouched. The port still requires CI completion, feature-specific tests, and browser acceptance before it can be merged.
 
+## 2C. Phase 17 hearing port created
+
+A focused Phase 17 branch has been created on top of the canonical Phase 16 port:
+
+- Branch: `feature/phase-17-hearings-port`
+- PR: [#37 — Phase 17: conduct hearings and disciplinary due process](https://github.com/khinoffe/pmc-ocs/pull/37)
+- Base: `feature/phase-16-attendance-port` at `a6a7f3f`
+- Head: `babe107`
+- Scope: hearing schema/migration, secure scheduling and lifecycle API, candidate-safe notices, staff hearing controls, NotificationsService integration, audit and case timeline events.
+- Authority: assigned case officer or authorized School Command / ODPA oversight; subject and reporting party cannot administer hearings.
+- GitHub reports the PR as clean/mergeable. Quality workflow is queued; no passing result is claimed yet.
+
+This PR does not import the alternate PR #26 branch. It preserves the canonical discipline model and permission model. Feature-specific tests and browser acceptance remain open.
+
 ## 3. Integration gates
 
 ### Gate A — Source and schema consolidation
