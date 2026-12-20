@@ -38,6 +38,12 @@ export class RobloxController {
     response.clearCookie(VERIFIER_COOKIE, this.cookieOptions("/api/v1/roblox", 0));
   }
 
+  private settingsRedirect(response: Response, result: "connected" | "failed") {
+    const origin = (process.env.WEB_ORIGIN ?? "http://localhost:3000").replace(/\/$/, "");
+    this.clearFlowCookies(response);
+    return response.redirect(302, `${origin}/settings/roblox?roblox=${result}`);
+  }
+
   @Get("connect")
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   connect(@Res() response: Response) {
@@ -55,10 +61,10 @@ export class RobloxController {
     @Query("code") code: string | undefined,
     @Query("state") state: string | undefined,
     @Query("error") providerError: string | undefined,
-    @Res({ passthrough: true }) response: Response,
+    @Res() response: Response,
   ) {
     try {
-      const result = await this.roblox.completeAuthorization({
+      await this.roblox.completeAuthorization({
         userId: user.id,
         code,
         state,
@@ -66,9 +72,9 @@ export class RobloxController {
         expectedState: readCookie(request.headers.cookie, STATE_COOKIE),
         verifier: readCookie(request.headers.cookie, VERIFIER_COOKIE),
       });
-      return result;
-    } finally {
-      this.clearFlowCookies(response);
+      return this.settingsRedirect(response, "connected");
+    } catch {
+      return this.settingsRedirect(response, "failed");
     }
   }
 
