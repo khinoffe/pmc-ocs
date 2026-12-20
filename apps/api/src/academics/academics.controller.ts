@@ -32,6 +32,15 @@ class AssignmentDto {
 export class AcademicsController {
   constructor(private readonly academics: AcademicsService) {}
 
+  @Get("me/transcripts/issued")
+  issuedTranscriptsMe(@CurrentUser() user: AuthenticatedUser) { return this.academics.issuedTranscripts(user.id); }
+
+  @Post("candidates/:candidateId/transcript/issue")
+  @RequirePermissions("transcripts.issue")
+  issueTranscript(@Param("candidateId") candidateId: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.academics.issueTranscript(candidateId, user.id);
+  }
+
   @Get("me/transcript")
   transcriptMe(@CurrentUser() user: AuthenticatedUser) { return this.academics.transcript(user.id); }
 
