@@ -23,6 +23,16 @@ class DecisionDto {
   @IsOptional() @IsDateString() sanctionEndsAt?: string;
   @IsString() @MinLength(10) @MaxLength(3000) decisionNotes!: string;
 }
+class ScheduleHearingDto {
+  @IsDateString() scheduledAt!: string;
+  @IsOptional() @IsString() @MaxLength(160) location?: string;
+  @IsString() @MinLength(10) @MaxLength(2000) agenda!: string;
+}
+class UpdateHearingDto {
+  @IsEnum(["COMPLETED", "ADJOURNED", "CANCELLED"]) status!: "COMPLETED" | "ADJOURNED" | "CANCELLED";
+  @IsOptional() @IsString() @MaxLength(2000) outcome?: string;
+  @IsOptional() @IsString() @MaxLength(3000) notes?: string;
+}
 class AppealDto { @IsString() @MinLength(20) @MaxLength(3000) grounds!: string; }
 class ReviewAppealDto {
   @IsEnum(["ACCEPTED", "DENIED"]) status!: "ACCEPTED" | "DENIED";
@@ -55,6 +65,16 @@ export class DisciplineController {
   @Patch("cases/:id/status") @RequirePermissions("discipline.manage")
   updateStatus(@Param("id") id: string, @Body() dto: CaseStatusDto, @CurrentUser() user: AuthenticatedUser) {
     return this.discipline.updateStatus(id, dto.status, user.id);
+  }
+
+  @Post("cases/:id/hearings") @RequirePermissions("discipline.manage")
+  scheduleHearing(@Param("id") id: string, @Body() dto: ScheduleHearingDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.discipline.scheduleHearing(id, dto, user.id);
+  }
+
+  @Patch("hearings/:id") @RequirePermissions("discipline.manage")
+  updateHearing(@Param("id") id: string, @Body() dto: UpdateHearingDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.discipline.updateHearing(id, dto, user.id);
   }
 
   @Post("cases/:id/decision") @RequirePermissions("discipline.manage")
