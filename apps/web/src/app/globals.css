@@ -2,7 +2,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-:root{--canvas:#f4f5f1;--deep:#172a22;--forest:#253c32;--gold:#c5a45b;--ink:#18221d;--muted:#68746d;--line:#e5e8e1}
+:root{--canvas:#f4f3ef;--deep:#071827;--forest:#8f1d2c;--gold:#c9a45a;--ink:#152536;--muted:#66727c;--line:#e5e2da}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--canvas);color:var(--ink);font-family:'DM Sans',sans-serif}button,input{font:inherit}
 .site-shell{min-height:100vh;max-width:1600px;margin:0 auto;padding:0 6.2vw;overflow:hidden}
 .topbar{height:96px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(37,60,50,.12)}
@@ -76,3 +76,16 @@ body:after{content:"";position:fixed;z-index:-1;right:-100px;bottom:-115px;width
 .pmc-login-intro:before{content:"";display:block;width:94px;height:94px;margin-bottom:25px;background:url('/assets/ocs-crest.webp') center/contain no-repeat;filter:drop-shadow(0 7px 18px #0005)}
 .pmc-header .pmc-brand b{letter-spacing:1.5px}.pmc-header .pmc-brand small{letter-spacing:1.8px}
 @media(max-width:680px){body:after{width:75vw;right:-22vw;bottom:-5vw;opacity:.045}.pmc-crest-image{width:43px;height:43px}.about-image img{min-height:230px}.pmc-gallery-grid{grid-template-columns:1fr}.pmc-gallery-grid figure,.pmc-gallery-grid img{min-height:205px}.pmc-campus-gallery{padding-top:48px;padding-bottom:55px}}
+
+/* Academy imagery and PMC identity shared across the entire application */
+body{background-color:#f4f3ef;background-image:linear-gradient(rgba(246,245,240,.91),rgba(246,245,240,.91)),url('/assets/campus-hero.webp');background-position:center;background-size:cover;background-attachment:fixed}
+body:after{content:"";position:fixed;z-index:4;right:-90px;bottom:-120px;width:min(42vw,520px);aspect-ratio:1;background:url('/assets/pmc-seal.webp') center/contain no-repeat;opacity:.045;pointer-events:none}
+.site-shell,.invite-wrap,.staff-page,.applicant-page,.candidate-page{background-color:rgba(248,247,243,.91)}
+.pmc-gallery-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.pmc-gallery-grid figure{margin:0;position:relative;min-height:175px;background:#071827;overflow:hidden;border:5px solid white;box-shadow:0 12px 32px #07182718}
+.pmc-gallery-grid .gallery-photo{width:100%;height:100%;min-height:175px;background-image:url('/assets/campus-gallery-atlas.webp');background-size:400% 200%;background-repeat:no-repeat;transition:transform .45s}
+.pmc-gallery-grid figure:hover .gallery-photo{transform:scale(1.045)}
+.pmc-gallery-grid .photo-1{background-position:0% 0%}.pmc-gallery-grid .photo-2{background-position:33.333% 0%}.pmc-gallery-grid .photo-3{background-position:66.666% 0%}.pmc-gallery-grid .photo-4{background-position:100% 0%}
+.pmc-gallery-grid .photo-5{background-position:0% 100%}.pmc-gallery-grid .photo-6{background-position:33.333% 100%}.pmc-gallery-grid .photo-7{background-position:66.666% 100%}.pmc-gallery-grid .photo-8{background-position:100% 100%}
+@media(max-width:900px){.pmc-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.pmc-gallery-grid{grid-template-columns:1fr}.pmc-gallery-grid figure,.pmc-gallery-grid .gallery-photo{min-height:205px}}
