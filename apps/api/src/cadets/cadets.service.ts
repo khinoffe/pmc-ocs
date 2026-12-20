@@ -102,8 +102,9 @@ export class CadetsService {
     let emailError: string | null = null;
     if (application.applicant.email) {
       const base = (process.env.WEB_URL ?? process.env.APP_URL ?? "").replace(/\\/$/, "");
-      const corUrl = base ? base + "/candidate/cor" : "/candidate/cor";
+      const corUrl = base ? base + "/candidate/cor" : "";
       try {
+        if (!corUrl) throw new Error("Set WEB_URL or APP_URL on the API so the COR email link is absolute.");
         emailSent = await this.mailer.sendCadetEnrollmentConfirmation({
           email: application.applicant.email,
           username: application.applicant.robloxUsername ?? application.applicant.displayName,
