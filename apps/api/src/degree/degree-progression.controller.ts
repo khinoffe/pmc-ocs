@@ -5,7 +5,7 @@ import { CurrentUser, AuthenticatedUser } from "../auth/decorators/current-user.
 import { RequirePermissions } from "../auth/decorators/require-permissions.decorator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { PermissionGuard } from "../auth/guards/permission.guard";
-import { DegreeProgressionService } from "./degree-progression.service";
+import { DegreeProgressionService, UploadedDocument } from "./degree-progression.service";
 
 class CreateDegreeApplicationDto { @IsString() targetProgramId!: string; }
 class UploadRequirementDto { @IsString() requirementId!: string; }
@@ -39,7 +39,7 @@ export class DegreeProgressionController {
   }
   @Post("applications/:id/documents")
   @UseInterceptors(documentInterceptor)
-  upload(@Param("id") id: string, @Body() dto: UploadRequirementDto, @UploadedFile() file: Express.Multer.File, @CurrentUser() user: AuthenticatedUser) {
+  upload(@Param("id") id: string, @Body() dto: UploadRequirementDto, @UploadedFile() file: UploadedDocument, @CurrentUser() user: AuthenticatedUser) {
     return this.degrees.submitDocument(user.id, id, dto.requirementId, file);
   }
   @Post("applications/:id/submit")
@@ -66,7 +66,7 @@ export class DegreeProgressionController {
   @Post("registrar/enrollments/:id/cor")
   @RequirePermissions("training.manage")
   @UseInterceptors(FileInterceptor("file", { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
-  issueCor(@Param("id") id: string, @UploadedFile() file: Express.Multer.File, @CurrentUser() user: AuthenticatedUser) {
+  issueCor(@Param("id") id: string, @UploadedFile() file: UploadedDocument, @CurrentUser() user: AuthenticatedUser) {
     return this.degrees.issueCor(user.id, id, file);
   }
 }
