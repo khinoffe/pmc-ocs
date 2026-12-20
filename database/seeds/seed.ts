@@ -99,7 +99,64 @@ async function main() {
     await prisma.organizationUnit.upsert({ where: { code }, update: { name, description }, create: { code, name, description } });
   }
 
-  console.log("PMC OCS roles, permissions, and departments seeded.");
+  // The academic catalog is intentionally seeded without subject rows.
+  // Registrars/Academic Officers configure the real curriculum per program phase.
+  const academicPrograms = [
+    { code: "BMS", level: "BACHELORS", name: "BMS Program" },
+    { code: "BML", level: "BACHELORS", name: "BML Program" },
+    { code: "BNS", level: "BACHELORS", name: "BNS Program" },
+    { code: "MMS", level: "MASTERS", name: "MMS Program" },
+    { code: "MML", level: "MASTERS", name: "MML Program" },
+    { code: "MNS", level: "MASTERS", name: "MNS Program" },
+    { code: "DMS", level: "DOCTORATE", name: "DMS Program" },
+    { code: "DML", level: "DOCTORATE", name: "DML Program" },
+    { code: "DNS", level: "DOCTORATE", name: "DNS Program" },
+  ] as const;
+
+  for (const programDefinition of academicPrograms) {
+    const program = await prisma.trainingProgram.upsert({
+      where: { code: programDefinition.code },
+      update: {
+        name: programDefinition.name,
+        description: `${programDefinition.level} academic program; six structured training phases.`,
+        isActive: true,
+      },
+      create: {
+        code: programDefinition.code,
+        name: programDefinition.name,
+        description: `${programDefinition.level} academic program; six structured training phases.`,
+        isActive: true,
+      },
+    });
+
+    for (let sequence = 1; sequence <= 6; sequence += 1) {
+      const phaseCode = `${programDefinition.code}-P${String(sequence).padStart(2, "0")}`;
+      await prisma.trainingPhase.upsert({
+        where: {
+          programId_code: {
+            programId: program.id,
+            code: phaseCode,
+          },
+        },
+        update: {
+          name: `Phase ${sequence}`,
+          sequence,
+          description: `Phase ${sequence} of the ${programDefinition.code} program.`,
+          isActive: true,
+        },
+        create: {
+          programId: program.id,
+          code: phaseCode,
+          name: `Phase ${sequence}`,
+          sequence,
+          description: `Phase ${sequence} of the ${programDefinition.code} program.`,
+          isActive: true,
+        },
+      });
+    }
+  }
+
+  console.log("PMC OCS roles, permissions, departments, and 9 programs / 54 phases seeded.");
 }
 
 main()
