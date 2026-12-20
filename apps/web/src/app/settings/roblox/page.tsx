@@ -31,7 +31,13 @@ export default function RobloxIntegrationPage() {
     }
   }
 
-  useEffect(() => { void loadStatus(); }, []);
+  useEffect(() => {
+    void loadStatus().then(() => {
+      if (new URLSearchParams(window.location.search).get("roblox") === "failed") {
+        setError("Roblox verification was not completed. You can try connecting again.");
+      }
+    });
+  }, []);
 
   function connect() {
     setBusy(true);
