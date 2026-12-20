@@ -46,8 +46,9 @@ export class ReportsController {
   private async sendCsv(type: string, response: Response) {
     const report = await this.reports.exportRows(type);
     const escape = (value: string | number) => {
-      const text = String(value);
-      return /[",\n\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+      const raw = String(value);
+      const safe = typeof value === "string" && /^[\t\r\n ]*[=+\-@]/.test(raw) ? "'" + raw : raw;
+      return /[",\n\r]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
     };
     const csv = [report.headers, ...report.rows].map((row) => row.map(escape).join(",")).join("\r\n");
     response.setHeader("Content-Type", "text/csv; charset=utf-8");
