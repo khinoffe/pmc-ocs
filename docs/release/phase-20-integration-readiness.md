@@ -58,6 +58,20 @@ The Phase 16 chain therefore contains substantial unrelated/alternate history, n
 
 The available GitHub operations in this workflow do not provide a safe automatic rebase/cherry-pick with conflict resolution. Do not manufacture a merged tree by copying entire files from the alternate branch; schema and module edits require a semantic merge and tests.
 
+## 2B. Phase 16 port created
+
+A clean port branch has now been created from the canonical Phase 15 transcript head:
+
+- New branch: `feature/phase-16-attendance-port`
+- PR: [#36 — Phase 16: port attendance onto canonical transcript chain](https://github.com/khinoffe/pmc-ocs/pull/36)
+- Base: `feature/phase-15-academic-transcripts` at `ee26b9c`
+- Head: `a6a7f3f`
+- Scope: attendance schema/models, migration, API module/controller/service, candidate attendance page, staff attendance page, and Phase 16 notes.
+- Existing canonical attendance permissions `attendance.read` and `attendance.manage` are reused; no seed changes are required.
+- GitHub reports the PR as clean/mergeable. Its quality workflow was queued at the time of this update; no passing result is claimed yet.
+
+This is a focused port of the attendance files, not a merge of the alternate Phase 16 branch. PR #25 remains untouched. The port still requires CI completion, feature-specific tests, and browser acceptance before it can be merged.
+
 ## 3. Integration gates
 
 ### Gate A — Source and schema consolidation
