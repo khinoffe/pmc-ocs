@@ -22,3 +22,13 @@
 - Add official term/semester and enrollment history if the academy adopts a formal term structure.
 - Add registrar review, transcript locking/signature, and downloadable signed transcript PDF.
 - Validate role-by-role access and transcript calculations against a populated staging database.
+
+
+## Registrar-issued transcript records
+
+- Registrar permission `transcripts.issue` gates the official issuance endpoint.
+- `POST /api/v1/academics/candidates/:candidateId/transcript/issue` creates a numbered, immutable JSON snapshot of the current transcript and records the issuing staff member and timestamp.
+- Issuance is blocked when no grades have been recorded.
+- `GET /api/v1/academics/me/transcripts/issued` returns the authenticated candidate's issued transcript records.
+- Issuance is audit logged. Later grade changes do not alter an already-issued snapshot; a later re-issuance creates a separate numbered record.
+- This is an immutable data record, not yet a signed PDF or a cryptographic signature. Revocation workflow and registrar UI remain outstanding.
