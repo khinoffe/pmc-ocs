@@ -67,11 +67,11 @@ export class RobloxService {
 
   async completeAuthorization(input: {
     userId: string;
-    code?: string;
-    state?: string;
-    expectedState?: string;
-    verifier?: string;
-    providerError?: string;
+    code?: string | undefined;
+    state?: string | undefined;
+    expectedState?: string | undefined;
+    verifier?: string | undefined;
+    providerError?: string | undefined;
   }) {
     if (input.providerError) throw new UnauthorizedException("Roblox authorization was not approved.");
     if (!input.code || !input.verifier || !this.stateMatches(input.expectedState, input.state)) {
