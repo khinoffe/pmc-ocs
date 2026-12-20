@@ -33,6 +33,8 @@ const permissionDefinitions = [
   ["discipline.read", "View authorized disciplinary case records"],
   ["discipline.own.read", "View own disciplinary records and appeal outcomes"],
   ["discipline.manage", "Manage assigned disciplinary cases"],
+  ["notifications.read", "Read personal in-system notifications"],
+  ["notifications.broadcast", "Send official notifications to academy audiences"],
   ["reports.read", "View authorized reports and analytics"],
   ["settings.manage", "Manage platform settings"],
   ["audit.read", "Review security and administrative audit events"],
@@ -70,7 +72,7 @@ async function main() {
       create: { key, name: definition.name, description: definition.description, isSystem: true },
     });
 
-    for (const permissionKey of definition.permissions) {
+    for (const permissionKey of [...definition.permissions, "notifications.read", ...(["SUPER_ADMIN", "SYSTEM_ADMIN", "OCS_SUPERINTENDENT"].includes(key) ? ["notifications.broadcast"] : [])]) {
       const permission = await prisma.permission.findUniqueOrThrow({ where: { key: permissionKey } });
       await prisma.rolePermission.upsert({
         where: { roleId_permissionId: { roleId: role.id, permissionId: permission.id } },
