@@ -65,7 +65,7 @@ export default function LogisticsPage() {
   const active = items.filter((x) => x.isActive).length;
 
   return <main className="site-shell staff-page">
-    <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LOGISTICS COMMAND</small></span></a><div className="staff-nav"><a href="/staff/departments">Departments</a><a href="/">Public portal ↗</a></div></nav>
+    <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LOGISTICS COMMAND</small></span></a><div className="staff-nav"><a href="/staff/departments">Departments</a><a href="/notifications">Notifications</a><a href="/">Public portal ↗</a></div></nav>
     <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> SUPPLY & EQUIPMENT CONTROL</div><h1>Logistics<br/><em>inventory.</em></h1><p className="hero-description">Track equipment and supplies, monitor stock levels, and maintain an auditable issue and return history.</p></div><div className="queue-count"><span>ACTIVE STOCK ITEMS</span><strong>{active.toString().padStart(2,"0")}</strong><small>{lowStock} items at or below reorder level</small></div></section>
     {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="form-success" role="status">{notice}</p>}
     <section className="personnel-panel"><div className="personnel-panel-head"><div><span className="form-kicker">STOCK REGISTER</span><h2>Equipment and supplies</h2></div></div>

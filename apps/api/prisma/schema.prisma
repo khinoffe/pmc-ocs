@@ -94,6 +94,7 @@ model User {
   decidedDisciplineCases DisciplineCase[] @relation("DisciplineDecider")
   disciplineAppealsSubmitted DisciplineAppeal[] @relation("DisciplineAppealSubmitter")
   disciplineAppealsReviewed DisciplineAppeal[] @relation("DisciplineAppealReviewer")
+  notifications Notification[]
 
   @@index([status])
   @@map("users")
@@ -782,4 +783,29 @@ model DisciplineAppeal {
   @@index([caseId, createdAt])
   @@index([status, createdAt])
   @@map("discipline_appeals")
+}
+
+
+enum NotificationCategory {
+  SYSTEM
+  RECRUITMENT
+  ACADEMIC
+  DISCIPLINE
+  LOGISTICS
+  ANNOUNCEMENT
+}
+
+model Notification {
+  id        String               @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  category  NotificationCategory @default(SYSTEM)
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime             @default(now())
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
 }

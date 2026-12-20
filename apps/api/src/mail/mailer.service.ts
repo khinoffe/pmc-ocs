@@ -2,6 +2,8 @@ import { Injectable, ServiceUnavailableException } from "@nestjs/common";
 
 @Injectable()
 export class MailerService {
+  private escapeHtml(value: string): string { return value.replace(/[&<>\"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '\"': "&quot;", "'": "&#39;" }[char] ?? char)); }
+
   isConfigured(): boolean {
     return Boolean(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
   }
@@ -81,6 +83,32 @@ export class MailerService {
       const detail = await response.text().catch(() => "");
       throw new ServiceUnavailableException("Password reset email delivery failed: " + detail.slice(0, 300));
     }
+    return true;
+  }
+
+  private escapeHtml(value: string): string {
+    return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char] ?? char));
+  }
+
+  async sendNotification(input: { email: string; title: string; message: string; link?: string | null }): Promise<boolean> {
+    if (!this.isConfigured()) return false;
+    const title = this.escapeHtml(input.title);
+    const message = this.escapeHtml(input.message).replace(/\n/g, "<br/>");
+    const base = (process.env.WEB_URL ?? process.env.APP_URL ?? "").replace(/\/$/, "");
+    const safeLink = input.link && base ? base + input.link : "";
+    const linkMarkup = safeLink ? '<p><a href="' + this.escapeHtml(safeLink) + '" style="display:inline-block;background:#7b111b;color:#fff;padding:13px 20px;text-decoration:none">View notification</a></p>' : "";
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: process.env.MAIL_FROM,
+        to: [input.email],
+        subject: "PMC OCS: " + input.title,
+        text: input.message + (safeLink ? "\n\nOpen: " + safeLink : ""),
+        html: '<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#282226;border-top:4px solid #d7ad3c;padding:28px"><p style="letter-spacing:2px;color:#7b111b;font-size:11px;font-weight:bold">OFFICER CANDIDATE SCHOOL</p><h1 style="font-size:26px">' + title + '</h1><p style="font-size:14px;line-height:1.8">' + message + '</p>' + linkMarkup + '<p style="font-size:11px;color:#746966">Automated notice from the fictional PMC OCS roleplay platform.</p></div>',
+      }),
+    });
+    if (!response.ok) throw new ServiceUnavailableException("Notification email delivery failed.");
     return true;
   }
 

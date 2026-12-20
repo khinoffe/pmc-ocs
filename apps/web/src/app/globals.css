@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700;800&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -93,3 +93,111 @@ body:after{content:"";position:fixed;z-index:4;right:-90px;bottom:-120px;width:m
 /* Put the real PMC seal in every legacy portal header, not a text placeholder */
 .brand-mark{background:url('/assets/pmc-seal.webp') center/contain no-repeat;border:0;color:transparent;font-size:0}
 body:after{background-image:url('/assets/pmc-seal.webp'),url('/assets/ocs-crest.webp');background-position:right 4vw bottom 2vw,left 4vw top 12vh;background-size:min(42vw,520px),min(20vw,240px);background-repeat:no-repeat;opacity:.045}
+
+
+/* PMC OCS premium design foundation */
+:root{--pmc-maroon:#7b111b;--pmc-maroon-dark:#4f0b12;--pmc-gold:#d7ad3c;--pmc-gold-soft:#f0d98a;--pmc-ivory:#f8f5ed;--pmc-charcoal:#202126;--pmc-surface:#fffdf8;--pmc-border:rgba(70,32,25,.13);--pmc-shadow:0 24px 70px rgba(40,20,18,.10)}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{font-family:'Manrope',sans-serif;font-feature-settings:'ss01' on;color:#242329}
+h1,h2,h3,h4,.pmc-site h1,.pmc-site h2,.pmc-login-page h1,.staff-page h1,.staff-page h2{font-family:'Cormorant Garamond',Georgia,serif;letter-spacing:-.025em}
+button,input,select,textarea{font-family:'Manrope',sans-serif}
+button,a,input,select,textarea{transition:color .18s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+:focus-visible{outline:3px solid rgba(215,173,60,.75);outline-offset:3px}
+.pmc-site{background:var(--pmc-ivory);color:var(--pmc-charcoal)}
+.pmc-header{position:sticky;top:0;z-index:30;backdrop-filter:blur(18px);background:rgba(248,245,237,.92);border-bottom:1px solid var(--pmc-border);box-shadow:0 8px 28px rgba(32,20,18,.04)}
+.pmc-brand{display:flex;align-items:center;gap:13px;color:inherit;text-decoration:none}
+.pmc-crest-image{width:48px;height:48px;object-fit:contain}
+.pmc-header nav a{font-size:11px;font-weight:700;letter-spacing:.035em;color:#4a4140;text-decoration:none}
+.pmc-header nav a:hover{color:var(--pmc-maroon)}
+.pmc-header nav .portal-link{background:var(--pmc-maroon);color:#fff;padding:12px 17px;border:1px solid var(--pmc-gold);box-shadow:0 7px 20px rgba(123,17,27,.14)}
+.pmc-header nav .portal-link:hover{background:var(--pmc-maroon-dark);color:#fff;transform:translateY(-1px)}
+.pmc-hero{position:relative;isolation:isolate;background:linear-gradient(90deg,rgba(25,12,13,.88),rgba(44,14,18,.64) 55%,rgba(26,18,17,.26)),url('/assets/campus-hero.webp') center/cover no-repeat;color:#fff;min-height:610px;display:flex;flex-direction:column;justify-content:center;padding:90px clamp(24px,8vw,130px) 35px}
+.pmc-hero-copy{max-width:680px}
+.pmc-eyebrow{font-family:'Manrope',sans-serif;font-size:10px;letter-spacing:.18em;font-weight:800;color:var(--pmc-gold-soft)}
+.pmc-hero h1{font-size:clamp(62px,8vw,112px);line-height:.88;color:#fff;margin:26px 0;font-weight:600}
+.pmc-hero h1 em{color:var(--pmc-gold-soft)}
+.pmc-hero-copy>p{max-width:540px;color:rgba(255,255,255,.83);font-size:14px;line-height:1.9}
+.btn-red,.btn-outline{min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:18px;padding:0 22px;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:.04em}
+.btn-red{background:var(--pmc-maroon);border:1px solid var(--pmc-gold);color:#fff}
+.btn-red:hover{background:#a01825;transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.18)}
+.btn-outline{border:1px solid rgba(255,255,255,.55);color:#fff;background:rgba(255,255,255,.07)}
+.btn-outline:hover{background:rgba(255,255,255,.16)}
+.pmc-hero-bottom{display:flex;gap:17px;align-items:center;margin-top:auto;padding-top:55px;color:#f5e7bb;font-size:9px;letter-spacing:.18em;font-weight:800;flex-wrap:wrap}
+.pmc-hero-bottom i{width:4px;height:4px;border-radius:50%;background:var(--pmc-gold)}
+.pmc-pillars{display:grid;grid-template-columns:repeat(4,1fr);background:var(--pmc-maroon-dark);border-bottom:3px solid var(--pmc-gold)}
+.pmc-pillars>a{display:flex;gap:17px;align-items:center;padding:25px clamp(14px,3vw,38px);border-right:1px solid rgba(255,255,255,.12);text-decoration:none;color:#fff}
+.pmc-pillars>a:hover{background:rgba(255,255,255,.07)}
+.pmc-pillars>a>b{font-family:'Cormorant Garamond',serif;font-size:28px;color:var(--pmc-gold)}
+.pmc-pillars strong,.pmc-pillars small{display:block}
+.pmc-pillars strong{font-size:10px;letter-spacing:.13em}
+.pmc-pillars small{font-size:10px;color:rgba(255,255,255,.62);margin-top:5px}
+.section-wrap{max-width:1380px;margin:0 auto;padding:88px clamp(22px,5vw,72px)}
+.pmc-about{display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,6vw,88px);align-items:center}
+.about-image{position:relative}
+.about-image img{display:block;width:100%;aspect-ratio:1.18;object-fit:cover;box-shadow:var(--pmc-shadow)}
+.about-image>span{position:absolute;z-index:1;top:18px;left:18px;background:var(--pmc-maroon);color:#fff;padding:10px 13px;font-size:9px;font-weight:800;letter-spacing:.15em}
+.about-copy h2,.section-heading h2{font-size:clamp(40px,5vw,64px);line-height:.98;color:#292225;margin:18px 0}
+.about-copy h2 em,.section-heading h2 em{color:var(--pmc-maroon);font-weight:600}
+.about-copy>p{font-size:13px;line-height:1.95;color:#6d6260}
+.mission-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:30px}
+.mission-grid article{border-top:2px solid var(--pmc-gold);padding-top:15px}
+.mission-grid b{font-size:9px;letter-spacing:.16em;color:var(--pmc-maroon)}
+.mission-grid p{font-size:11px;line-height:1.8;color:#6d6260}
+.section-heading{display:flex;justify-content:space-between;align-items:end;gap:25px;margin-bottom:28px}
+.section-heading>a{font-size:11px;font-weight:800;color:var(--pmc-maroon);text-decoration:none}
+.pmc-info-card{background:var(--pmc-surface);border:1px solid var(--pmc-border);padding:27px;box-shadow:0 12px 34px rgba(39,21,18,.04);border-top:3px solid var(--pmc-gold)}
+.pmc-info-card h3{font-size:28px;line-height:1.05;margin:14px 0 10px}
+.pmc-info-card p{font-size:12px;line-height:1.8;color:#6d6260}
+.pmc-info-card a{color:var(--pmc-maroon);font-size:10px;font-weight:800;text-decoration:none}
+.pmc-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card-kicker,.card-kicker,.card-topline{font-family:'Manrope',sans-serif;letter-spacing:.14em}
+.pmc-empty{background:#fffdf8;border:1px dashed rgba(123,17,27,.25);padding:25px;color:#746966;font-size:12px}
+.pmc-gallery-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.pmc-gallery-grid figure{margin:0;background:#fff;padding:8px;box-shadow:0 10px 28px rgba(40,20,18,.06)}
+.gallery-photo{width:100%;aspect-ratio:1.35;background-image:url('/assets/campus-gallery-atlas.webp');background-size:400% 200%;background-repeat:no-repeat;background-color:#ddd}
+.photo-1{background-position:0 0}.photo-2{background-position:33.333% 0}.photo-3{background-position:66.666% 0}.photo-4{background-position:100% 0}.photo-5{background-position:0 100%}.photo-6{background-position:33.333% 100%}.photo-7{background-position:66.666% 100%}.photo-8{background-position:100% 100%}
+.pmc-gallery-grid figcaption{padding:12px 7px 8px;font-size:9px;letter-spacing:.12em;font-weight:800;color:var(--pmc-maroon)}
+.pmc-footer{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:28px clamp(22px,5vw,72px);background:#241b1d;color:#fff}
+.pmc-footer .pmc-brand b,.pmc-footer .pmc-brand small{display:block}
+.pmc-footer .pmc-brand b{font-size:10px;letter-spacing:.13em}.pmc-footer .pmc-brand small{font-size:8px;color:#c9bcb4;letter-spacing:.12em;margin-top:5px}
+.pmc-footer p{max-width:430px;font-size:10px;line-height:1.7;color:#c9bcb4}.pmc-footer>span{font-size:9px;color:#c9bcb4;white-space:nowrap}
+.pmc-login-page{min-height:100vh;background:linear-gradient(110deg,rgba(37,10,14,.92),rgba(37,10,14,.73)),url('/assets/campus-hero.webp') center/cover fixed;color:#fff;padding:28px clamp(20px,6vw,90px)}
+.pmc-login-layout{max-width:1200px;min-height:calc(100vh - 130px);margin:auto;display:grid;grid-template-columns:1fr minmax(340px,470px);gap:8vw;align-items:center}
+.pmc-login-intro h1{font-size:clamp(58px,7vw,92px);line-height:.9;color:#fff;margin:22px 0}
+.pmc-login-intro h1 em{color:var(--pmc-gold-soft)}
+.pmc-login-intro>p{max-width:460px;font-size:13px;line-height:1.9;color:rgba(255,255,255,.78)}
+.pmc-login-card{background:#fffdf8;color:#282226;padding:38px;box-shadow:0 28px 90px rgba(0,0,0,.3);border-top:4px solid var(--pmc-gold)}
+.pmc-login-card h2{font-size:34px;line-height:1.05}
+.pmc-login-card label{font-size:9px;font-weight:800;letter-spacing:.13em;color:#5e4e4d}
+.pmc-login-card input,.pmc-login-card select,.pmc-login-card textarea,.staff-page input,.staff-page select,.staff-page textarea{border:1px solid #e3dcd1;background:#fffdf9;border-radius:2px;min-height:45px;padding:10px 13px;font-size:12px;color:#2b2525}
+.pmc-login-card input:focus,.staff-page input:focus,.staff-page select:focus,.staff-page textarea:focus{border-color:var(--pmc-gold);box-shadow:0 0 0 3px rgba(215,173,60,.14);outline:0}
+.login-submit,.staff-page .submit-button,.staff-page .secondary-button{background:var(--pmc-maroon);color:#fff;border:1px solid var(--pmc-gold);min-height:46px;padding:0 17px;font-size:10px;font-weight:800;letter-spacing:.08em}
+.login-submit:hover,.staff-page .submit-button:hover,.staff-page .secondary-button:hover{background:var(--pmc-maroon-dark);transform:translateY(-1px)}
+.pmc-login-card .login-shortcuts a{color:var(--pmc-maroon);font-weight:700}
+.staff-page .topbar{border-bottom-color:var(--pmc-border)}
+.staff-page .brand-mark{background:var(--pmc-maroon);color:var(--pmc-gold);border:1px solid var(--pmc-gold)}
+.staff-page .queue-count{background:var(--pmc-maroon-dark);border-bottom:3px solid var(--pmc-gold)}
+.staff-page .application-review-card,.staff-page .personnel-panel,.staff-page .personnel-create{border:1px solid var(--pmc-border);border-top:3px solid var(--pmc-gold);box-shadow:0 14px 42px rgba(45,22,20,.05);background:var(--pmc-surface)}
+.staff-page .status-pill{background:#f3ead4;color:#6b4c0c;border:1px solid #e7d4a5}
+.staff-page .form-kicker{color:var(--pmc-maroon)}
+.staff-page .staff-nav a{color:#57494a;font-size:10px;font-weight:800;text-decoration:none}
+.staff-page .staff-nav a:hover{color:var(--pmc-maroon)}
+.staff-page table th{font-family:'Manrope',sans-serif;letter-spacing:.12em;font-size:9px}
+.staff-page table td{font-size:11px}
+.staff-page .personnel-panel h2,.staff-page .personnel-create h2{font-size:34px}
+@media(max-width:900px){.pmc-header nav{gap:13px}.pmc-header nav a{font-size:9px}.pmc-pillars{grid-template-columns:repeat(2,1fr)}.pmc-about{grid-template-columns:1fr}.pmc-gallery-grid{grid-template-columns:repeat(2,1fr)}.pmc-login-layout{grid-template-columns:1fr 410px;gap:4vw}.pmc-card-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){.pmc-header{position:relative;display:block;padding:12px 18px}.pmc-header nav{display:flex;overflow-x:auto;gap:18px;padding:13px 0 3px;white-space:nowrap}.pmc-header nav a{font-size:10px}.pmc-crest-image{width:42px;height:42px}.pmc-hero{min-height:560px;padding:75px 24px 28px}.pmc-hero h1{font-size:64px}.pmc-hero-copy>p{font-size:12px}.pmc-hero-bottom{gap:10px;font-size:8px}.pmc-pillars>a{padding:19px 14px;gap:10px}.pmc-pillars strong{font-size:8px}.pmc-pillars small{font-size:8px}.section-wrap{padding:58px 22px}.about-image img{aspect-ratio:1.1}.mission-grid{grid-template-columns:1fr;gap:10px}.section-heading{align-items:start;flex-direction:column}.section-heading h2{font-size:44px}.pmc-card-grid{grid-template-columns:1fr}.pmc-gallery-grid{gap:9px}.pmc-gallery-grid figure{padding:5px}.pmc-gallery-grid figcaption{font-size:8px;padding:9px 5px}.pmc-footer{align-items:flex-start;flex-direction:column;gap:12px}.pmc-login-layout{grid-template-columns:1fr;gap:30px;padding:50px 0}.pmc-login-card{padding:27px 23px}.pmc-login-intro h1{font-size:62px}}
+
+.notifications-page .notice-list{display:grid;gap:0}.notice-item{display:flex;gap:18px;padding:22px 5px;border-bottom:1px solid var(--pmc-border)}.notice-item:last-child{border-bottom:0}.notice-mark{flex:0 0 40px;height:40px;display:grid;place-items:center;background:#f2e7ca;border:1px solid #e7d4a5;color:var(--pmc-maroon);font-family:'Cormorant Garamond',serif;font-size:22px}.notice-item.is-unread .notice-mark{background:var(--pmc-maroon);color:var(--pmc-gold)}.notice-content{min-width:0;flex:1}.notice-meta{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:#927c4d;font-size:8px;font-weight:800;letter-spacing:.13em}.notice-meta time{color:#928783;font-weight:600;letter-spacing:0}.notice-content h3{font-size:25px;margin:8px 0 5px;color:#302326}.notice-content p{font-size:11px;line-height:1.8;color:#6e6260;margin:0}.notice-actions{display:flex;gap:18px;align-items:center;margin-top:10px}.notice-actions a,.notice-actions button{padding:0;border:0;background:none;color:var(--pmc-maroon);font-size:9px;font-weight:800;text-decoration:none;cursor:pointer}.notice-item.is-read .notice-content h3{color:#766e6b}.notifications-page .personnel-panel-head .secondary-button{background:#fffdf8;color:var(--pmc-maroon);border:1px solid var(--pmc-border);padding:10px 14px;font-size:9px;font-weight:800}.notifications-page .personnel-panel-head .secondary-button:disabled{opacity:.45;cursor:not-allowed}
+
+/* Shared insignia and campus imagery across authenticated workspaces */
+.site-shell .brand-mark{font-size:0!important;background:url('/assets/ocs-crest.webp') center/contain no-repeat!important;border:0!important;width:48px;height:48px}
+.staff-page .staff-heading{position:relative;isolation:isolate;overflow:hidden;padding:38px clamp(22px,4vw,48px);margin:42px 0 34px;background:linear-gradient(90deg,rgba(66,9,17,.94),rgba(80,13,21,.82) 58%,rgba(48,20,20,.50)),url('/assets/campus-hero.webp') center/cover no-repeat;border-left:4px solid var(--pmc-gold);box-shadow:var(--pmc-shadow)}
+.staff-page .staff-heading h1{color:#fff;margin:18px 0}
+.staff-page .staff-heading h1 em{color:var(--pmc-gold-soft)}
+.staff-page .staff-heading .hero-description{color:rgba(255,255,255,.78)}
+.staff-page .staff-heading .eyebrow{color:var(--pmc-gold-soft)}
+.staff-page .queue-count{background:rgba(38,7,12,.72);border:1px solid rgba(215,173,60,.45);backdrop-filter:blur(12px)}
+.staff-page .staff-heading .queue-count strong{color:var(--pmc-gold-soft)}
+.login-back:before{content:'';display:inline-block;width:28px;height:28px;vertical-align:middle;margin-right:9px;background:url('/assets/ocs-crest.webp') center/contain no-repeat}
+@media(max-width:650px){.site-shell .brand-mark{width:42px;height:42px}.staff-page .staff-heading{margin:28px 0 24px;padding:28px 20px;align-items:flex-start;flex-direction:column;gap:20px}.staff-page .queue-count{width:100%}}
