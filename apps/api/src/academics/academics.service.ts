@@ -103,4 +103,96 @@ export class AcademicsService {
     });
     return updated;
   }
+
+  async transcript(candidateId: string) {
+    const candidate = await this.prisma.user.findUnique({
+      where: { id: candidateId },
+      select: {
+        id: true, robloxUsername: true, displayName: true,
+        roles: { select: { role: { select: { key: true } } } },
+        cadetRecord: {
+          select: {
+            cadetNumber: true, admittedAt: true, status: true,
+            application: { select: { course: true, program: true } },
+          },
+        },
+      },
+    });
+    if (!candidate || !candidate.roles.some(({ role }) => role.key === "OFFICER_CANDIDATE")) {
+      throw new NotFoundException("Officer candidate record not found.");
+    }
+    const grades = await this.prisma.academicGrade.findMany({
+      where: { candidateId },
+      include: {
+        assessment: {
+          select: {
+            id: true, title: true, maxScore: true,
+            subject: {
+              select: {
+                id: true, code: true, title: true, units: true,
+                phase: { select: { code: true, name: true, sequence: true, program: { select: { code: true, name: true } } } },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { updatedAt: "asc" },
+    });
+    const bySubject = new Map<string, {
+      subjectId: string; code: string; title: string; units: number;
+      phaseCode: string; phaseName: string; phaseSequence: number;
+      programCode: string; programName: string;
+      earned: number; possible: number; assessmentCount: number;
+      assessments: { title: string; score: number; maxScore: number; percentage: number; updatedAt: Date }[];
+    }>();
+    for (const grade of grades) {
+      const subject = grade.assessment.subject;
+      const phase = subject.phase;
+      const row = bySubject.get(subject.id) ?? {
+        subjectId: subject.id, code: subject.code, title: subject.title, units: subject.units,
+        phaseCode: phase.code, phaseName: phase.name, phaseSequence: phase.sequence,
+        programCode: phase.program.code, programName: phase.program.name,
+        earned: 0, possible: 0, assessmentCount: 0, assessments: [],
+      };
+      row.earned += grade.score;
+      row.possible += grade.assessment.maxScore;
+      row.assessmentCount += 1;
+      row.assessments.push({
+        title: grade.assessment.title, score: grade.score, maxScore: grade.assessment.maxScore,
+        percentage: Number(((grade.score / grade.assessment.maxScore) * 100).toFixed(2)),
+        updatedAt: grade.updatedAt,
+      });
+      bySubject.set(subject.id, row);
+    }
+    const subjects = [...bySubject.values()]
+      .sort((a, b) => a.phaseSequence - b.phaseSequence || a.code.localeCompare(b.code))
+      .map(({ phaseSequence, ...row }) => ({
+        ...row,
+        percentage: row.possible ? Number(((row.earned / row.possible) * 100).toFixed(2)) : null,
+      }));
+    const earnedUnits = subjects.filter(s => s.percentage !== null).reduce((sum, s) => sum + s.units, 0);
+    const totalUnits = subjects.reduce((sum, s) => sum + s.units, 0);
+    const earnedPoints = subjects.reduce((sum, s) => sum + s.earned, 0);
+    const possiblePoints = subjects.reduce((sum, s) => sum + s.possible, 0);
+    return {
+      generatedAt: new Date().toISOString(),
+      candidate: {
+        robloxUsername: candidate.robloxUsername,
+        displayName: candidate.displayName,
+        cadetNumber: candidate.cadetRecord?.cadetNumber ?? null,
+        cadetStatus: candidate.cadetRecord?.status ?? null,
+        admittedAt: candidate.cadetRecord?.admittedAt ?? null,
+        courseCode: candidate.cadetRecord?.application.course ?? null,
+        programCode: candidate.cadetRecord?.application.program ?? null,
+      },
+      summary: {
+        subjectsWithGrades: subjects.filter(s => s.assessmentCount > 0).length,
+        subjectsOnRecord: subjects.length, totalUnits, earnedUnits,
+        overallPercentage: possiblePoints ? Number(((earnedPoints / possiblePoints) * 100).toFixed(2)) : null,
+        status: possiblePoints ? "IN_PROGRESS" : "NO_GRADES_RECORDED",
+      },
+      subjects,
+      notice: "This is an academic record generated from assessments and grades currently recorded in PMC OCS. It is not an official graduation or completion certification.",
+    };
+  }
 }
