@@ -85,6 +85,44 @@ export class MailerService {
     return true;
   }
 
+  async sendCadetEnrollmentConfirmation(input: {
+    email: string; username: string; cadetNumber: string; certificateNo: string;
+    programCode: string; courseCode: string; phaseName: string; corUrl: string;
+  }): Promise<boolean> {
+    this.assertAvailable();
+    if (!this.isConfigured()) return false;
+    const safe = (value: string) => this.escapeHtml(value);
+    const web = (process.env.WEB_URL ?? process.env.APP_URL ?? "").replace(/\\/$/, "");
+    const ocsLogo = web ? web + "/assets/ocs-crest.webp" : "";
+    const pmcLogo = web ? web + "/assets/pmc-seal.webp" : "";
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: process.env.MAIL_FROM,
+        to: [input.email],
+        subject: "PMC OCS — Successful Enrollment and Certificate of Registration",
+        text: "Congratulations " + input.username + "! Your enrollment is complete. Cadet ID: " + input.cadetNumber + ". Program: " + input.programCode + ". Course: " + input.courseCode + ". Phase: " + input.phaseName + ". View and download your Certificate of Registration: " + input.corUrl,
+        html: '<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#29231f;border:1px solid #e6dfd2;background:#fffdf8"><div style="background:#65121d;padding:24px;text-align:center">' +
+          (ocsLogo ? '<img src="' + safe(ocsLogo) + '" alt="OCS crest" width="68" height="68" style="object-fit:contain;margin:0 12px"/>' : '') +
+          (pmcLogo ? '<img src="' + safe(pmcLogo) + '" alt="PMC seal" width="68" height="68" style="object-fit:contain;margin:0 12px"/>' : '') +
+          '<p style="color:#e7c878;letter-spacing:3px;font-size:11px;font-weight:bold">OFFICER CANDIDATE SCHOOL</p><h1 style="color:#fff;font-size:26px;margin:8px 0">Enrollment Confirmed</h1></div>' +
+          '<div style="padding:30px"><p>Congratulations <strong>' + safe(input.username) + '</strong>,</p><p>Your enrollment into the PMC Officer Candidate School has been successfully completed. Your Certificate of Registration has been generated and is ready.</p>' +
+          '<table style="width:100%;border-collapse:collapse;margin:22px 0"><tr><td style="padding:10px;border-bottom:1px solid #eee;color:#766d62">Cadet ID</td><td style="padding:10px;border-bottom:1px solid #eee;font-weight:bold">' + safe(input.cadetNumber) + '</td></tr>' +
+          '<tr><td style="padding:10px;border-bottom:1px solid #eee;color:#766d62">Program</td><td style="padding:10px;border-bottom:1px solid #eee">' + safe(input.programCode) + '</td></tr>' +
+          '<tr><td style="padding:10px;border-bottom:1px solid #eee;color:#766d62">Course</td><td style="padding:10px;border-bottom:1px solid #eee">' + safe(input.courseCode) + '</td></tr>' +
+          '<tr><td style="padding:10px;border-bottom:1px solid #eee;color:#766d62">Initial Phase</td><td style="padding:10px;border-bottom:1px solid #eee">' + safe(input.phaseName) + '</td></tr></table>' +
+          '<p style="text-align:center;margin:30px 0"><a href="' + safe(input.corUrl) + '" style="display:inline-block;background:#65121d;color:#fff;padding:15px 26px;text-decoration:none;font-weight:bold">View and Download COR</a></p>' +
+          '<p style="font-size:12px;color:#756e65">Keep your COR for your records. Its barcode can be scanned to verify the certificate status. This is an automated message from the fictional Roblox roleplay academy.</p></div></div>',
+      }),
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      throw new ServiceUnavailableException("Enrollment confirmation email delivery failed: " + detail.slice(0, 300));
+    }
+    return true;
+  }
+
   private escapeHtml(value: string): string {
     return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char] ?? char));
   }
