@@ -2,7 +2,6 @@ import { Injectable, ServiceUnavailableException } from "@nestjs/common";
 
 @Injectable()
 export class MailerService {
-  private escapeHtml(value: string): string { return value.replace(/[&<>\"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '\"': "&quot;", "'": "&#39;" }[char] ?? char)); }
 
   isConfigured(): boolean {
     return Boolean(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
