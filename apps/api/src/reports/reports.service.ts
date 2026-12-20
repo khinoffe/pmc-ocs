@@ -61,7 +61,7 @@ export class ReportsService {
       this.prisma.disciplineCase.groupBy({ by: ["status"], _count: { _all: true } }),
       this.prisma.disciplineCase.groupBy({ by: ["severity"], _count: { _all: true } }),
       this.prisma.disciplineAppeal.groupBy({ by: ["status"], _count: { _all: true } }),
-      this.prisma.disciplineCase.findMany({ orderBy: { createdAt: "desc" }, take: 50, select: { caseNumber: true, title: true, category: true, severity: true, status: true, createdAt: true } }),
+      this.prisma.disciplineCase.findMany({ orderBy: { createdAt: "desc" }, take: 50, select: { caseNumber: true, category: true, severity: true, status: true, createdAt: true } }),
     ]);
     return { statuses: statuses.map((x) => ({ status: x.status, count: x._count._all })), severities: severities.map((x) => ({ severity: x.severity, count: x._count._all })), appeals: appeals.map((x) => ({ status: x.status, count: x._count._all })), recent };
   }
@@ -85,7 +85,7 @@ export class ReportsService {
     switch (type as ReportType) {
       case "recruitment": return { headers: ["Tracking Code", "Course", "Program", "Status", "Submitted At", "Recruitment Cycle"], rows: (data.recent as Array<{trackingCode:string;course:string;program:string;status:string;submittedAt:Date;recruitmentCycle:{title:string}|null}>).map((x) => [x.trackingCode,x.course,x.program,x.status,x.submittedAt.toISOString(),x.recruitmentCycle?.title ?? ""]) };
       case "academics": return { headers: ["Program Code", "Program", "Phases"], rows: (data.programs as Array<{code:string;name:string;_count:{phases:number}}>).map((x) => [x.code,x.name,x._count.phases]) };
-      case "discipline": return { headers: ["Case Number", "Title", "Category", "Severity", "Status", "Created At"], rows: (data.recent as Array<{caseNumber:string;title:string;category:string;severity:string;status:string;createdAt:Date}>).map((x) => [x.caseNumber,x.title,x.category,x.severity,x.status,x.createdAt.toISOString()]) };
+      case "discipline": return { headers: ["Case Number", "Category", "Severity", "Status", "Created At"], rows: (data.recent as Array<{caseNumber:string;category:string;severity:string;status:string;createdAt:Date}>).map((x) => [x.caseNumber,x.category,x.severity,x.status,x.createdAt.toISOString()]) };
       case "logistics": return { headers: ["SKU","Item","Category","Unit","Quantity","Reorder Level","Location"], rows: (data.lowStock as Array<{sku:string;name:string;category:string;unit:string;quantity:number;reorderLevel:number;location:string|null}>).map((x) => [x.sku,x.name,x.category,x.unit,x.quantity,x.reorderLevel,x.location ?? ""]) };
       case "departments": return { headers: ["Department Code","Department","Personnel Count"], rows: (data.departments as Array<{code:string;name:string;personnelCount:number}>).map((x) => [x.code,x.name,x.personnelCount]) };
       default: throw new NotFoundException("Report category not found.");
