@@ -64,15 +64,15 @@ footer{display:flex;justify-content:space-between;color:#89938b;font-size:7px;le
 
 
 /* PMC OCS photographic identity layer — shared across every route */
-body{background:#f3f1eb url('/assets/campus-gate.webp') center/cover fixed no-repeat}
+body{background:#f3f1eb url('/assets/campus-hero.webp') center/cover fixed no-repeat}
 body:before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(247,246,241,.94);pointer-events:none}
 body:after{content:"";position:fixed;z-index:-1;right:-100px;bottom:-115px;width:min(44vw,560px);aspect-ratio:1;background:url('/assets/pmc-seal.webp') center/contain no-repeat;opacity:.055;pointer-events:none;filter:grayscale(.15)}
 .pmc-brand{gap:14px}.pmc-crest-image{width:54px;height:54px;object-fit:contain;border-radius:50%;background:#fff}
 .pmc-hero{background-image:linear-gradient(90deg,rgba(5,17,29,.96),rgba(5,21,34,.78) 47%,rgba(5,21,34,.18)),linear-gradient(0deg,rgba(4,16,27,.55),transparent 58%),url('/assets/campus-hero.webp');background-position:center;background-size:cover}
-.about-image{background:linear-gradient(0deg,rgba(5,17,29,.62),rgba(5,17,29,.05)),url('/assets/campus-building.webp') center/cover no-repeat;overflow:hidden}
+.about-image{background:linear-gradient(0deg,rgba(5,17,29,.62),rgba(5,17,29,.05)),url('/assets/campus-hero.webp') center/cover no-repeat;overflow:hidden}
 .about-image:before{content:none}.about-image img{width:100%;height:100%;min-height:360px;object-fit:cover;display:block}.about-image span{z-index:1;background:#071827c9;padding:9px 12px}
 .pmc-campus-gallery{padding-top:65px;padding-bottom:75px}.pmc-gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.pmc-gallery-grid figure{margin:0;position:relative;min-height:220px;background:#071827;overflow:hidden;border:5px solid white;box-shadow:0 12px 32px #07182718}.pmc-gallery-grid img{display:block;width:100%;height:100%;min-height:220px;object-fit:cover;transition:transform .45s}.pmc-gallery-grid figure:hover img{transform:scale(1.04)}.pmc-gallery-grid figcaption{position:absolute;left:0;right:0;bottom:0;padding:14px 16px;background:linear-gradient(0deg,#061522e8,transparent);color:white;font-size:8px;font-weight:800;letter-spacing:1.8px}
-.pmc-login-page{background-image:linear-gradient(115deg,rgba(5,18,30,.97),rgba(7,24,39,.85)),url('/assets/campus-gate.webp');background-position:center;background-size:cover}
+.pmc-login-page{background-image:linear-gradient(115deg,rgba(5,18,30,.97),rgba(7,24,39,.85)),url('/assets/campus-hero.webp');background-position:center;background-size:cover}
 .pmc-login-intro:before{content:"";display:block;width:94px;height:94px;margin-bottom:25px;background:url('/assets/ocs-crest.webp') center/contain no-repeat;filter:drop-shadow(0 7px 18px #0005)}
 .pmc-header .pmc-brand b{letter-spacing:1.5px}.pmc-header .pmc-brand small{letter-spacing:1.8px}
 @media(max-width:680px){body:after{width:75vw;right:-22vw;bottom:-5vw;opacity:.045}.pmc-crest-image{width:43px;height:43px}.about-image img{min-height:230px}.pmc-gallery-grid{grid-template-columns:1fr}.pmc-gallery-grid figure,.pmc-gallery-grid img{min-height:205px}.pmc-campus-gallery{padding-top:48px;padding-bottom:55px}}
