@@ -53,20 +53,20 @@ export class DegreeProgressionController {
   submit(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) { return this.degrees.submitApplication(user.id, id); }
 
   @Post("registrar/programs/:programId/requirements")
-  @RequirePermissions("training.manage")
+  @RequirePermissions("registration.manage")
   createRequirement(@Param("programId") programId: string, @Body() dto: CreateRequirementDto, @CurrentUser() user: AuthenticatedUser) {
     return this.degrees.createRequirement(user.id, programId, dto);
   }
   @Get("registrar/applications")
-  @RequirePermissions("training.manage")
+  @RequirePermissions("registration.manage")
   queue() { return this.degrees.registrarQueue(); }
   @Post("registrar/documents/:id/review")
-  @RequirePermissions("training.manage")
+  @RequirePermissions("registration.manage")
   review(@Param("id") id: string, @Body() dto: ReviewDocumentDto, @CurrentUser() user: AuthenticatedUser) {
     return this.degrees.reviewSubmission(user.id, id, dto.status, dto.notes);
   }
   @Post("registrar/applications/:id/decision")
-  @RequirePermissions("training.manage")
+  @RequirePermissions("registration.manage")
   decide(@Param("id") id: string, @Body() dto: DecideDegreeApplicationDto, @CurrentUser() user: AuthenticatedUser) {
     return this.degrees.decideApplication(user.id, id, dto.decision, dto.notes);
   }
@@ -85,7 +85,7 @@ export class DegreeProgressionController {
   }
 
   @Post("registrar/enrollments/:id/cor")
-  @RequirePermissions("training.manage")
+  @RequirePermissions("cor.manage")
   @UseInterceptors(FileInterceptor("file", { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
   issueCor(@Param("id") id: string, @UploadedFile() file: UploadedDocument, @CurrentUser() user: AuthenticatedUser) {
     return this.degrees.issueCor(user.id, id, file);
