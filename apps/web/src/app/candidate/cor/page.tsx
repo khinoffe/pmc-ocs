@@ -25,7 +25,7 @@ function Barcode({ value }: { value: string }) {
     const chars = ("*" + value.toUpperCase() + "*").split("");
     let x = 0; const rects: {x:number;width:number}[] = [];
     chars.forEach((char, ci) => {
-      const pattern = code39[char] ?? code39["0"];
+      const pattern = code39[char] ?? "nnnwwnwnn";
       pattern.split("").forEach((part, i) => {
         const width = part === "w" ? 3 : 1;
         if (i % 2 === 0) rects.push({x,width});
