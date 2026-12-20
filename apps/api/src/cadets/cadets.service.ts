@@ -38,6 +38,7 @@ export class CadetsService {
   async enroll(dto: { applicationId: string; batchId?: string; admittedAt?: string }, actorId: string) {
     const application = await this.prisma.application.findUnique({ where: { id: dto.applicationId }, include: { applicant: { include: { roles: { include: { role: { select: { key: true } } } } } } } });
     if (!application) throw new NotFoundException("Application not found.");
+    if (!application.applicant.email) throw new ConflictException("A valid email address is required before enrollment so the cadet can receive their COR.");
     if (application.status !== "ACCEPTED") throw new ConflictException("Only accepted applicants can be enrolled as cadets.");
     if (await this.prisma.cadetRecord.findFirst({ where: { OR: [{ applicationId: application.id }, { userId: application.applicantId }] } })) throw new ConflictException("This applicant is already registered as a cadet.");
     if (dto.batchId) {
