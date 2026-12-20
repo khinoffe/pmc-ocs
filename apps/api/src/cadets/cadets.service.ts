@@ -2,12 +2,13 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { randomBytes } from "node:crypto";
 import { MailerService } from "../mail/mailer.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { CorPdfService } from "./cor-pdf.service";
 
 const statuses = ["ACTIVE", "ON_LEAVE", "SUSPENDED", "GRADUATED", "DISMISSED"] as const;
 
 @Injectable()
 export class CadetsService {
-  constructor(private readonly prisma: PrismaService, private readonly mailer: MailerService) {}
+  constructor(private readonly prisma: PrismaService, private readonly mailer: MailerService, private readonly corPdf: CorPdfService) {}
 
   list(q: string) {
     return this.prisma.cadetRecord.findMany({
@@ -107,6 +108,16 @@ export class CadetsService {
         if (!corUrl) throw new Error("Set WEB_URL or APP_URL on the API so the COR email link is absolute.");
         emailSent = await this.mailer.sendCadetEnrollmentConfirmation({
           email: application.applicant.email,
+          pdfBase64: (await this.corPdf.generate({
+            certificateNo: result.certificate.certificateNo, verificationCode: result.certificate.verificationCode,
+            cadetNumber: result.cadet.cadetNumber, username: application.applicant.robloxUsername ?? application.applicant.displayName,
+            age: Number(application.declaredAge ?? 0), rank: application.currentRank ?? "Not specified",
+            unit: application.currentUnit ?? "Not specified", position: application.currentPosition ?? "Not specified",
+            programCode: result.programCode, courseCode: result.certificate.courseCode,
+            phaseCode: result.certificate.phaseCode, phaseName: result.phaseName,
+            batchName: result.certificate.batchName, admittedAt: result.cadet.admittedAt,
+            issuedAt: result.certificate.issuedAt, totalUnits: result.certificate.totalUnits, subjects: result.subjects,
+          })).toString("base64"),
           username: application.applicant.robloxUsername ?? application.applicant.displayName,
           cadetNumber: result.cadet.cadetNumber,
           certificateNo: result.certificate.certificateNo,
