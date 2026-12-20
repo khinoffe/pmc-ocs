@@ -9,7 +9,7 @@ export default function DisciplinePage(){
 const [rows,setRows]=useState<CaseRow[]>([]),[selected,setSelected]=useState(""),[query,setQuery]=useState(""),[statusFilter,setStatusFilter]=useState("");
 const [form,setForm]=useState({cadetId:"",title:"",category:"Conduct",description:"",incidentAt:new Date().toISOString().slice(0,16),severity:"MINOR"});
 const [officerId,setOfficerId]=useState(""),[decision,setDecision]=useState({sanctionType:"WARNING",sanctionDetails:"",sanctionStartsAt:"",sanctionEndsAt:"",decisionNotes:""});
-const [appealResponse,setAppealResponse]=useState(""),[appealOutcome,setAppealOutcome]=useState("DENIED"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+const [appealResponse,setAppealResponse]=useState(""),[appealOutcome,setAppealOutcome]=useState("DENIED"),[hearing,setHearing]=useState({scheduledAt:"",location:"",agenda:""}),[hearingUpdate,setHearingUpdate]=useState({status:"COMPLETED",outcome:"",notes:""}),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
 const load=useCallback(async()=>{const p=new URLSearchParams();if(query.trim())p.set("q",query.trim());if(statusFilter)p.set("status",statusFilter);const data=await api<CaseRow[]>(`/discipline/cases?${p}`);setRows(data);setSelected(v=>data.some(x=>x.id===v)?v:data[0]?.id??"");},[query,statusFilter]);
 useEffect(()=>{void load().catch(e=>setError(e instanceof Error?e.message:"Unable to load cases."));},[load]);
 const current=rows.find(x=>x.id===selected),active=rows.filter(x=>!["CLOSED","DECIDED"].includes(x.status)).length,pending=rows.reduce((n,x)=>n+x.appeals.filter(a=>a.status==="PENDING").length,0);
