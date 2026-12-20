@@ -229,28 +229,7 @@ export class DegreeProgressionService {
       where: { id: enrollmentId },
       include: {
         student: { select: { id: true, displayName: true, robloxUsername: true } },
-        program: {
-          include: {
-            phases: {
-              orderBy: { sequence: "asc" },
-              include: {
-                subjects: {
-                  where: { isActive: true },
-                  orderBy: { code: "asc" },
-                  include: {
-                    assessments: {
-                      where: { isActive: true },
-                      orderBy: { createdAt: "asc" },
-                      include: {
-                        grades: { where: { candidateId: "" }, select: { id: true } },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
+        program: { select: { id: true, code: true, name: true } },
       },
     });
     if (!enrollment) throw new NotFoundException("Academic enrollment not found.");
