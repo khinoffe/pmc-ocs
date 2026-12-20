@@ -8,6 +8,12 @@ import { PermissionGuard } from "../auth/guards/permission.guard";
 import { DegreeProgressionService, UploadedDocument } from "./degree-progression.service";
 
 class CreateDegreeApplicationDto { @IsString() targetProgramId!: string; }
+class CreateRequirementDto {
+  @IsString() @MinLength(2) @MaxLength(40) code!: string;
+  @IsString() @MinLength(3) @MaxLength(180) title!: string;
+  @IsOptional() @IsString() @MaxLength(1000) description?: string;
+  @IsOptional() isRequired?: boolean;
+}
 class UploadRequirementDto { @IsString() requirementId!: string; }
 class DecideDegreeApplicationDto {
   @IsIn(["APPROVED", "FOR_CORRECTION", "REJECTED"]) decision!: "APPROVED" | "FOR_CORRECTION" | "REJECTED";
@@ -33,6 +39,7 @@ export class DegreeProgressionController {
   constructor(private readonly degrees: DegreeProgressionService) {}
 
   @Get("catalog") catalog() { return this.degrees.catalog(); }
+  @Get("enrollments/mine") enrollments(@CurrentUser() user: AuthenticatedUser) { return this.degrees.myEnrollments(user.id); }
   @Get("applications/mine") mine(@CurrentUser() user: AuthenticatedUser) { return this.degrees.myApplications(user.id); }
   @Post("applications") create(@Body() dto: CreateDegreeApplicationDto, @CurrentUser() user: AuthenticatedUser) {
     return this.degrees.createApplication(user.id, dto.targetProgramId);
@@ -45,6 +52,11 @@ export class DegreeProgressionController {
   @Post("applications/:id/submit")
   submit(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) { return this.degrees.submitApplication(user.id, id); }
 
+  @Post("registrar/programs/:programId/requirements")
+  @RequirePermissions("training.manage")
+  createRequirement(@Param("programId") programId: string, @Body() dto: CreateRequirementDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.degrees.createRequirement(user.id, programId, dto);
+  }
   @Get("registrar/applications")
   @RequirePermissions("training.manage")
   queue() { return this.degrees.registrarQueue(); }
