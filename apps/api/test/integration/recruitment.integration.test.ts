@@ -60,8 +60,6 @@ test(
           email,
           password,
           displayName: "OCS Integration Candidate",
-          robloxUserId,
-          robloxUsername,
         }),
       });
       assert.equal(registration.response.status, 201, JSON.stringify(registration.body));
@@ -96,6 +94,14 @@ test(
         body: JSON.stringify({ token: resend.body.verificationToken }),
       });
       assert.equal(replay.response.status, 401, "verification tokens must be one-time use");
+
+      // Simulate a verified Roblox OAuth link at the persistence layer.
+      // The integration test does not call Roblox; production linking is covered
+      // by the dedicated OAuth flow and must never accept identifiers at registration.
+      await prisma.user.update({
+        where: { email },
+        data: { robloxUserId, robloxUsername },
+      });
 
       const login = await request("/auth/login", {
         method: "POST",
