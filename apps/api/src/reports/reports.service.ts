@@ -14,7 +14,7 @@ export class ReportsService {
       this.prisma.user.count({ where: { status: "ACTIVE", roles: { some: { role: { key: { not: "OFFICER_CANDIDATE" } } } } } }),
       this.prisma.application.groupBy({ by: ["status"], _count: { _all: true } }),
       this.prisma.recruitmentCycle.count({ where: { status: "OPEN" } }),
-      this.prisma.disciplineCase.count({ where: { status: { notIn: ["CLOSED", "DECIDED"] } } }),
+      this.prisma.disciplineCase.count({ where: { status: { notIn: ["CLOSED", "DISMISSED", "RESOLVED", "DECIDED"] } } }),
       this.prisma.logisticsItem.aggregate({ where: { isActive: true }, _count: { _all: true }, _sum: { quantity: true } }),
     ]);
     return {
