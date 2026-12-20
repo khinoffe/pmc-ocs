@@ -64,7 +64,12 @@ export class DegreeProgressionService {
     const [user, program, existing] = await Promise.all([
       this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, status: true } }),
       this.prisma.trainingProgram.findUnique({ where: { id: targetProgramId } }),
-      this.prisma.degreeApplication.findFirst({ where: { userId, status: { in: ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "FOR_CORRECTION", "APPROVED"] } } }),
+      this.prisma.degreeApplication.findFirst({
+        where: { userId, OR: [
+          { status: { in: ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "FOR_CORRECTION"] } },
+          { enrollment: { is: { status: { in: ["ACTIVE", "SUSPENDED"] } } } },
+        ] },
+      }),
     ]);
     if (!user || user.status !== "ACTIVE") throw new ForbiddenException("An active account is required.");
     if (!program || !program.isActive) throw new NotFoundException("Active target program not found.");
