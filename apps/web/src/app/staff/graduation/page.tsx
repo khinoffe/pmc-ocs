@@ -40,7 +40,7 @@ export default function GraduationManagementPage(){
   finally{setBusy(false);}
  }
  return <main className="site-shell staff-page">
-  <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>GRADUATION & COMMISSIONING</small></span></a><div className="staff-nav"><a href="/staff/academics">Academics</a><a href="/staff/attendance">Attendance</a><a href="/staff/discipline">Conduct</a><a href="/notifications">Notifications</a></div></nav>
+  <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>GRADUATION & COMMISSIONING</small></span></a><div className="staff-nav"><a href="/staff/academics">Academics</a><a href="/staff/attendance">Attendance</a><a href="/staff/discipline">Conduct</a><a href="/staff/alumni">Alumni</a><a href="/notifications">Notifications</a></div></nav>
   <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> ACADEMIC & PERSONNEL ADMINISTRATION</div><h1>Completion &<br/><em>graduation.</em></h1><p className="hero-description">Review each cadet's required clearances, issue graduation records, and record commissioning details.</p></div><div className="queue-count"><span>CADET RECORDS</span><strong>{rows.length.toString().padStart(2,"0")}</strong><small>Matching cadets</small></div></section>
   {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="form-success" role="status">{notice}</p>}
   <section className="personnel-panel">
