@@ -92,6 +92,7 @@ model User {
   reportedDisciplineCases DisciplineCase[] @relation("DisciplineReporter")
   assignedDisciplineCases DisciplineCase[] @relation("DisciplineAssignee")
   decidedDisciplineCases DisciplineCase[] @relation("DisciplineDecider")
+  scheduledDisciplineHearings DisciplineHearing[] @relation("DisciplineHearingScheduler")
   disciplineAppealsSubmitted DisciplineAppeal[] @relation("DisciplineAppealSubmitter")
   disciplineAppealsReviewed DisciplineAppeal[] @relation("DisciplineAppealReviewer")
   notifications Notification[]
@@ -766,11 +767,42 @@ model DisciplineCase {
   assignedOfficer   User?                 @relation("DisciplineAssignee", fields: [assignedOfficerId], references: [id], onDelete: SetNull)
   decidedBy         User?                 @relation("DisciplineDecider", fields: [decidedById], references: [id], onDelete: SetNull)
   appeals           DisciplineAppeal[]
+  hearings          DisciplineHearing[]
 
   @@index([cadetId, createdAt])
   @@index([status, severity, createdAt])
   @@index([assignedOfficerId, status])
   @@map("discipline_cases")
+}
+
+
+
+enum DisciplineHearingStatus {
+  SCHEDULED
+  COMPLETED
+  ADJOURNED
+  CANCELLED
+}
+
+model DisciplineHearing {
+  id          String                  @id @default(cuid())
+  caseId      String
+  scheduledAt DateTime
+  location    String?
+  agenda      String
+  status      DisciplineHearingStatus @default(SCHEDULED)
+  outcome     String?
+  notes       String?
+  createdById String
+  completedAt DateTime?
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+  disciplineCase DisciplineCase       @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  createdBy   User                    @relation("DisciplineHearingScheduler", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([caseId, scheduledAt])
+  @@index([status, scheduledAt])
+  @@map("discipline_hearings")
 }
 
 model DisciplineAppeal {

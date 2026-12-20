@@ -9,11 +9,55 @@ const staffInclude = {
   assignedOfficer: { select: { id: true, displayName: true, robloxUsername: true } },
   decidedBy: { select: { id: true, displayName: true } },
   appeals: { include: { submittedBy: { select: { id: true, displayName: true, robloxUsername: true } }, reviewer: { select: { id: true, displayName: true } } }, orderBy: { createdAt: "desc" as const } },
+  hearings: { include: { createdBy: { select: { id: true, displayName: true } } }, orderBy: { scheduledAt: "asc" as const } },
 };
 
 @Injectable()
 export class DisciplineService {
   constructor(private readonly prisma: PrismaService) {}
+
+
+  private async assertAssignedOfficerOrSuperintendent(caseId: string, actorId: string) {
+    const [row, actor] = await Promise.all([
+      this.prisma.disciplineCase.findUnique({ where: { id: caseId }, select: { assignedOfficerId: true } }),
+      this.prisma.user.findUnique({ where: { id: actorId }, include: { roles: { include: { role: { select: { key: true } } } } } }),
+    ]);
+    if (!row || !actor) throw new NotFoundException("Disciplinary case not found.");
+    const roleKeys = actor.roles.map(({ role }) => role.key);
+    if (roleKeys.some(key => ["SUPER_ADMIN", "OCS_SUPERINTENDENT"].includes(key))) return;
+    if (row.assignedOfficerId !== actorId) throw new BadRequestException("Only the assigned disciplinary officer or OCS Superintendent may perform this action.");
+  }
+
+  async scheduleHearing(id: string, dto: { scheduledAt: string; location?: string; agenda: string }, actorId: string) {
+    await this.assertAssignedOfficerOrSuperintendent(id, actorId);
+    const row = await this.prisma.disciplineCase.findUnique({ where: { id }, include: { cadet: { select: { id: true } } } });
+    if (!row) throw new NotFoundException("Disciplinary case not found.");
+    if (!["UNDER_REVIEW", "HEARING"].includes(row.status)) throw new ConflictException("A hearing can only be scheduled while a case is under review or hearing.");
+    const scheduledAt = new Date(dto.scheduledAt);
+    if (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now() - 60_000) throw new BadRequestException("Hearing date must be a valid future date.");
+    const hearing = await this.prisma.$transaction(async tx => {
+      const created = await tx.disciplineHearing.create({ data: { caseId: id, scheduledAt, location: dto.location?.trim() || null, agenda: dto.agenda.trim(), createdById: actorId } });
+      await tx.notification.create({ data: { userId: row.cadet.id, title: "Disciplinary hearing scheduled", message: `A hearing has been scheduled for case ${row.caseNumber} on ${scheduledAt.toISOString()}.`, category: "DISCIPLINE", link: "/candidate/discipline" } });
+      await tx.auditEvent.create({ data: { actorId, action: "DISCIPLINE_HEARING_SCHEDULED", targetType: "DisciplineHearing", targetId: created.id, metadata: { caseId: id, scheduledAt: scheduledAt.toISOString() } } });
+      return created;
+    });
+    return hearing;
+  }
+
+  async updateHearing(id: string, dto: { status: "COMPLETED" | "ADJOURNED" | "CANCELLED"; outcome?: string; notes?: string }, actorId: string) {
+    const hearing = await this.prisma.disciplineHearing.findUnique({ where: { id }, include: { disciplineCase: { select: { id: true, cadetId: true, caseNumber: true } } } });
+    if (!hearing) throw new NotFoundException("Disciplinary hearing not found.");
+    await this.assertAssignedOfficerOrSuperintendent(hearing.caseId, actorId);
+    if (hearing.status !== "SCHEDULED") throw new ConflictException("Only a scheduled hearing can be updated.");
+    if (dto.status === "COMPLETED" && !dto.outcome?.trim()) throw new BadRequestException("A hearing outcome is required when marking it completed.");
+    const updated = await this.prisma.$transaction(async tx => {
+      const saved = await tx.disciplineHearing.update({ where: { id }, data: { status: dto.status, outcome: dto.outcome?.trim() || null, notes: dto.notes?.trim() || null, completedAt: dto.status === "COMPLETED" ? new Date() : null } });
+      await tx.notification.create({ data: { userId: hearing.disciplineCase.cadetId, title: "Disciplinary hearing updated", message: `The hearing for case ${hearing.disciplineCase.caseNumber} is now ${dto.status.toLowerCase()}.`, category: "DISCIPLINE", link: "/candidate/discipline" } });
+      await tx.auditEvent.create({ data: { actorId, action: "DISCIPLINE_HEARING_UPDATED", targetType: "DisciplineHearing", targetId: id, metadata: { caseId: hearing.caseId, status: dto.status, outcome: dto.outcome?.trim() || null } } });
+      return saved;
+    });
+    return updated;
+  }
 
   cases(q = "", status?: string) {
     return this.prisma.disciplineCase.findMany({
@@ -67,6 +111,7 @@ export class DisciplineService {
   }
 
   async updateStatus(id: string, status: "UNDER_REVIEW" | "HEARING" | "CLOSED", actorId: string) {
+    await this.assertAssignedOfficerOrSuperintendent(id, actorId);
     const row = await this.prisma.disciplineCase.findUnique({ where: { id } });
     if (!row) throw new NotFoundException("Disciplinary case not found.");
     if (!canTransitionCase(row.status as CaseStatus, status)) throw new ConflictException(`Invalid case transition: ${row.status} → ${status}.`);
@@ -77,6 +122,7 @@ export class DisciplineService {
   }
 
   async decide(id: string, dto: { sanctionType: "NO_ACTION" | "WARNING" | "RESTRICTION" | "SUSPENSION" | "DISMISSAL"; sanctionDetails?: string; sanctionStartsAt?: string; sanctionEndsAt?: string; decisionNotes: string }, actorId: string) {
+    await this.assertAssignedOfficerOrSuperintendent(id, actorId);
     const row = await this.prisma.disciplineCase.findUnique({ where: { id } });
     if (!row) throw new NotFoundException("Disciplinary case not found.");
     if (!["UNDER_REVIEW", "HEARING", "APPEALED"].includes(row.status)) throw new ConflictException("Move the case to review or hearing before issuing a decision.");
@@ -111,6 +157,8 @@ export class DisciplineService {
   async reviewAppeal(id: string, dto: { status: "ACCEPTED" | "DENIED"; response: string }, actorId: string) {
     const appeal = await this.prisma.disciplineAppeal.findUnique({ where: { id }, include: { disciplineCase: true } });
     if (!appeal) throw new NotFoundException("Disciplinary appeal not found.");
+    const reviewer = await this.prisma.user.findUnique({ where: { id: actorId }, include: { roles: { include: { role: { select: { key: true } } } } } });
+    if (!reviewer?.roles.some(({ role }) => ["SUPER_ADMIN", "OCS_SUPERINTENDENT"].includes(role.key))) throw new BadRequestException("Appeals must be reviewed by the OCS Superintendent or Super Administrator.");
     if (appeal.status !== "PENDING") throw new ConflictException("This appeal has already been reviewed.");
     const result = await this.prisma.$transaction(async (tx) => {
       const reviewed = await tx.disciplineAppeal.update({ where: { id }, data: { status: dto.status, response: dto.response.trim(), reviewerId: actorId, reviewedAt: new Date() } });
