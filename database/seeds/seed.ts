@@ -56,7 +56,7 @@ const roleDefinitions: Record<string, { name: string; description: string; permi
   TRAINING_OFFICER: { name: "Training Officer", description: "Training structure and instructional assignments.", permissions: ["training.manage","assessments.manage","grades.read","grades.manage","attendance.read","attendance.manage","reports.read","reports.academics.read"] },
   INSTRUCTOR: { name: "Instructor", description: "Assigned instruction, assessment, grading, and attendance.", permissions: ["training.manage","assessments.manage","grades.read","grades.manage","attendance.read","attendance.manage"] },
   ACADEMIC_OFFICER: { name: "Academic Officer", description: "Academic evaluation and progress oversight.", permissions: ["training.manage","assessments.manage","grades.read","grades.manage","attendance.read","reports.read","reports.academics.read"] },
-  DISCIPLINARY_OFFICER: { name: "Disciplinary Officer", description: "Restricted disciplinary case handling.", permissions: ["discipline.read","discipline.manage","reports.discipline.read"] },
+  DISCIPLINARY_OFFICER: { name: "Disciplinary Officer", description: "Restricted disciplinary case handling.", permissions: ["discipline.read","discipline.manage","reports.read","reports.discipline.read"] },
   LOGISTICS_OFFICER: { name: "Logistics Officer", description: "Manage OCS equipment, supplies, and inventory transactions.", permissions: ["logistics.read","logistics.manage","reports.read","reports.logistics.read"] },
   OFFICER_CANDIDATE: { name: "Officer Candidate", description: "Candidate self-service access; record ownership is enforced separately.", permissions: ["applications.submit","discipline.own.read"] },
 };
