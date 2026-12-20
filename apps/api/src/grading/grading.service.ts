@@ -1,9 +1,11 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from "@nestjs/common";
+import { NotificationType } from "../generated/prisma";
+import { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
 
 @Injectable()
 export class GradingService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly notifications?: NotificationsService) {}
 
   async createAssessment(subjectId: string, dto: { title: string; description?: string; maxScore: number; dueAt?: string }, actorId: string) {
     const subject = await this.prisma.academicSubject.findUnique({ where: { id: subjectId } });
@@ -35,6 +37,13 @@ export class GradingService {
       update: { score: dto.score, remarks: dto.remarks?.trim() || null, recordedById: actorId, updatedAt: new Date() },
     });
     await this.prisma.auditEvent.create({ data: { actorId, action: "ACADEMIC_GRADE_RECORDED", targetType: "AcademicGrade", targetId: grade.id, metadata: { assessmentId, candidateId: dto.candidateId, score: dto.score, maxScore: assessment.maxScore } } });
+    await this.notifications?.notify({
+      userId: dto.candidateId,
+      type: NotificationType.GRADE_UPDATE,
+      title: "Academic grade updated",
+      message: "A grade has been recorded or updated for one of your assessments. Sign in to review your academic record.",
+      href: "/academics/grades",
+    });
     return { ...grade, percentage: Number(((grade.score / assessment.maxScore) * 100).toFixed(2)) };
   }
 

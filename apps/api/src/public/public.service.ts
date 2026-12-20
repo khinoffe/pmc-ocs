@@ -1,4 +1,6 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException, Optional } from "@nestjs/common";
+import { NotificationType } from "../generated/prisma";
+import { NotificationsService } from "../notifications/notifications.service";
 import { randomBytes } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateAnnouncementDto } from "./dto/create-announcement.dto";
@@ -7,7 +9,7 @@ import { CreateRecruitmentCycleDto } from "./dto/create-recruitment-cycle.dto";
 
 @Injectable()
 export class PublicService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly notifications?: NotificationsService) {}
 
   private validateAnnouncementWindow(startsAt?: Date | null, endsAt?: Date | null) {
     if (startsAt && endsAt && endsAt <= startsAt) throw new ConflictException("Announcement end time must be after its start time.");
@@ -74,6 +76,15 @@ export class PublicService {
       isPublished, startsAt, endsAt, publishedAt: isPublished ? new Date() : null,
     } });
     await this.prisma.auditEvent.create({ data: { actorId, action: "ANNOUNCEMENT_CREATED", targetType: "Announcement", targetId: item.id } });
+    if (item.isPublished) {
+      await this.notifications?.notifyAllActive({
+        type: NotificationType.ACADEMIC_ANNOUNCEMENT,
+        title: item.title,
+        message: item.excerpt,
+        href: "/announcements/" + item.slug,
+        metadata: { announcementSlug: item.slug },
+      });
+    }
     return item;
   }
 
@@ -98,6 +109,15 @@ export class PublicService {
       actorId, action: "ANNOUNCEMENT_UPDATED", targetType: "Announcement", targetId: id,
       metadata: { isPublished: updated.isPublished, startsAt: updated.startsAt, endsAt: updated.endsAt },
     } });
+    if (!existing.isPublished && updated.isPublished) {
+      await this.notifications?.notifyAllActive({
+        type: NotificationType.ACADEMIC_ANNOUNCEMENT,
+        title: updated.title,
+        message: updated.excerpt,
+        href: "/announcements/" + updated.slug,
+        metadata: { announcementSlug: updated.slug },
+      });
+    }
     return updated;
   }
 
