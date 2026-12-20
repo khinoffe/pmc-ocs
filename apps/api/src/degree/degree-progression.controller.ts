@@ -1,6 +1,6 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Param, Post, StreamableFile, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
-import { IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { IsBoolean, IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 import { CurrentUser, AuthenticatedUser } from "../auth/decorators/current-user.decorator";
 import { RequirePermissions } from "../auth/decorators/require-permissions.decorator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
@@ -12,7 +12,7 @@ class CreateRequirementDto {
   @IsString() @MinLength(2) @MaxLength(40) code!: string;
   @IsString() @MinLength(3) @MaxLength(180) title!: string;
   @IsOptional() @IsString() @MaxLength(1000) description?: string;
-  @IsOptional() isRequired?: boolean;
+  @IsOptional() @IsBoolean() isRequired?: boolean;
 }
 class UploadRequirementDto { @IsString() requirementId!: string; }
 class DecideDegreeApplicationDto {
@@ -75,6 +75,15 @@ export class DegreeProgressionController {
   complete(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.degrees.completeEnrollment(user.id, id);
   }
+  @Get("enrollments/:id/cor/download")
+  async downloadCor(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
+    const cor = await this.degrees.downloadCor(user.id, id);
+    return new StreamableFile(cor.content, {
+      type: "application/pdf",
+      disposition: `attachment; filename="${cor.corNumber}.pdf"`,
+    });
+  }
+
   @Post("registrar/enrollments/:id/cor")
   @RequirePermissions("training.manage")
   @UseInterceptors(FileInterceptor("file", { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
