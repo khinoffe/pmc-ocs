@@ -1,0 +1,811 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  DISABLED
+}
+
+enum RecruitmentCycleStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  ARCHIVED
+}
+
+enum CadetStatus {
+  ACTIVE
+  ON_LEAVE
+  SUSPENDED
+  GRADUATED
+  DISMISSED
+}
+
+enum PersonnelStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  GRADUATED
+  DISCHARGED
+}
+
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  FOR_CORRECTION
+  FOR_EXAMINATION
+  EXAMINATION_COMPLETED
+  PASSED
+  FAILED
+  FINAL_APPLICATION
+  FOR_INTERVIEW
+  FOR_SELECTION_BOARD
+  ACCEPTED
+  REJECTED
+  WAITLISTED
+}
+
+model User {
+  id             String        @id @default(cuid())
+  robloxUserId   String?       @unique
+  robloxUsername String?
+  email          String?       @unique
+  passwordHash   String
+  displayName    String
+  status         AccountStatus @default(INVITED)
+  emailVerifiedAt DateTime?
+  lastLoginAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  roles          UserRole[]
+  sessions       Session[]
+  invitationsSent StaffInvitation[] @relation("InvitationIssuer")
+  auditEvents    AuditEvent[]  @relation("AuditActor")
+  applications   Application[]
+  personnelRecord PersonnelRecord?
+  screeningScores ScreeningScore[]
+  examAttempts ExamAttempt[]
+  interviewsAsCandidate Interview[] @relation("InterviewCandidate")
+  interviewsAsInterviewer Interview[] @relation("InterviewInterviewer")
+  selectionDecisions SelectionDecision[]
+  applicationReviews ApplicationReview[]
+  academicSubjects AcademicSubject[]
+  createdAssessments AcademicAssessment[] @relation("AssessmentCreator")
+  recordedGrades AcademicGrade[] @relation("GradeRecorder")
+  candidateGrades AcademicGrade[] @relation("GradeCandidate")
+  cadetRecord CadetRecord?
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens PasswordResetToken[]
+  logisticsMovements LogisticsMovement[] @relation("LogisticsActor")
+  logisticsReceipts LogisticsMovement[] @relation("LogisticsRecipient")
+  disciplineCasesAsCadet DisciplineCase[] @relation("DisciplineCadet")
+  reportedDisciplineCases DisciplineCase[] @relation("DisciplineReporter")
+  assignedDisciplineCases DisciplineCase[] @relation("DisciplineAssignee")
+  decidedDisciplineCases DisciplineCase[] @relation("DisciplineDecider")
+  disciplineAppealsSubmitted DisciplineAppeal[] @relation("DisciplineAppealSubmitter")
+  disciplineAppealsReviewed DisciplineAppeal[] @relation("DisciplineAppealReviewer")
+  notifications Notification[]
+
+  @@index([status])
+  @@map("users")
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  name        String
+  description String?
+  isSystem    Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  users       UserRole[]
+  permissions RolePermission[]
+  invitations StaffInvitation[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  description String?
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId     String
+  roleId     String
+  assignedAt DateTime @default(now())
+  assignedBy String?
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model Session {
+  id          String    @id @default(cuid())
+  userId      String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  replacedBy  String?
+  userAgent   String?
+  ipAddress   String?
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model StaffInvitation {
+  id          String    @id @default(cuid())
+  email       String
+  tokenHash   String    @unique
+  roleId      String
+  invitedById String
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  issuer      User      @relation("InvitationIssuer", fields: [invitedById], references: [id], onDelete: Restrict)
+  role        Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@index([email, acceptedAt])
+  @@index([expiresAt])
+  @@map("staff_invitations")
+}
+
+model AuditEvent {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  targetType String?
+  targetId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId])
+  @@index([action, createdAt])
+  @@map("audit_events")
+}
+
+model PlatformSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       Json
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("platform_settings")
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  excerpt     String
+  content     String
+  isPublished Boolean  @default(false)
+  publishedAt DateTime?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, publishedAt])
+  @@map("announcements")
+}
+
+model RecruitmentCycle {
+  id          String                 @id @default(cuid())
+  slug        String                 @unique
+  title       String
+  description String?
+  status      RecruitmentCycleStatus @default(DRAFT)
+  opensAt     DateTime?
+  closesAt    DateTime?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  applications Application[]
+  screeningCriteria ScreeningCriterion[]
+  entranceExams EntranceExam[]
+
+  @@index([status, opensAt, closesAt])
+  @@map("recruitment_cycles")
+}
+
+model Application {
+  id                String            @id @default(cuid())
+  trackingCode      String            @unique
+  applicantId       String
+  recruitmentCycleId String?
+  declaredAge       Int
+  currentRank       String
+  currentUnit       String
+  currentPosition   String
+  course            String
+  program           String
+  status            ApplicationStatus @default(SUBMITTED)
+  submittedAt       DateTime          @default(now())
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  applicant         User              @relation(fields: [applicantId], references: [id], onDelete: Restrict)
+  recruitmentCycle  RecruitmentCycle? @relation(fields: [recruitmentCycleId], references: [id], onDelete: SetNull)
+  reviews           ApplicationReview[]
+  screeningScores ScreeningScore[]
+  examAttempts ExamAttempt[]
+  interviews Interview[]
+  selectionDecision SelectionDecision?
+  cadetRecord CadetRecord?
+
+  @@index([applicantId, status])
+  @@index([recruitmentCycleId, status])
+  @@index([submittedAt])
+  @@map("applications")
+}
+
+model ApplicationReview {
+  id            String      @id @default(cuid())
+  applicationId String
+  reviewerId    String
+  action        String
+  notes         String?
+  createdAt     DateTime    @default(now())
+  application  Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  reviewer     User        @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, createdAt])
+  @@index([reviewerId, createdAt])
+  @@map("application_reviews")
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("email_verification_tokens")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("password_reset_tokens")
+}
+
+
+model OrganizationUnit {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  parentId    String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  parent      OrganizationUnit?  @relation("UnitHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children    OrganizationUnit[] @relation("UnitHierarchy")
+  personnel   PersonnelRecord[]
+  headPersonnelId String? @unique
+  headPersonnel PersonnelRecord? @relation("UnitHead", fields: [headPersonnelId], references: [id], onDelete: SetNull)
+
+  @@index([parentId, isActive])
+  @@map("organization_units")
+}
+
+model Rank {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  level       Int      @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  personnel   PersonnelRecord[]
+
+  @@index([isActive, level])
+  @@map("ranks")
+}
+
+model Position {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  title       String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  personnel   PersonnelRecord[]
+
+  @@index([isActive, title])
+  @@map("positions")
+}
+
+model PersonnelRecord {
+  id               String          @id @default(cuid())
+  userId           String          @unique
+  personnelNumber  String          @unique
+  rankId           String
+  positionId       String?
+  organizationUnitId String?
+  status           PersonnelStatus @default(ACTIVE)
+  joinedAt         DateTime        @default(now())
+  notes            String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  user             User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  rank             Rank            @relation(fields: [rankId], references: [id], onDelete: Restrict)
+  position         Position?       @relation(fields: [positionId], references: [id], onDelete: SetNull)
+  organizationUnit OrganizationUnit? @relation(fields: [organizationUnitId], references: [id], onDelete: SetNull)
+  leadsOrganizationUnit OrganizationUnit? @relation("UnitHead")
+
+  @@index([status, rankId])
+  @@index([organizationUnitId, status])
+  @@index([positionId, status])
+  @@map("personnel_records")
+}
+
+enum ExamStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum ExamAttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  EXPIRED
+}
+
+enum InterviewStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum SelectionOutcome {
+  ACCEPTED
+  REJECTED
+  WAITLISTED
+}
+
+model ScreeningCriterion {
+ id String @id @default(cuid())
+ cycleId String
+ name String
+ description String?
+ weight Float @default(1)
+ isActive Boolean @default(true)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ cycle RecruitmentCycle @relation(fields:[cycleId],references:[id],onDelete:Cascade)
+ scores ScreeningScore[]
+ @@unique([cycleId,name])
+ @@map("screening_criteria")
+}
+model ScreeningScore {
+ id String @id @default(cuid())
+ applicationId String
+ criterionId String
+ reviewerId String
+ score Float
+ notes String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ application Application @relation(fields:[applicationId],references:[id],onDelete:Cascade)
+ criterion ScreeningCriterion @relation(fields:[criterionId],references:[id],onDelete:Restrict)
+ reviewer User @relation(fields:[reviewerId],references:[id],onDelete:Restrict)
+ @@unique([applicationId,criterionId,reviewerId])
+ @@map("screening_scores")
+}
+model EntranceExam {
+ id String @id @default(cuid())
+ cycleId String
+ title String
+ instructions String?
+ durationMinutes Int
+ totalPoints Int
+ passingPoints Int
+ status ExamStatus @default(DRAFT)
+ opensAt DateTime?
+ closesAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ cycle RecruitmentCycle @relation(fields:[cycleId],references:[id],onDelete:Cascade)
+ questions ExamQuestion[]
+ attempts ExamAttempt[]
+ @@index([cycleId,status])
+ @@map("entrance_exams")
+}
+model ExamQuestion {
+ id String @id @default(cuid())
+ examId String
+ prompt String
+ options Json
+ correctOptionIndex Int
+ points Int @default(1)
+ position Int
+ exam EntranceExam @relation(fields:[examId],references:[id],onDelete:Cascade)
+ @@unique([examId,position])
+ @@map("exam_questions")
+}
+model ExamAttempt {
+ id String @id @default(cuid())
+ examId String
+ applicationId String
+ candidateId String
+ status ExamAttemptStatus @default(IN_PROGRESS)
+ startedAt DateTime @default(now())
+ expiresAt DateTime
+ submittedAt DateTime?
+ answers Json?
+ score Int?
+ exam EntranceExam @relation(fields:[examId],references:[id],onDelete:Restrict)
+ application Application @relation(fields:[applicationId],references:[id],onDelete:Cascade)
+ candidate User @relation(fields:[candidateId],references:[id],onDelete:Restrict)
+ @@unique([examId,applicationId])
+ @@map("exam_attempts")
+}
+model Interview {
+ id String @id @default(cuid())
+ applicationId String
+ candidateId String
+ interviewerId String
+ scheduledAt DateTime
+ durationMinutes Int @default(30)
+ status InterviewStatus @default(SCHEDULED)
+ privateNotes String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ application Application @relation(fields:[applicationId],references:[id],onDelete:Cascade)
+ candidate User @relation("InterviewCandidate",fields:[candidateId],references:[id],onDelete:Restrict)
+ interviewer User @relation("InterviewInterviewer",fields:[interviewerId],references:[id],onDelete:Restrict)
+ evaluation InterviewEvaluation?
+ @@map("interviews")
+}
+model InterviewEvaluation {
+ id String @id @default(cuid())
+ interviewId String @unique
+ score Int
+ recommendation String
+ strengths String?
+ concerns String?
+ comments String?
+ submittedAt DateTime @default(now())
+ interview Interview @relation(fields:[interviewId],references:[id],onDelete:Cascade)
+ @@map("interview_evaluations")
+}
+model SelectionDecision {
+ id String @id @default(cuid())
+ applicationId String @unique
+ decidedById String
+ outcome SelectionOutcome
+ rationale String
+ decidedAt DateTime @default(now())
+ application Application @relation(fields:[applicationId],references:[id],onDelete:Cascade)
+ decidedBy User @relation(fields:[decidedById],references:[id],onDelete:Restrict)
+ @@map("selection_decisions")
+}
+
+
+model TrainingProgram {
+  id          String         @id @default(cuid())
+  code        String         @unique
+  name        String
+  description String?
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  phases      TrainingPhase[]
+
+  @@map("training_programs")
+}
+
+model TrainingPhase {
+  id          String            @id @default(cuid())
+  programId   String
+  code        String
+  name        String
+  sequence    Int
+  description String?
+  isActive    Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  program     TrainingProgram   @relation(fields: [programId], references: [id], onDelete: Cascade)
+  subjects    AcademicSubject[]
+
+  @@unique([programId, code])
+  @@unique([programId, sequence])
+  @@map("training_phases")
+}
+
+model AcademicSubject {
+  id           String        @id @default(cuid())
+  phaseId      String
+  code         String        @unique
+  title        String
+  description  String?
+  units        Int
+  instructorId String?
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  phase        TrainingPhase @relation(fields: [phaseId], references: [id], onDelete: Cascade)
+  instructor   User?         @relation(fields: [instructorId], references: [id], onDelete: SetNull)
+  assessments  AcademicAssessment[]
+
+  @@index([phaseId, isActive])
+  @@map("academic_subjects")
+}
+
+
+model AcademicAssessment {
+  id          String          @id @default(cuid())
+  subjectId   String
+  title       String
+  description String?
+  maxScore    Int
+  dueAt       DateTime?
+  isActive    Boolean         @default(true)
+  createdById String
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  subject     AcademicSubject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  createdBy   User            @relation("AssessmentCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  grades      AcademicGrade[]
+
+  @@index([subjectId, isActive])
+  @@map("academic_assessments")
+}
+
+model AcademicGrade {
+  id           String             @id @default(cuid())
+  assessmentId String
+  candidateId  String
+  score        Int
+  remarks      String?
+  recordedById String
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  assessment   AcademicAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  candidate    User               @relation("GradeCandidate", fields: [candidateId], references: [id], onDelete: Restrict)
+  recordedBy   User               @relation("GradeRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@unique([assessmentId, candidateId])
+  @@index([candidateId, updatedAt])
+  @@map("academic_grades")
+}
+
+
+model CadetBatch {
+  id        String        @id @default(cuid())
+  code      String        @unique
+  name      String
+  startsAt  DateTime?
+  endsAt    DateTime?
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  cadets    CadetRecord[]
+
+  @@map("cadet_batches")
+}
+
+model CadetRecord {
+  id            String      @id @default(cuid())
+  userId        String      @unique
+  applicationId String      @unique
+  cadetNumber   String      @unique
+  batchId       String?
+  status        CadetStatus @default(ACTIVE)
+  admittedAt    DateTime    @default(now())
+  notes         String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  user          User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  batch         CadetBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
+  @@index([batchId, status])
+  @@map("cadet_records")
+}
+
+
+enum LogisticsMovementType {
+  RECEIVED
+  ISSUED
+  RETURNED
+  ADJUSTED
+}
+
+model LogisticsItem {
+  id            String   @id @default(cuid())
+  sku           String   @unique
+  name          String
+  category      String
+  description   String?
+  unit          String   @default("piece")
+  quantity      Int      @default(0)
+  reorderLevel  Int      @default(0)
+  location      String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  movements     LogisticsMovement[]
+
+  @@index([category, isActive])
+  @@index([quantity, reorderLevel])
+  @@map("logistics_items")
+}
+
+model LogisticsMovement {
+  id            String                @id @default(cuid())
+  itemId        String
+  actorId       String
+  recipientId   String?
+  type          LogisticsMovementType
+  quantity      Int
+  reference     String?
+  notes         String?
+  createdAt     DateTime              @default(now())
+  item          LogisticsItem         @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  actor         User                  @relation("LogisticsActor", fields: [actorId], references: [id], onDelete: Restrict)
+  recipient     User?                 @relation("LogisticsRecipient", fields: [recipientId], references: [id], onDelete: SetNull)
+
+  @@index([itemId, createdAt])
+  @@index([recipientId, createdAt])
+  @@map("logistics_movements")
+}
+
+
+enum DisciplineCaseStatus {
+  REPORTED
+  UNDER_REVIEW
+  HEARING
+  DECIDED
+  APPEALED
+  CLOSED
+}
+
+enum DisciplineSeverity {
+  MINOR
+  MODERATE
+  MAJOR
+  CRITICAL
+}
+
+enum DisciplineSanctionType {
+  NO_ACTION
+  WARNING
+  RESTRICTION
+  SUSPENSION
+  DISMISSAL
+}
+
+enum DisciplineAppealStatus {
+  PENDING
+  ACCEPTED
+  DENIED
+}
+
+model DisciplineCase {
+  id                String                @id @default(cuid())
+  caseNumber        String                @unique
+  cadetId           String
+  reportedById      String
+  assignedOfficerId String?
+  decidedById       String?
+  title             String
+  category          String
+  description       String
+  incidentAt        DateTime
+  severity          DisciplineSeverity    @default(MINOR)
+  status            DisciplineCaseStatus  @default(REPORTED)
+  sanctionType      DisciplineSanctionType?
+  sanctionDetails   String?
+  sanctionStartsAt  DateTime?
+  sanctionEndsAt    DateTime?
+  decisionNotes     String?
+  decidedAt         DateTime?
+  closedAt          DateTime?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  cadet             User                  @relation("DisciplineCadet", fields: [cadetId], references: [id], onDelete: Restrict)
+  reportedBy        User                  @relation("DisciplineReporter", fields: [reportedById], references: [id], onDelete: Restrict)
+  assignedOfficer   User?                 @relation("DisciplineAssignee", fields: [assignedOfficerId], references: [id], onDelete: SetNull)
+  decidedBy         User?                 @relation("DisciplineDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  appeals           DisciplineAppeal[]
+
+  @@index([cadetId, createdAt])
+  @@index([status, severity, createdAt])
+  @@index([assignedOfficerId, status])
+  @@map("discipline_cases")
+}
+
+model DisciplineAppeal {
+  id            String                @id @default(cuid())
+  caseId        String
+  submittedById String
+  reviewerId    String?
+  grounds       String
+  status        DisciplineAppealStatus @default(PENDING)
+  response      String?
+  reviewedAt    DateTime?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  disciplineCase DisciplineCase       @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  submittedBy   User                  @relation("DisciplineAppealSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  reviewer      User?                 @relation("DisciplineAppealReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([caseId, createdAt])
+  @@index([status, createdAt])
+  @@map("discipline_appeals")
+}
+
+
+enum NotificationCategory {
+  SYSTEM
+  RECRUITMENT
+  ACADEMIC
+  DISCIPLINE
+  LOGISTICS
+  ANNOUNCEMENT
+}
+
+model Notification {
+  id        String               @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  category  NotificationCategory @default(SYSTEM)
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime             @default(now())
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}

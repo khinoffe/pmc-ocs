@@ -8,11 +8,27 @@
     "node": ">=22"
   },
   "scripts": {
+    "dev:web": "pnpm --filter @pmc-ocs/web dev",
+    "dev:api": "pnpm --filter @pmc-ocs/api start:dev",
+    "build:web": "pnpm --filter @pmc-ocs/web build",
+    "build:api": "pnpm --filter @pmc-ocs/api build",
+    "db:generate": "PRISMA_GENERATE_SKIP_AUTOINSTALL=true pnpm --filter @pmc-ocs/api exec prisma generate --schema prisma/schema.prisma",
+    "db:validate": "pnpm --filter @pmc-ocs/api exec prisma validate --schema prisma/schema.prisma",
+    "typecheck": "pnpm -r typecheck",
     "check:format": "prettier --check .",
     "format": "prettier --write ."
   },
   "devDependencies": {
     "prettier": "^3.5.0",
     "typescript": "^5.8.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "argon2",
+      "esbuild",
+      "prisma"
+    ]
   }
 }
