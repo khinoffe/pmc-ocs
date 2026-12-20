@@ -746,7 +746,6 @@ model DegreeApplication {
   applicant             User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
   targetProgram         TrainingProgram        @relation(fields: [targetProgramId], references: [id], onDelete: Restrict)
   previousEnrollment    AcademicEnrollment?    @relation("DegreeProgression", fields: [previousEnrollmentId], references: [id], onDelete: Restrict)
-  nextApplications      DegreeApplication[]    @relation("DegreeProgression")
   submissions           DegreeRequirementSubmission[]
   enrollment            AcademicEnrollment?
   @@index([userId, status, createdAt])
@@ -792,6 +791,7 @@ model AcademicEnrollment {
   program              TrainingProgram         @relation(fields: [programId], references: [id], onDelete: Restrict)
   degreeApplication    DegreeApplication       @relation(fields: [degreeApplicationId], references: [id], onDelete: Restrict)
   previousEnrollment   AcademicEnrollment?     @relation("EnrollmentProgression", fields: [previousEnrollmentId], references: [id], onDelete: Restrict)
+  nextDegreeApplications DegreeApplication[]    @relation("DegreeProgression")
   nextEnrollments      AcademicEnrollment[]    @relation("EnrollmentProgression")
   cor                  CorRecord?
   @@index([userId, status])
