@@ -72,7 +72,7 @@ export default function AcademicsPage() {
   }
 
   return <main className="site-shell staff-page">
-    <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ACADEMIC MANAGEMENT</small></span></a><div className="staff-nav"><a href="/staff/personnel">Personnel</a><a href="/staff/screening">Recruitment</a><a href="/notifications">Notifications</a><a href="/">Public portal ↗</a></div></nav>
+    <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ACADEMIC MANAGEMENT</small></span></a><div className="staff-nav"><a href="/staff/personnel">Personnel</a><a href="/staff/attendance">Attendance & Performance</a><a href="/staff/screening">Recruitment</a><a href="/notifications">Notifications</a><a href="/">Public portal ↗</a></div></nav>
     <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> ACADEMIC ADMINISTRATION</div><h1>Academic<br/><em>programs.</em></h1><p className="hero-description">Organize OCS programs into training phases and subjects, then assign eligible instructors.</p></div><div className="queue-count"><span>ACTIVE PROGRAMS</span><strong>{programs.length.toString().padStart(2, "0")}</strong><small>Programs in the academic catalog</small></div></section>
     {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="form-success" role="status">{notice}</p>}
     <section className="personnel-panel">
