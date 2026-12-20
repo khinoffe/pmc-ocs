@@ -224,6 +224,103 @@ export class DegreeProgressionService {
     });
   }
 
+  async transcript(enrollmentId: string, requesterId: string, staffAccess = false) {
+    const enrollment = await this.prisma.academicEnrollment.findUnique({
+      where: { id: enrollmentId },
+      include: {
+        student: { select: { id: true, displayName: true, robloxUsername: true } },
+        program: { select: { id: true, code: true, name: true } },
+      },
+    });
+    if (!enrollment) throw new NotFoundException("Academic enrollment not found.");
+    if (!staffAccess && enrollment.userId !== requesterId) throw new ForbiddenException("You can only view your own transcript.");
+
+    const phases = await this.prisma.trainingPhase.findMany({
+      where: { programId: enrollment.programId, isActive: true },
+      orderBy: { sequence: "asc" },
+      include: {
+        subjects: {
+          where: { isActive: true },
+          orderBy: { code: "asc" },
+          include: {
+            assessments: {
+              where: { isActive: true },
+              orderBy: { createdAt: "asc" },
+              include: {
+                grades: {
+                  where: { candidateId: enrollment.userId },
+                  select: { id: true, score: true, remarks: true, updatedAt: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const transcriptPhases = phases.map((phase) => ({
+      id: phase.id,
+      code: phase.code,
+      name: phase.name,
+      sequence: phase.sequence,
+      subjects: phase.subjects.map((subject) => {
+        const assessments = subject.assessments.map((assessment) => {
+          const grade = assessment.grades[0] ?? null;
+          return {
+            id: assessment.id,
+            title: assessment.title,
+            maxScore: assessment.maxScore,
+            score: grade?.score ?? null,
+            percentage: grade ? Number(((grade.score / assessment.maxScore) * 100).toFixed(2)) : null,
+            remarks: grade?.remarks ?? null,
+            updatedAt: grade?.updatedAt ?? null,
+          };
+        });
+        const graded = assessments.filter((item) => item.score !== null);
+        const earned = graded.reduce((sum, item) => sum + (item.score ?? 0), 0);
+        const possible = graded.reduce((sum, item) => sum + item.maxScore, 0);
+        return {
+          id: subject.id,
+          code: subject.code,
+          title: subject.title,
+          units: subject.units,
+          assessments,
+          gradedAssessments: graded.length,
+          totalAssessments: assessments.length,
+          percentage: possible > 0 ? Number(((earned / possible) * 100).toFixed(2)) : null,
+        };
+      }),
+    }));
+
+    const allSubjects = transcriptPhases.flatMap((phase) => phase.subjects);
+    const gradedSubjects = allSubjects.filter((subject) => subject.percentage !== null);
+    const earned = gradedSubjects.reduce((sum, subject) => sum + subject.assessments.reduce((n, a) => n + (a.score ?? 0), 0), 0);
+    const possible = gradedSubjects.reduce((sum, subject) => sum + subject.assessments.reduce((n, a) => n + (a.score === null ? 0 : a.maxScore), 0), 0);
+
+    return {
+      student: enrollment.student,
+      enrollment: {
+        id: enrollment.id,
+        enrollmentNumber: enrollment.enrollmentNumber,
+        status: enrollment.status,
+        degreeLevel: enrollment.degreeLevel,
+        startedAt: enrollment.startedAt,
+        completedAt: enrollment.completedAt,
+      },
+      program: { id: enrollment.program.id, code: enrollment.program.code, name: enrollment.program.name },
+      phases: transcriptPhases,
+      summary: {
+        phaseCount: transcriptPhases.length,
+        subjectCount: allSubjects.length,
+        gradedSubjectCount: gradedSubjects.length,
+        assessmentCount: allSubjects.reduce((sum, subject) => sum + subject.totalAssessments, 0),
+        gradedAssessmentCount: allSubjects.reduce((sum, subject) => sum + subject.gradedAssessments, 0),
+        percentage: possible > 0 ? Number(((earned / possible) * 100).toFixed(2)) : null,
+        gradingNote: "Percentages are descriptive totals only. No pass/fail decision or GPA is inferred because an official grading scale has not been configured.",
+      },
+    };
+  }
+
   async downloadCor(userId: string, enrollmentId: string) {
     const enrollment = await this.prisma.academicEnrollment.findUnique({
       where: { id: enrollmentId },

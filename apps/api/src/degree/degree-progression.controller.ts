@@ -75,6 +75,17 @@ export class DegreeProgressionController {
   complete(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.degrees.completeEnrollment(user.id, id);
   }
+  @Get("enrollments/:id/transcript")
+  transcript(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.degrees.transcript(id, user.id, false);
+  }
+
+  @Get("registrar/enrollments/:id/transcript")
+  @RequirePermissions("grades.read")
+  registrarTranscript(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.degrees.transcript(id, user.id, true);
+  }
+
   @Get("enrollments/:id/cor/download")
   async downloadCor(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
     const cor = await this.degrees.downloadCor(user.id, id);
