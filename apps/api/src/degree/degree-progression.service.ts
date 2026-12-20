@@ -224,6 +224,18 @@ export class DegreeProgressionService {
     });
   }
 
+  async downloadCor(userId: string, enrollmentId: string) {
+    const enrollment = await this.prisma.academicEnrollment.findUnique({
+      where: { id: enrollmentId },
+      include: { cor: true },
+    });
+    if (!enrollment?.cor) throw new NotFoundException("COR not found for this enrollment.");
+    if (enrollment.userId !== userId) throw new ForbiddenException("You can only download your own COR.");
+    if (enrollment.cor.status !== "ISSUED") throw new ConflictException("This COR is no longer valid.");
+    if (!enrollment.cor.pdfContent) throw new NotFoundException("The COR PDF is not available.");
+    return { corNumber: enrollment.cor.corNumber, content: Buffer.from(enrollment.cor.pdfContent) };
+  }
+
   async verifyCor(code: string) {
     const cor = await this.prisma.corRecord.findUnique({
       where: { verificationCode: code.trim().toUpperCase() },
