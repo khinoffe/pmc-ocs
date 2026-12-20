@@ -92,7 +92,7 @@ export class MailerService {
     this.assertAvailable();
     if (!this.isConfigured()) return false;
     const safe = (value: string) => this.escapeHtml(value);
-    const web = (process.env.WEB_URL ?? process.env.APP_URL ?? "").replace(/\\/$/, "");
+      const web = (process.env.WEB_URL ?? process.env.APP_URL ?? "").replace(/\/$/, "");
     const ocsLogo = web ? web + "/assets/ocs-crest.webp" : "";
     const pmcLogo = web ? web + "/assets/pmc-seal.webp" : "";
     const response = await fetch("https://api.resend.com/emails", {
@@ -131,7 +131,7 @@ export class MailerService {
     if (!this.isConfigured()) return false;
     const title = this.escapeHtml(input.title);
     const message = this.escapeHtml(input.message).replace(/\n/g, "<br/>");
-    const base = (process.env.WEB_URL ?? process.env.APP_URL ?? "").replace(/\/$/, "");
+      const base = (process.env.WEB_URL ?? process.env.APP_URL ?? "").replace(/\/$/, "");
     const safeLink = input.link && base ? base + input.link : "";
     const linkMarkup = safeLink ? '<p><a href="' + this.escapeHtml(safeLink) + '" style="display:inline-block;background:#7b111b;color:#fff;padding:13px 20px;text-decoration:none">View notification</a></p>' : "";
     const response = await fetch("https://api.resend.com/emails", {
