@@ -35,14 +35,12 @@ export class AuthService {
   }
 
   async registerApplicant(input: {
-    email: string; password: string; displayName: string; robloxUserId: string; robloxUsername: string;
+    email: string; password: string; displayName: string;
   }) {
     this.mailer.assertAvailable();
     const email = input.email.trim().toLowerCase();
-    const robloxUserId = input.robloxUserId.trim();
-    const robloxUsername = input.robloxUsername.trim();
     const duplicate = await this.prisma.user.findFirst({
-      where: { OR: [{ email }, { robloxUserId }] },
+      where: { email },
       select: { id: true },
     });
     if (duplicate) throw new ConflictException("An account already exists for this email or Roblox User ID.");
@@ -58,15 +56,13 @@ export class AuthService {
         email,
         passwordHash,
         displayName: input.displayName.trim(),
-        robloxUserId,
-        robloxUsername,
         status: "INVITED",
         roles: { create: { role: { connect: { id: candidateRole.id } } } },
         emailVerificationTokens: {
           create: { tokenHash: hashToken(rawToken), expiresAt },
         },
       },
-      select: { id: true, email: true, displayName: true, robloxUserId: true, robloxUsername: true },
+      select: { id: true, email: true, displayName: true },
     });
 
     const webOrigin = (process.env.WEB_ORIGIN ?? "http://localhost:3000").replace(/\/$/, "");
