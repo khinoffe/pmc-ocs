@@ -30,7 +30,8 @@ const permissionDefinitions = [
   ["cadets.manage", "Manage cadet status and batch records"],
   ["logistics.read", "View inventory and logistics movements"],
   ["logistics.manage", "Manage inventory, receipts, issues, and returns"],
-  ["discipline.read", "View assigned disciplinary cases"],
+  ["discipline.read", "View authorized disciplinary case records"],
+  ["discipline.own.read", "View own disciplinary records and appeal outcomes"],
   ["discipline.manage", "Manage assigned disciplinary cases"],
   ["reports.read", "View authorized reports and analytics"],
   ["settings.manage", "Manage platform settings"],
@@ -50,7 +51,7 @@ const roleDefinitions: Record<string, { name: string; description: string; permi
   ACADEMIC_OFFICER: { name: "Academic Officer", description: "Academic evaluation and progress oversight.", permissions: ["training.manage","assessments.manage","grades.read","grades.manage","attendance.read","reports.read"] },
   DISCIPLINARY_OFFICER: { name: "Disciplinary Officer", description: "Restricted disciplinary case handling.", permissions: ["discipline.read","discipline.manage"] },
   LOGISTICS_OFFICER: { name: "Logistics Officer", description: "Manage OCS equipment, supplies, and inventory transactions.", permissions: ["logistics.read","logistics.manage","reports.read"] },
-  OFFICER_CANDIDATE: { name: "Officer Candidate", description: "Candidate self-service access; record ownership is enforced separately.", permissions: ["applications.submit"] },
+  OFFICER_CANDIDATE: { name: "Officer Candidate", description: "Candidate self-service access; record ownership is enforced separately.", permissions: ["applications.submit","discipline.own.read"] },
 };
 
 async function main() {

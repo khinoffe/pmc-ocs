@@ -88,6 +88,12 @@ model User {
   passwordResetTokens PasswordResetToken[]
   logisticsMovements LogisticsMovement[] @relation("LogisticsActor")
   logisticsReceipts LogisticsMovement[] @relation("LogisticsRecipient")
+  disciplineCasesAsCadet DisciplineCase[] @relation("DisciplineCadet")
+  reportedDisciplineCases DisciplineCase[] @relation("DisciplineReporter")
+  assignedDisciplineCases DisciplineCase[] @relation("DisciplineAssignee")
+  decidedDisciplineCases DisciplineCase[] @relation("DisciplineDecider")
+  disciplineAppealsSubmitted DisciplineAppeal[] @relation("DisciplineAppealSubmitter")
+  disciplineAppealsReviewed DisciplineAppeal[] @relation("DisciplineAppealReviewer")
 
   @@index([status])
   @@map("users")
@@ -691,4 +697,89 @@ model LogisticsMovement {
   @@index([itemId, createdAt])
   @@index([recipientId, createdAt])
   @@map("logistics_movements")
+}
+
+
+enum DisciplineCaseStatus {
+  REPORTED
+  UNDER_REVIEW
+  HEARING
+  DECIDED
+  APPEALED
+  CLOSED
+}
+
+enum DisciplineSeverity {
+  MINOR
+  MODERATE
+  MAJOR
+  CRITICAL
+}
+
+enum DisciplineSanctionType {
+  NO_ACTION
+  WARNING
+  RESTRICTION
+  SUSPENSION
+  DISMISSAL
+}
+
+enum DisciplineAppealStatus {
+  PENDING
+  ACCEPTED
+  DENIED
+}
+
+model DisciplineCase {
+  id                String                @id @default(cuid())
+  caseNumber        String                @unique
+  cadetId           String
+  reportedById      String
+  assignedOfficerId String?
+  decidedById       String?
+  title             String
+  category          String
+  description       String
+  incidentAt        DateTime
+  severity          DisciplineSeverity    @default(MINOR)
+  status            DisciplineCaseStatus  @default(REPORTED)
+  sanctionType      DisciplineSanctionType?
+  sanctionDetails   String?
+  sanctionStartsAt  DateTime?
+  sanctionEndsAt    DateTime?
+  decisionNotes     String?
+  decidedAt         DateTime?
+  closedAt          DateTime?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  cadet             User                  @relation("DisciplineCadet", fields: [cadetId], references: [id], onDelete: Restrict)
+  reportedBy        User                  @relation("DisciplineReporter", fields: [reportedById], references: [id], onDelete: Restrict)
+  assignedOfficer   User?                 @relation("DisciplineAssignee", fields: [assignedOfficerId], references: [id], onDelete: SetNull)
+  decidedBy         User?                 @relation("DisciplineDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  appeals           DisciplineAppeal[]
+
+  @@index([cadetId, createdAt])
+  @@index([status, severity, createdAt])
+  @@index([assignedOfficerId, status])
+  @@map("discipline_cases")
+}
+
+model DisciplineAppeal {
+  id            String                @id @default(cuid())
+  caseId        String
+  submittedById String
+  reviewerId    String?
+  grounds       String
+  status        DisciplineAppealStatus @default(PENDING)
+  response      String?
+  reviewedAt    DateTime?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  disciplineCase DisciplineCase       @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  submittedBy   User                  @relation("DisciplineAppealSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  reviewer      User?                 @relation("DisciplineAppealReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([caseId, createdAt])
+  @@index([status, createdAt])
+  @@map("discipline_appeals")
 }
