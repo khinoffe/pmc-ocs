@@ -114,6 +114,11 @@ model User {
   academicEnrollments AcademicEnrollment[]
   corRecords CorRecord[]
   notificationPreferences NotificationPreference[]
+  createdAttendanceSessions AttendanceSession[] @relation("AttendanceSessionCreator")
+  attendanceEntries AttendanceEntry[] @relation("AttendanceCandidate")
+  recordedAttendance AttendanceEntry[] @relation("AttendanceRecorder")
+  performanceRecords CadetPerformanceRecord[] @relation("PerformanceCandidate")
+  recordedPerformance CadetPerformanceRecord[] @relation("PerformanceRecorder")
 
   @@index([status])
   @@map("users")
@@ -1028,3 +1033,71 @@ model NotificationPreference {
   @@map("notification_preferences")
 }
 
+
+enum AttendanceSessionType {
+  ACADEMIC
+  FORMATION
+  PARADE
+  PHYSICAL_TRAINING
+  OTHER
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+model AttendanceSession {
+  id          String                @id @default(cuid())
+  title       String
+  sessionType AttendanceSessionType @default(ACADEMIC)
+  startsAt    DateTime
+  endsAt      DateTime?
+  location    String?
+  notes       String?
+  createdById String
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  createdBy   User                  @relation("AttendanceSessionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  entries     AttendanceEntry[]
+
+  @@index([sessionType, startsAt])
+  @@index([createdById, createdAt])
+  @@map("attendance_sessions")
+}
+
+model AttendanceEntry {
+  id           String           @id @default(cuid())
+  sessionId    String
+  candidateId  String
+  recordedById String
+  status       AttendanceStatus
+  remarks      String?
+  recordedAt   DateTime         @default(now())
+  session      AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  candidate    User             @relation("AttendanceCandidate", fields: [candidateId], references: [id], onDelete: Restrict)
+  recordedBy   User             @relation("AttendanceRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@unique([sessionId, candidateId])
+  @@index([candidateId, recordedAt])
+  @@index([status, recordedAt])
+  @@map("attendance_entries")
+}
+
+model CadetPerformanceRecord {
+  id           String   @id @default(cuid())
+  candidateId  String
+  recordedById String
+  category     String
+  rating       Int
+  notes        String
+  recordedAt   DateTime @default(now())
+  candidate    User     @relation("PerformanceCandidate", fields: [candidateId], references: [id], onDelete: Restrict)
+  recordedBy   User     @relation("PerformanceRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([candidateId, recordedAt])
+  @@index([category, recordedAt])
+  @@map("cadet_performance_records")
+}
