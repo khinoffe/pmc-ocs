@@ -228,9 +228,43 @@ export class AcademicsService {
       throw new NotFoundException("Officer candidate record not found.");
     }
     return this.prisma.transcriptRecord.findMany({
-      where: { candidateId, status: "ISSUED" },
+      where: { candidateId },
       orderBy: { issuedAt: "desc" },
-      select: { id: true, transcriptNo: true, status: true, issuedAt: true, snapshot: true },
+      select: { id: true, transcriptNo: true, status: true, issuedAt: true, revokedAt: true, snapshot: true },
+    });
+  }
+
+  async candidateTranscriptRecords(candidateId: string) {
+    const candidate = await this.prisma.user.findUnique({
+      where: { id: candidateId },
+      select: { roles: { select: { role: { select: { key: true } } } } },
+    });
+    if (!candidate || !candidate.roles.some(({ role }) => role.key === "OFFICER_CANDIDATE")) {
+      throw new NotFoundException("Officer candidate record not found.");
+    }
+    return this.prisma.transcriptRecord.findMany({
+      where: { candidateId },
+      orderBy: { issuedAt: "desc" },
+      select: { id: true, transcriptNo: true, status: true, issuedAt: true, revokedAt: true, snapshot: true },
+    });
+  }
+
+  async revokeTranscript(recordId: string, actorId: string, reason: string) {
+    const existing = await this.prisma.transcriptRecord.findUnique({ where: { id: recordId } });
+    if (!existing) throw new NotFoundException("Transcript record not found.");
+    if (existing.status !== "ISSUED") throw new ConflictException("Only an issued transcript can be revoked.");
+    return this.prisma.$transaction(async tx => {
+      const record = await tx.transcriptRecord.update({
+        where: { id: recordId },
+        data: { status: "REVOKED", revokedAt: new Date() },
+      });
+      await tx.auditEvent.create({
+        data: {
+          actorId, action: "ACADEMIC_TRANSCRIPT_REVOKED", targetType: "TranscriptRecord", targetId: recordId,
+          metadata: { transcriptNo: existing.transcriptNo, candidateId: existing.candidateId, reason: reason.trim() },
+        },
+      });
+      return record;
     });
   }
 
