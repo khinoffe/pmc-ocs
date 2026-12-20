@@ -89,3 +89,7 @@ body:after{content:"";position:fixed;z-index:4;right:-90px;bottom:-120px;width:m
 .pmc-gallery-grid .photo-5{background-position:0% 100%}.pmc-gallery-grid .photo-6{background-position:33.333% 100%}.pmc-gallery-grid .photo-7{background-position:66.666% 100%}.pmc-gallery-grid .photo-8{background-position:100% 100%}
 @media(max-width:900px){.pmc-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.pmc-gallery-grid{grid-template-columns:1fr}.pmc-gallery-grid figure,.pmc-gallery-grid .gallery-photo{min-height:205px}}
+
+/* Put the real PMC seal in every legacy portal header, not a text placeholder */
+.brand-mark{background:url('/assets/pmc-seal.webp') center/contain no-repeat;border:0;color:transparent;font-size:0}
+body:after{background-image:url('/assets/pmc-seal.webp'),url('/assets/ocs-crest.webp');background-position:right 4vw bottom 2vw,left 4vw top 12vh;background-size:min(42vw,520px),min(20vw,240px);background-repeat:no-repeat;opacity:.045}
