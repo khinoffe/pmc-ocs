@@ -118,9 +118,9 @@ export class DegreeProgressionService {
     return this.prisma.degreeRequirementSubmission.upsert({
       where: { applicationId_requirementId: { applicationId, requirementId } },
       create: { applicationId, requirementId, fileName: file.originalname.slice(0, 180), mimeType: file.mimetype,
-        sizeBytes: file.size, storageKey: `db:${randomUUID()}`, content: file.buffer, status: "PENDING" },
+        sizeBytes: file.size, storageKey: `db:${randomUUID()}`, content: Uint8Array.from(file.buffer), status: "PENDING" },
       update: { fileName: file.originalname.slice(0, 180), mimeType: file.mimetype, sizeBytes: file.size,
-        storageKey: `db:${randomUUID()}`, content: file.buffer, status: "PENDING", reviewedById: null, reviewedAt: null, reviewNotes: null },
+        storageKey: `db:${randomUUID()}`, content: Uint8Array.from(file.buffer), status: "PENDING", reviewedById: null, reviewedAt: null, reviewNotes: null },
       select: { id: true, requirementId: true, fileName: true, mimeType: true, sizeBytes: true, status: true, createdAt: true },
     });
   }
@@ -217,7 +217,7 @@ export class DegreeProgressionService {
       const cor = await tx.corRecord.create({ data: {
         corNumber: `COR-${new Date().getUTCFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`,
         verificationCode: randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase(),
-        userId: enrollment.userId, enrollmentId, issuedById: actorId, pdfContent: file.buffer,
+        userId: enrollment.userId, enrollmentId, issuedById: actorId, pdfContent: Uint8Array.from(file.buffer),
       }, select: { id: true, corNumber: true, verificationCode: true, status: true, issuedAt: true, enrollmentId: true } });
       await tx.auditEvent.create({ data: { actorId, action: "COR_ISSUED", targetType: "CorRecord", targetId: cor.id } });
       return cor;
