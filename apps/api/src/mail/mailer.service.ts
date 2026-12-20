@@ -85,6 +85,27 @@ export class MailerService {
     return true;
   }
 
+  async sendCadetEnrollment(input: { email: string; robloxUsername: string; cadetNumber: string; corNumber: string; corUrl: string; programName: string; phaseName: string }): Promise<boolean> {
+    this.assertAvailable();
+    if (!this.isConfigured()) return false;
+    const base = (process.env.WEB_URL ?? process.env.APP_URL ?? "").replace(/\\/$/, "");
+    if (!base) throw new ServiceUnavailableException("WEB_URL or APP_URL must be configured for COR delivery.");
+    const link = base + input.corUrl;
+    const safe = (value: string) => this.escapeHtml(value);
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: process.env.MAIL_FROM, to: [input.email],
+        subject: "PMC OCS — Enrollment successful and your COR is ready",
+        text: "Congratulations " + input.robloxUsername + "! Your PMC OCS enrollment is successful. Cadet ID: " + input.cadetNumber + ". COR No.: " + input.corNumber + ". Program: " + input.programName + ". Initial phase: " + input.phaseName + ". View and print your Certificate of Registration: " + link,
+        html: '<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#282226;border-top:5px solid #d7ad3c;padding:30px"><div style="font-size:11px;letter-spacing:2px;color:#7b111b;font-weight:bold">PHILIPPINE MARINE CORPS · OFFICER CANDIDATE SCHOOL</div><h1 style="font-size:28px">Enrollment successful.</h1><p>Congratulations, <strong>' + safe(input.robloxUsername) + '</strong>. Your enrollment into the PMC OCS program has been completed.</p><div style="background:#f5f1e8;padding:18px;margin:22px 0"><p><strong>Cadet ID:</strong> ' + safe(input.cadetNumber) + '</p><p><strong>COR Number:</strong> ' + safe(input.corNumber) + '</p><p><strong>Program:</strong> ' + safe(input.programName) + '</p><p><strong>Initial phase:</strong> ' + safe(input.phaseName) + '</p></div><p>Your Certificate of Registration is ready in your cadet portal. Open it to view, download, or print a PDF copy.</p><p><a href="' + safe(link) + '" style="display:inline-block;background:#7b111b;color:#fff;padding:14px 22px;text-decoration:none;font-weight:bold">View my Certificate of Registration</a></p><p style="font-size:12px;color:#746966">This is an automated message from the fictional Roblox-based PMC OCS platform. The COR includes a verification barcode.</p></div>'
+      }),
+    });
+    if (!response.ok) throw new ServiceUnavailableException("Cadet enrollment email delivery failed.");
+    return true;
+  }
+
   private escapeHtml(value: string): string {
     return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char] ?? char));
   }

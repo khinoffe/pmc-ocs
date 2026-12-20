@@ -15,12 +15,13 @@ import { LogisticsModule } from "./logistics/logistics.module";
 import { DisciplineModule } from "./discipline/discipline.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { ReportsModule } from "./reports/reports.module";
+import { CorsModule } from "./cors/cors.module";
 
 @Module({
   imports: [
     PrismaModule, AuthModule, HealthModule, ApplicationsModule, PublicModule,
     PersonnelModule, ScreeningModule, AcademicsModule, GradingModule, CadetsModule,
-    LogisticsModule, DisciplineModule, NotificationsModule, ReportsModule,
+    LogisticsModule, DisciplineModule, NotificationsModule, ReportsModule, CorsModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
