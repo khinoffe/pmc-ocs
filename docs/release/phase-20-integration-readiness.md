@@ -41,6 +41,23 @@ Therefore PRs #25–#28 form a separate stacked chain. They cannot be treated as
 - PR #29 (Reports) is based directly on the live Phase 12 baseline and may be reviewed as an independent workstream. Its new permissions/seed data and report-specific tests must be checked before merge.
 - PR #16 (Roblox integration) is not merge-ready. Keep Roblox sign-in/group sync out of the launch-critical path unless leadership explicitly makes Roblox verification a launch requirement. No production Roblox credentials or successful live verification have been established in this audit.
 
+
+## 2A. Deeper ancestry comparison (confirmed 2026-12-21)
+
+A Git commit comparison confirms this is not a simple pull-request base-label error:
+
+- Phase 14 PR #32 is a clean 16-commit descendant of the live Phase 12 commit.
+- Phase 15 PR #33 is a clean 3-commit descendant of PR #32.
+- Phase 16 PR #25 is a clean 14-commit descendant of the alternate `feature/phase-15-academic-records` commit.
+- Comparing the alternate Phase 15 base (`b8e40b1`) to the PR #33 transcript head (`ee26b9c`) reports a divergence of **116 commits ahead and 49 behind**.
+- Comparing the PR #33 transcript head to the Phase 16 head (`6333b0e`) reports **63 commits ahead and 116 behind**.
+
+The Phase 16 chain therefore contains substantial unrelated/alternate history, not just its attendance feature. Its diff from the alternate Phase 15 base includes a Prisma schema change, attendance migration, API module/service/controller, candidate/staff pages, and edits to exams/academics pages. The alternate history also contains separate COR/transcript/discipline/notification implementations and additional web assets. Blindly retargeting PR #25 or merging its full branch would risk replacing or duplicating the canonical Phase 14/15 work and may disturb the live Phase 12 foundation.
+
+**Safe integration decision:** retain PR #32 and #33 as the canonical Phase 14/15 line for now. Do not merge or retarget PR #25–#28. Port the attendance feature as a focused change onto a new branch based on PR #33, manually reconciling `schema.prisma`, `app.module.ts`, and the touched exams/academics pages. Then rebuild the Phase 17–19 chain on top of that new Phase 16 head. Preserve the old PRs as read-only references until the new chain passes CI and feature-specific tests.
+
+The available GitHub operations in this workflow do not provide a safe automatic rebase/cherry-pick with conflict resolution. Do not manufacture a merged tree by copying entire files from the alternate branch; schema and module edits require a semantic merge and tests.
+
 ## 3. Integration gates
 
 ### Gate A — Source and schema consolidation
