@@ -87,7 +87,7 @@ export class MailerService {
 
   async sendCadetEnrollmentConfirmation(input: {
     email: string; username: string; cadetNumber: string; certificateNo: string;
-    programCode: string; courseCode: string; phaseName: string; corUrl: string;
+    programCode: string; courseCode: string; phaseName: string; corUrl: string; pdfBase64: string;
   }): Promise<boolean> {
     this.assertAvailable();
     if (!this.isConfigured()) return false;
@@ -102,6 +102,7 @@ export class MailerService {
         from: process.env.MAIL_FROM,
         to: [input.email],
         subject: "PMC OCS — Successful Enrollment and Certificate of Registration",
+        attachments: [{ filename: "PMC-OCS-Certificate-of-Registration.pdf", content: input.pdfBase64 }],
         text: "Congratulations " + input.username + "! Your enrollment is complete. Cadet ID: " + input.cadetNumber + ". Program: " + input.programCode + ". Course: " + input.courseCode + ". Phase: " + input.phaseName + ". View and download your Certificate of Registration: " + input.corUrl,
         html: '<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#29231f;border:1px solid #e6dfd2;background:#fffdf8"><div style="background:#65121d;padding:24px;text-align:center">' +
           (ocsLogo ? '<img src="' + safe(ocsLogo) + '" alt="OCS crest" width="68" height="68" style="object-fit:contain;margin:0 12px"/>' : '') +
