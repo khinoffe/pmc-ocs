@@ -26,6 +26,8 @@ A controlled alumni registry linked to the Phase 18 graduation and commissioning
 - Rank/unit/position are academy data, not real-world credentials.
 - No public unauthenticated directory, external social/contact data, or personal contact fields.
 - No automatic import of fabricated alumni.
-- UI page, directory export, alumni messaging, and external verification are not included.
+- Staff alumni workspace at `/staff/alumni` supports directory search, status filtering, graduate intake, and profile updates.
+- Candidate self-service page at `/candidate/alumni` displays the candidate's own alumni and commissioning history.
+- Directory export, alumni messaging, and external verification are not included.
 - Migration application, Prisma Client generation, typecheck, tests, permission checks, and staging/manual validation remain required.
 - No merge or deployment is performed.
