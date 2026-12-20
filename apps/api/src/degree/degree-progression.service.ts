@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { AcademicDegreeLevel, DegreeApplicationStatus } from "../generated/prisma";
 import { PrismaService } from "../prisma/prisma.service";
 
+export type UploadedDocument = { originalname: string; mimetype: string; size: number; buffer: Buffer };
+
 const levelForCode = (code: string): AcademicDegreeLevel | null => {
   const prefix = code.trim().toUpperCase()[0];
   if (prefix === "B") return "BACHELORS";
@@ -69,7 +71,7 @@ export class DegreeProgressionService {
     });
   }
 
-  async submitDocument(userId: string, applicationId: string, requirementId: string, file: Express.Multer.File) {
+  async submitDocument(userId: string, applicationId: string, requirementId: string, file: UploadedDocument) {
     if (!file?.buffer) throw new BadRequestException("A document file is required.");
     if (file.size > 5 * 1024 * 1024) throw new BadRequestException("Maximum document size is 5 MB.");
     const signature = file.buffer.subarray(0, 8).toString("hex");
@@ -177,7 +179,7 @@ export class DegreeProgressionService {
     });
   }
 
-  async issueCor(actorId: string, enrollmentId: string, file: Express.Multer.File) {
+  async issueCor(actorId: string, enrollmentId: string, file: UploadedDocument) {
     if (!file?.buffer || file.mimetype !== "application/pdf" || file.buffer.subarray(0, 5).toString() !== "%PDF-") {
       throw new BadRequestException("A valid generated COR PDF is required.");
     }
