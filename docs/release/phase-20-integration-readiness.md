@@ -1,0 +1,142 @@
+# Phase 20 — Integration, Soft-Launch Readiness & Acceptance
+
+**Status:** Readiness audit and release-gate definition  
+**Baseline audited:** `phase/12-notifications` at `e137400aa01ada0b0fcef36e65c0cb730d01eec4`  
+**Audit date:** 2026-12-21
+
+> This document records repository topology and release gates. It does not certify the application as production-ready, merge feature branches, run production migrations, or authorize deployment.
+
+## 1. Release decision
+
+**Current decision: NO-GO for public soft launch.**
+
+The production baseline is live and its existing CI/migration history is healthy, but Phases 14–19 are not integrated into that baseline. Multiple draft pull requests depend on incompatible Phase 15 foundations. Critical operational acceptance remains unverified: complete candidate-to-cadet lifecycle, COR issuance/download, transcript rendering, attendance and graduation workflows, live email delivery, Roblox identity verification (if required), and browser-level regression testing.
+
+## 2. Confirmed branch and pull-request topology
+
+| Workstream | PR | Head branch | Base branch | Current status |
+|---|---:|---|---|---|
+| Phase 14 — COR / degree progression | #32 | `feature/phase-14-cor-automation` | `phase/12-notifications` | Draft; mergeable |
+| Phase 15 — transcripts | #33 | `feature/phase-15-academic-transcripts` | `feature/phase-14-cor-automation` | Draft; mergeable |
+| Phase 16 — attendance | #25 | `feature/phase-16-attendance-performance` | `feature/phase-15-academic-records` | Draft; mergeable |
+| Phase 17 — conduct/hearings | #26 | `feature/phase-17-conduct-discipline` | `feature/phase-16-attendance-performance` | Draft; mergeable |
+| Phase 18 — graduation/commissioning | #27 | `feature/phase-18-graduation-commissioning` | `feature/phase-17-conduct-discipline` | Draft; mergeable |
+| Phase 19 — alumni | #28 | `feature/phase-19-alumni-management` | `feature/phase-18-graduation-commissioning` | Draft; mergeable |
+| Phase 13 — reports | #29 | `feature/phase-13-reports-analytics` | `phase/12-notifications` | Open; not yet merged |
+| Phase 13 — Roblox integration | #16 | `phase/13-roblox-integration` | Separate integration branch | Draft; not mergeable |
+
+### Blocking dependency conflict
+
+PR #33 and PR #25 do **not** share the same Phase 15 parent:
+
+- PR #33 is based on Phase 14 PR #32 (`feature/phase-14-cor-automation`, commit `4ed7698`).
+- PR #25 is based on `feature/phase-15-academic-records` (commit `b8e40b1`).
+
+Therefore PRs #25–#28 form a separate stacked chain. They cannot be treated as a continuation of PR #33 merely because both are labelled Phase 15. Do not merge both Phase 15 variants or merge PR #25–#28 as-is into the live branch.
+
+**Required reconciliation:** choose one Phase 14 implementation and one Phase 15 implementation, then rebase/cherry-pick or port the attendance changes onto that single chain. Re-run migration ordering, schema validation, API tests, web build, and feature-specific tests after reconciliation. Keep the alternate branch intact until the chosen chain passes review.
+
+### Other independent work
+
+- PR #29 (Reports) is based directly on the live Phase 12 baseline and may be reviewed as an independent workstream. Its new permissions/seed data and report-specific tests must be checked before merge.
+- PR #16 (Roblox integration) is not merge-ready. Keep Roblox sign-in/group sync out of the launch-critical path unless leadership explicitly makes Roblox verification a launch requirement. No production Roblox credentials or successful live verification have been established in this audit.
+
+## 3. Integration gates
+
+### Gate A — Source and schema consolidation
+- [ ] Select the canonical Phase 14 COR implementation; close or supersede the duplicate only after its unique changes are reconciled.
+- [ ] Select the canonical Phase 15 transcript implementation.
+- [ ] Rebase/port Phase 16 attendance onto the selected Phase 15 chain.
+- [ ] Reconcile Phases 17, 18 and 19 sequentially on that same chain.
+- [ ] Review all Prisma schema changes for duplicate models, incompatible enum changes, and migration ordering.
+- [ ] Confirm clean-database migration from zero through the complete selected chain.
+- [ ] Confirm seed idempotency for roles, permissions, departments, nine program codes (BMS/BML/BNS, MMS/MML/MNS, DMS/DML/DNS), and six phases per program.
+- [ ] Add subjects only from an approved curriculum; do not invent subject lists or grading policy.
+
+### Gate B — Candidate and registrar lifecycle
+- [ ] Candidate can register/sign in and access only their own records.
+- [ ] Candidate can submit application requirements and see review/correction status.
+- [ ] Registrar can review documents and decide applications with server-side permission checks.
+- [ ] Degree progression enforces completed prerequisite degree before Master's/Doctorate enrollment.
+- [ ] Approval creates exactly one intended enrollment and preserves an audit event.
+- [ ] COR issuance is idempotent, uniquely numbered, verifiable, and downloadable only by authorized owner/staff.
+- [ ] COR PDF uses approved OCS crest and PMC seal assets, correct identity/program fields, and a verifiable barcode/QR payload.
+- [ ] Email notices are delivered through the configured provider with working links and no secrets exposed.
+
+### Gate C — Academic records and training
+- [ ] Transcript is restricted to its owner and authorized staff.
+- [ ] Transcript includes correct subjects, assessments, scores, remarks, and timestamps.
+- [ ] Any percentage/GPA/pass-fail calculation follows an approved written grading policy; descriptive percentages must not be presented as official GPA.
+- [ ] Attendance sessions and per-cadet status transitions are tested, including duplicate attendance and unauthorized edits.
+- [ ] Conduct cases enforce assigned-role/office scope, confidentiality, hearing/appeal history, and evidence-download authorization.
+- [ ] Graduation clearance checks all required areas and cannot be bypassed by direct API calls.
+- [ ] Commissioning and alumni activation require a valid graduate record and preserve immutable history.
+
+### Gate D — Security, privacy and operations
+- [ ] Verify every route's role/permission guard; test candidate self-access and cross-candidate denial.
+- [ ] Review discipline queue permissions so broad queue access does not unintentionally expose confidential case details.
+- [ ] Validate upload size, MIME type and file signature; reject malformed or oversized files.
+- [ ] Verify rate limits and authentication/session behavior in the deployed environment.
+- [ ] Confirm only necessary Roblox roleplay profile fields are collected; avoid real-world sensitive personal data.
+- [ ] Confirm email sender, web origin, reset/verification links, and delivery logs in staging.
+- [ ] Confirm backups, restore procedure, migration rollback/recovery plan, error monitoring, and incident contact.
+- [ ] Keep production database/provider configuration unchanged until an approved migration and backup plan exists.
+
+### Gate E — Browser acceptance and soft launch
+- [ ] Test current Android mobile viewport and desktop/tablet layouts.
+- [ ] Verify public homepage remains informational; login and registration remain separate pages.
+- [ ] Test candidate, registrar, instructor, department staff, and administrator journeys using non-production test accounts.
+- [ ] Verify navigation, loading/empty/error states, file previews/downloads, forms, and session expiry.
+- [ ] Complete an end-to-end scenario: recruitment → application → screening → selection → enrollment → COR → training → grading/attendance → clearance → graduation → alumni.
+- [ ] Capture test evidence and resolve all critical/high severity defects.
+- [ ] Obtain explicit owner approval before production migrations, deployment, or public announcement.
+
+## 4. Minimum automated test matrix
+
+| Area | Required automated coverage |
+|---|---|
+| Authorization | Candidate A cannot read/update Candidate B records; unauthorized staff roles receive 403 |
+| Degree progression | Bachelor's → Master's and Master's → Doctorate allowed only after completion; invalid jumps rejected |
+| COR | Unique number, valid/invalid/revoked verification, owner-only download, duplicate issuance protection |
+| Transcripts | Correct enrollment scope, grade aggregation, no GPA inference without policy |
+| Attendance | Duplicate session/record handling, status validation, summary calculations |
+| Discipline | Case visibility scope, assignment rules, hearing transitions, evidence access |
+| Graduation | Missing clearance blocks completion; all-clear path is atomic and auditable |
+| Alumni | Only eligible graduates activate; unique alumni number and source snapshot are preserved |
+| Reports | Permission checks, filters, date boundaries, and aggregate correctness |
+| Notifications | Recipient isolation, delivery failure handling, valid URLs, no secret leakage |
+
+A green generic monorepo workflow is necessary but does not replace these feature-specific tests.
+
+## 5. External configuration and policy decisions
+
+Before staging acceptance, verify the exact environment-variable names expected by the selected implementation. The Phase 14 alternative documentation refers to Resend-specific variables while the live API baseline uses Gmail-related configuration; do not assume those are interchangeable. Standardize the provider and URL variables before testing COR and notification delivery.
+
+The following decisions require owner/leadership approval rather than engineering assumptions:
+
+1. Is Roblox OAuth/group verification mandatory for initial launch, or optional/deferred?
+2. What is the official grading scale, GPA formula, subject-unit weighting, and passing rule?
+3. Which curriculum subjects belong to each of the nine programs and six phases?
+4. Who may view unassigned disciplinary cases and private evidence?
+5. Is a COR/transcript/certificate a generated PDF attachment, a secure portal download, or both?
+
+## 6. Deployment guardrails
+
+- Current production API baseline remains `phase/12-notifications` at `e137400aa01ada0b0fcef36e65c0cb730d01eec4`.
+- Production API auto-deploy is disabled; a merge alone does not guarantee an API deployment.
+- Production API uses Neon PostgreSQL. Do not switch it to the separate Render PostgreSQL instance without explicit approval.
+- Do not run seed or migration commands against production as part of this readiness phase.
+- First validate the complete selected chain in an isolated/staging database, take a verified backup, then request approval for production migration and deployment.
+
+## 7. Phase 20 exit criteria
+
+Phase 20 is complete only when:
+1. One coherent Phase 14–19 branch chain is selected and reviewed.
+2. All selected migrations and seeds pass on a clean staging database.
+3. Required feature-specific tests pass.
+4. Candidate and staff end-to-end workflows pass browser acceptance.
+5. Email, file storage/download, COR and transcript behavior are verified in staging.
+6. Security/privacy review has no unresolved critical/high findings.
+7. Owner signs off on launch scope and explicitly authorizes production release.
+
+**Until all exit criteria are met, status remains: NOT READY FOR PUBLIC SOFT LAUNCH.**
