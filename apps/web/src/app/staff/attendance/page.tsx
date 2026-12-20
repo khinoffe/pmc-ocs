@@ -1,0 +1,90 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
+type Cadet = { id: string; cadetNumber: string; status: string; user: { id: string; displayName: string; robloxUsername: string | null }; application: { program: string; course: string } };
+type Session = { id: string; title: string; sessionType: string; startsAt: string; location: string | null; _count: { entries: number }; totals: { present: number; absent: number; late: number; excused: number } };
+type AttendanceStatus = "PRESENT" | "ABSENT" | "LATE" | "EXCUSED";
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(API + path, { ...init, credentials: "include", headers: { "Content-Type": "application/json", ...init?.headers } });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message ?? "The request could not be completed.");
+  return data as T;
+}
+
+export default function AttendanceManagementPage() {
+  const [cadets, setCadets] = useState<Cadet[]>([]);
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [query, setQuery] = useState("");
+  const [title, setTitle] = useState("");
+  const [sessionType, setSessionType] = useState("FORMATION");
+  const [startsAt, setStartsAt] = useState(new Date().toISOString().slice(0,16));
+  const [location, setLocation] = useState("");
+  const [selected, setSelected] = useState<Record<string, AttendanceStatus>>({});
+  const [activeCadet, setActiveCadet] = useState<Cadet | null>(null);
+  const [category, setCategory] = useState("FORMATION");
+  const [rating, setRating] = useState(3);
+  const [notes, setNotes] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const [c, s] = await Promise.all([request<Cadet[]>("/cadets"), request<Session[]>("/attendance/sessions")]);
+      setCadets(c); setSessions(s);
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load attendance workspace."); }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  async function search() {
+    setBusy(true); setError("");
+    try { setCadets(await request<Cadet[]>("/cadets" + (query.trim() ? "?q=" + encodeURIComponent(query.trim()) : ""))); }
+    catch (e) { setError(e instanceof Error ? e.message : "Search failed."); }
+    finally { setBusy(false); }
+  }
+  function setStatus(id: string, status: AttendanceStatus) { setSelected(old => ({ ...old, [id]: status })); }
+  async function createSession() {
+    const entries = Object.entries(selected).map(([candidateId, status]) => ({ candidateId, status }));
+    if (!title.trim() || !entries.length) { setError("Enter a session title and select at least one cadet."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const created = await request<Session>("/attendance/sessions", { method: "POST", body: JSON.stringify({ title, sessionType, startsAt: new Date(startsAt).toISOString(), location, entries }) });
+      setNotice("Attendance session created with " + created._count.entries + " cadet entries.");
+      setTitle(""); setSelected({}); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to create session."); }
+    finally { setBusy(false); }
+  }
+  async function savePerformance() {
+    if (!activeCadet || notes.trim().length < 5) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await request("/attendance/performance", { method: "POST", body: JSON.stringify({ candidateId: activeCadet.user.id, category, rating, notes }) });
+      setNotice("Performance record saved for " + activeCadet.cadetNumber + ".");
+      setNotes("");
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to save performance record."); }
+    finally { setBusy(false); }
+  }
+
+  return <main className="site-shell staff-page">
+    <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ACADEMY OPERATIONS</small></span></a><div className="staff-nav"><a href="/staff">Staff dashboard</a><a href="/registrar/transcripts">Transcripts</a><a href="/notifications">Notifications</a></div></nav>
+    <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> CADET DEVELOPMENT / PHASE 16</div><h1>Attendance &<br/><em>performance.</em></h1><p className="hero-description">Record daily attendance, formation and parade participation, then maintain structured cadet performance observations.</p></div><div className="queue-count"><span>RECORDED SESSIONS</span><strong>{sessions.length}</strong><small>Latest 100 attendance sessions</small></div></section>
+    {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="form-success" role="status">{notice}</p>}
+    <section className="personnel-panel">
+      <div className="personnel-panel-head"><div><span className="form-kicker">ATTENDANCE ROLL CALL</span><h2>Create a session</h2><p className="form-subtitle">Choose the session type, date and participating cadets. Every selected cadet receives one status entry.</p></div></div>
+      <div className="form-grid" style={{marginTop:18}}>
+        <label className="form-field"><span>SESSION TITLE</span><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. Morning Formation"/></label>
+        <label className="form-field"><span>SESSION TYPE</span><select value={sessionType} onChange={e=>setSessionType(e.target.value)}><option value="ACADEMIC">Academic</option><option value="FORMATION">Formation</option><option value="PARADE">Parade</option><option value="PHYSICAL_TRAINING">Physical Training</option><option value="OTHER">Other</option></select></label>
+        <label className="form-field"><span>DATE / TIME</span><input type="datetime-local" value={startsAt} onChange={e=>setStartsAt(e.target.value)}/></label>
+        <label className="form-field"><span>LOCATION</span><input value={location} onChange={e=>setLocation(e.target.value)} placeholder="Optional location"/></label>
+      </div>
+      <div style={{display:"flex",gap:10,margin:"22px 0 12px",flexWrap:"wrap"}}><input aria-label="Search cadets" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void search()}} placeholder="Search cadet ID or Roblox username" style={{flex:"1 1 260px"}}/><button className="secondary-button" disabled={busy} onClick={()=>void search()}>Search cadets</button></div>
+      <div className="personnel-table-wrap"><table className="personnel-table"><thead><tr><th>CADET</th><th>PROGRAM / COURSE</th><th>ATTENDANCE STATUS</th><th>PERFORMANCE</th></tr></thead><tbody>{cadets.map(c=> <tr key={c.id}><td><strong>{c.cadetNumber}</strong><small>{c.user.robloxUsername??c.user.displayName}</small></td><td>{c.application.program} / {c.application.course}</td><td><select aria-label={"Attendance status for "+c.cadetNumber} value={selected[c.user.id]??""} onChange={e=>{if(e.target.value)setStatus(c.user.id,e.target.value as AttendanceStatus);else setSelected(old=>{const n={...old};delete n[c.user.id];return n;})}}><option value="">Not selected</option><option value="PRESENT">Present</option><option value="ABSENT">Absent</option><option value="LATE">Late</option><option value="EXCUSED">Excused</option></select></td><td><button className="secondary-button" onClick={()=>setActiveCadet(c)}>Add observation</button></td></tr>)}{cadets.length===0&&<tr><td colSpan={4}>No cadets found.</td></tr>}</tbody></table></div>
+      <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap",marginTop:20}}><span className="form-subtitle">{Object.keys(selected).length} cadet(s) selected for roll call</span><button className="submit-button" style={{width:"auto"}} disabled={busy} onClick={()=>void createSession()}>Save attendance session →</button></div>
+    </section>
+    {activeCadet&&<section className="personnel-panel" style={{marginTop:24}}><div className="personnel-panel-head"><div><span className="form-kicker">CADET PERFORMANCE OBSERVATION</span><h2>{activeCadet.cadetNumber} · {activeCadet.user.robloxUsername??activeCadet.user.displayName}</h2></div><button className="secondary-button" onClick={()=>setActiveCadet(null)}>Close</button></div><div className="form-grid" style={{marginTop:16}}><label className="form-field"><span>CATEGORY</span><select value={category} onChange={e=>setCategory(e.target.value)}><option>FORMATION</option><option>LEADERSHIP</option><option>DISCIPLINE</option><option>TEAMWORK</option><option>PHYSICAL_FITNESS</option><option>ACADEMIC</option><option>GENERAL</option></select></label><label className="form-field"><span>RATING (1–5)</span><select value={rating} onChange={e=>setRating(Number(e.target.value))}>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n} / 5</option>)}</select></label><label className="form-field" style={{gridColumn:"1 / -1"}}><span>OBSERVATION NOTES</span><textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={4} placeholder="Describe observable conduct or performance. Avoid unsupported personal judgments."/></label></div><button className="submit-button" style={{width:"auto",marginTop:16}} disabled={busy||notes.trim().length<5} onClick={()=>void savePerformance()}>Save performance record →</button></section>}
+    <section className="personnel-panel" style={{marginTop:24}}><div className="personnel-panel-head"><div><span className="form-kicker">ATTENDANCE REGISTER</span><h2>Recent sessions</h2></div></div><div className="personnel-table-wrap"><table className="personnel-table"><thead><tr><th>SESSION</th><th>TYPE</th><th>DATE</th><th>ENTRIES</th><th>PRESENT</th><th>ABSENT</th><th>LATE</th><th>EXCUSED</th></tr></thead><tbody>{sessions.map(s=><tr key={s.id}><td><strong>{s.title}</strong><small>{s.location??"Location not set"}</small></td><td>{s.sessionType.replaceAll("_"," ")}</td><td>{new Date(s.startsAt).toLocaleString()}</td><td>{s._count.entries}</td><td>{s.totals.present}</td><td>{s.totals.absent}</td><td>{s.totals.late}</td><td>{s.totals.excused}</td></tr>)}{sessions.length===0&&<tr><td colSpan={8}>No attendance sessions recorded yet.</td></tr>}</tbody></table></div></section>
+    <footer><span>PMC OCS MANAGEMENT SYSTEM</span><span>CADET DEVELOPMENT</span><span>© {new Date().getFullYear()} OCS</span></footer>
+  </main>;
+}
