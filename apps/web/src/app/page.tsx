@@ -87,7 +87,7 @@ export default function HomePage() {
           <span className="brand-mark">OCS</span>
           <span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span>
         </a>
-        <div className="nav-actions">{account && <a className="nav-link" href="/notifications">Notifications</a>}<a className="nav-link" href="/register">Applicant registration</a><a className="nav-link" href="/track">Track application</a><a className="nav-link" href="#about">About the Academy <span>↗</span></a></div>
+        <div className="nav-actions">{account && <a className="nav-link" href="/notifications">Notifications</a>}<a className="nav-link" href="/settings/roblox">Roblox identity</a><a className="nav-link" href="/register">Applicant registration</a><a className="nav-link" href="/track">Track application</a><a className="nav-link" href="#about">About the Academy <span>↗</span></a></div>
       </nav>
       <section className="hero">
         <div className="hero-copy">
