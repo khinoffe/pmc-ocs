@@ -34,7 +34,7 @@ export default function CandidateTranscriptPage() {
       .catch(reason => setError(reason instanceof Error ? reason.message : "Unable to retrieve issued transcript history."));
   }, []);
   return <main className="site-shell staff-page">
-    <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>CADET SELF-SERVICE</small></span></a><div className="staff-nav"><a href="/candidate/cor">Certificate of Registration</a><a href="/candidate/exams">Examinations</a><a href="/notifications">Notifications</a></div></nav>
+    <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>CADET SELF-SERVICE</small></span></a><div className="staff-nav"><a href="/candidate/cor">Certificate of Registration</a><a href="/candidate/exams">Examinations</a><a href="/candidate/graduation">Graduation</a><a href="/notifications">Notifications</a></div></nav>
     <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> ACADEMIC SERVICES</div><h1>Academic<br/><em>Transcript.</em></h1><p className="hero-description">A consolidated view of recorded assessments, subject performance, and academic units.</p></div><div className="queue-count"><span>OVERALL PERFORMANCE</span><strong>{record?.summary.overallPercentage == null ? "—" : record.summary.overallPercentage + "%"}</strong><small>{record?.summary.status.replaceAll("_", " ") ?? "RECORD STATUS"}</small></div></section>
     {loading && <p className="form-subtitle">Retrieving your academic record…</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
