@@ -201,3 +201,37 @@ button,a,input,select,textarea{transition:color .18s ease,background-color .18s 
 .staff-page .staff-heading .queue-count strong{color:var(--pmc-gold-soft)}
 .login-back:before{content:'';display:inline-block;width:28px;height:28px;vertical-align:middle;margin-right:9px;background:url('/assets/ocs-crest.webp') center/contain no-repeat}
 @media(max-width:650px){.site-shell .brand-mark{width:42px;height:42px}.staff-page .staff-heading{margin:28px 0 24px;padding:28px 20px;align-items:flex-start;flex-direction:column;gap:20px}.staff-page .queue-count{width:100%}}
+
+
+/* PMC OCS motion system — restrained Forge-inspired transitions and reduced-motion support */
+@keyframes pmc-page-enter{from{opacity:0;transform:translate3d(0,12px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes pmc-crest-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes pmc-orbit{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes pmc-loader-sweep{0%{transform:translateX(-110%)}100%{transform:translateX(330%)}}
+@keyframes pmc-halo-pulse{0%,100%{opacity:.32;transform:scale(.94)}50%{opacity:.68;transform:scale(1.06)}}
+.pmc-route-enter{animation:pmc-page-enter .48s cubic-bezier(.2,.75,.25,1) both}
+.academy-loading{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,rgba(128,26,38,.48),transparent 42%),linear-gradient(145deg,#20080e 0%,#4c0d18 52%,#21080f 100%);color:#fff8ed}
+.academy-route-loading{position:relative;min-height:100vh;z-index:1}
+.academy-loader-halo{position:absolute;width:min(78vw,660px);aspect-ratio:1;border:1px solid rgba(219,177,75,.10);border-radius:50%;box-shadow:0 0 110px rgba(215,173,60,.08),inset 0 0 90px rgba(215,173,60,.035);animation:pmc-halo-pulse 4.5s ease-in-out infinite}
+.academy-loader-content{position:relative;z-index:1;display:flex;align-items:center;flex-direction:column;text-align:center;padding:28px}
+.academy-loader-crest-wrap{position:relative;display:grid;place-items:center;width:108px;height:108px;margin-bottom:27px}
+.academy-loader-crest{width:74px;height:74px;object-fit:contain;filter:drop-shadow(0 8px 22px rgba(0,0,0,.28));animation:pmc-crest-float 3.5s ease-in-out infinite}
+.academy-loader-orbit{position:absolute;inset:0;border:1px solid rgba(229,190,93,.36);border-right-color:transparent;border-bottom-color:rgba(229,190,93,.12);border-radius:50%;animation:pmc-orbit 5s linear infinite}
+.academy-loader-overline{margin:0 0 11px;color:#e8c978;font:800 9px/1.4 Manrope,sans-serif;letter-spacing:.24em}
+.academy-loader-content h1,.academy-loader-content h2{margin:0;color:#fff7eb;font:600 clamp(31px,5vw,49px)/1.03 'Cormorant Garamond',Georgia,serif;letter-spacing:-.02em}
+.academy-loader-caption{margin:13px 0 25px;color:rgba(255,244,226,.68);font:500 11px Manrope,sans-serif;letter-spacing:.05em}
+.academy-loader-track{position:relative;width:min(270px,68vw);height:3px;overflow:hidden;background:rgba(255,255,255,.15)}
+.academy-loader-track span{position:absolute;inset:0 auto 0 0;width:38%;background:linear-gradient(90deg,transparent,#e9c35d,#fff0b6,transparent);animation:pmc-loader-sweep 1.25s cubic-bezier(.55,.05,.35,.95) infinite}
+.academy-loader-foot{margin-top:20px;color:rgba(245,218,157,.7);font:800 8px Manrope,sans-serif;letter-spacing:.2em}
+.pmc-site .pmc-hero-copy>*{animation:pmc-page-enter .65s cubic-bezier(.2,.75,.25,1) both}
+.pmc-site .pmc-hero-copy>*:nth-child(2){animation-delay:.07s}.pmc-site .pmc-hero-copy>*:nth-child(3){animation-delay:.13s}.pmc-site .pmc-hero-copy>*:nth-child(4){animation-delay:.19s}
+.pmc-site .pmc-pillars>a,.pmc-site .pmc-info-card,.pmc-site .pmc-gallery-grid figure{transition:transform .28s cubic-bezier(.2,.75,.25,1),box-shadow .28s,border-color .28s}
+.pmc-site .pmc-pillars>a:hover,.pmc-site .pmc-gallery-grid figure:hover{transform:translateY(-5px)}
+.pmc-site .pmc-info-card:hover{transform:translateY(-4px);border-color:rgba(123,17,27,.3);box-shadow:0 19px 38px rgba(39,17,18,.11)}
+.pmc-site .gallery-photo{transition:transform .5s cubic-bezier(.2,.75,.25,1),filter .5s}
+.pmc-site .pmc-gallery-grid figure:hover .gallery-photo{transform:scale(1.025);filter:saturate(1.1)}
+.pmc-login-card,.staff-page .personnel-panel,.staff-page .personnel-create,.staff-page .application-review-card{animation:pmc-page-enter .48s cubic-bezier(.2,.75,.25,1) both}
+.staff-page .submit-button,.staff-page .secondary-button,.login-submit{transition:transform .2s,box-shadow .2s,background .2s}
+.staff-page .submit-button:hover:not(:disabled),.staff-page .secondary-button:hover:not(:disabled),.login-submit:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 22px rgba(50,9,17,.18)}
+.pmc-header nav a,.staff-page .staff-nav a,.notice-actions a{transition:color .18s ease,transform .18s ease}
+@media(prefers-reduced-motion:reduce){.pmc-route-enter,.academy-loader-halo,.academy-loader-crest,.academy-loader-orbit,.academy-loader-track span,.pmc-site .pmc-hero-copy>*,.pmc-login-card,.staff-page .personnel-panel,.staff-page .personnel-create,.staff-page .application-review-card{animation:none!important}.pmc-site .pmc-pillars>a,.pmc-site .pmc-info-card,.pmc-site .pmc-gallery-grid figure,.pmc-site .gallery-photo{transition:none!important}}
