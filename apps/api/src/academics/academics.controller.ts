@@ -26,6 +26,9 @@ class SubjectDto {
 class AssignmentDto {
   @IsString() instructorId!: string;
 }
+class RevokeTranscriptDto {
+  @IsString() @MinLength(5) @MaxLength(1000) reason!: string;
+}
 
 @Controller("academics")
 @UseGuards(JwtAuthGuard, PermissionGuard)
@@ -39,6 +42,18 @@ export class AcademicsController {
   @RequirePermissions("transcripts.issue")
   issueTranscript(@Param("candidateId") candidateId: string, @CurrentUser() user: AuthenticatedUser) {
     return this.academics.issueTranscript(candidateId, user.id);
+  }
+
+  @Get("candidates/:candidateId/transcripts")
+  @RequirePermissions("grades.read")
+  candidateTranscriptRecords(@Param("candidateId") candidateId: string) {
+    return this.academics.candidateTranscriptRecords(candidateId);
+  }
+
+  @Post("transcripts/:recordId/revoke")
+  @RequirePermissions("transcripts.revoke")
+  revokeTranscript(@Param("recordId") recordId: string, @Body() dto: RevokeTranscriptDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.academics.revokeTranscript(recordId, user.id, dto.reason);
   }
 
   @Get("me/transcript")
