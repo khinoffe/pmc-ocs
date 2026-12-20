@@ -27,6 +27,9 @@ class StatusDto {
 export class CadetsController {
   constructor(private readonly cadets: CadetsService) {}
 
+  @Get("me/cor")
+  myCertificate(@CurrentUser() user: AuthenticatedUser) { return this.cadets.myCertificate(user.id); }
+
   @Get() @RequirePermissions("cadets.read")
   list(@Query("q") q?: string) { return this.cadets.list(q?.trim() ?? ""); }
 

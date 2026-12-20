@@ -37,6 +37,7 @@ test(
         "/academics/programs",
         "/cadets",
         "/cadets/batches",
+        "/cadets/me/cor",
         "/logistics/items",
       ];
 
@@ -99,6 +100,18 @@ test(
           byRole.get(role)!.has(permission),
           `role ${role} must have permission ${permission}`,
         );
+      }
+
+      assert.ok(byRole.get("REGISTRAR")!.has("cor.manage"), "Registrar must be authorized to issue and manage COR records");
+
+      const programs = await prisma.trainingProgram.findMany({
+        where: { code: { in: ["BMS", "BML", "BNS", "MMS", "MML", "MNS", "DMS", "DML", "DNS"] } },
+        include: { phases: { where: { isActive: true } } },
+      });
+      assert.equal(programs.length, 9, "all nine selected academic programs must be seeded");
+      for (const program of programs) {
+        assert.equal(program.phases.length, 6, program.code + " must have six phases");
+        assert.deepEqual(program.phases.map(phase => phase.sequence).sort((a,b) => a-b), [1,2,3,4,5,6], program.code + " phases must be sequenced from 1 to 6");
       }
 
       const departments = await prisma.organizationUnit.findMany({

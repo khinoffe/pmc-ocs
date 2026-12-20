@@ -92,7 +92,25 @@ async function main() {
     await prisma.organizationUnit.upsert({ where: { code }, update: { name, description }, create: { code, name, description } });
   }
 
-  console.log("PMC OCS roles, permissions, and departments seeded.");
+
+  const programCodes = ["BMS", "BML", "BNS", "MMS", "MML", "MNS", "DMS", "DML", "DNS"];
+  for (const code of programCodes) {
+    const program = await prisma.trainingProgram.upsert({
+      where: { code },
+      update: { name: code + " Program", isActive: true },
+      create: { code, name: code + " Program", description: "PMC OCS academic program.", isActive: true },
+    });
+    for (let sequence = 1; sequence <= 6; sequence++) {
+      const phaseCode = code + "-PH" + String(sequence).padStart(2, "0");
+      await prisma.trainingPhase.upsert({
+        where: { programId_sequence: { programId: program.id, sequence } },
+        update: { code: phaseCode, name: "Phase " + sequence, isActive: true },
+        create: { programId: program.id, code: phaseCode, name: "Phase " + sequence, sequence, isActive: true },
+      });
+    }
+  }
+
+  console.log("PMC OCS roles, permissions, departments, and academic program phases seeded.");
 }
 
 main()

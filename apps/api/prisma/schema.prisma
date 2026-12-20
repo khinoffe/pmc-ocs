@@ -648,6 +648,7 @@ model CadetRecord {
   user          User        @relation(fields: [userId], references: [id], onDelete: Restrict)
   application   Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
   batch         CadetBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  certificates  CorCertificate[]
 
   @@index([batchId, status])
   @@map("cadet_records")
@@ -808,4 +809,32 @@ model Notification {
 
   @@index([userId, readAt, createdAt])
   @@map("notifications")
+}
+
+
+enum CorStatus {
+  ISSUED
+  REVOKED
+}
+
+model CorCertificate {
+  id               String    @id @default(cuid())
+  cadetId          String
+  certificateNo    String    @unique
+  verificationCode String    @unique
+  courseCode       String
+  programCode      String
+  phaseCode        String
+  phaseName        String
+  batchName        String?
+  subjectSnapshot  Json
+  totalUnits       Int       @default(0)
+  issuedAt         DateTime  @default(now())
+  status           CorStatus @default(ISSUED)
+  revokedAt        DateTime?
+  cadet            CadetRecord @relation(fields: [cadetId], references: [id], onDelete: Restrict)
+
+  @@index([cadetId, issuedAt])
+  @@index([status, issuedAt])
+  @@map("cor_certificates")
 }
