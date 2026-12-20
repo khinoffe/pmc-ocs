@@ -95,6 +95,8 @@ model User {
   disciplineAppealsSubmitted DisciplineAppeal[] @relation("DisciplineAppealSubmitter")
   disciplineAppealsReviewed DisciplineAppeal[] @relation("DisciplineAppealReviewer")
   notifications Notification[]
+  transcriptRecords TranscriptRecord[] @relation("TranscriptCandidate")
+  issuedTranscripts TranscriptRecord[] @relation("TranscriptIssuer")
 
   @@index([status])
   @@map("users")
@@ -837,4 +839,27 @@ model CorCertificate {
   @@index([cadetId, issuedAt])
   @@index([status, issuedAt])
   @@map("cor_certificates")
+}
+
+
+enum TranscriptRecordStatus {
+  ISSUED
+  REVOKED
+}
+
+model TranscriptRecord {
+  id             String                @id @default(cuid())
+  candidateId    String
+  issuedById     String
+  transcriptNo   String                @unique
+  snapshot       Json
+  status         TranscriptRecordStatus @default(ISSUED)
+  issuedAt       DateTime              @default(now())
+  revokedAt      DateTime?
+  candidate      User                  @relation("TranscriptCandidate", fields: [candidateId], references: [id], onDelete: Restrict)
+  issuedBy       User                  @relation("TranscriptIssuer", fields: [issuedById], references: [id], onDelete: Restrict)
+
+  @@index([candidateId, issuedAt])
+  @@index([status, issuedAt])
+  @@map("transcript_records")
 }
