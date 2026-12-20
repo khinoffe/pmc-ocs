@@ -235,3 +235,20 @@ button,a,input,select,textarea{transition:color .18s ease,background-color .18s 
 .staff-page .submit-button:hover:not(:disabled),.staff-page .secondary-button:hover:not(:disabled),.login-submit:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 22px rgba(50,9,17,.18)}
 .pmc-header nav a,.staff-page .staff-nav a,.notice-actions a{transition:color .18s ease,transform .18s ease}
 @media(prefers-reduced-motion:reduce){.pmc-route-enter,.academy-loader-halo,.academy-loader-crest,.academy-loader-orbit,.academy-loader-track span,.pmc-site .pmc-hero-copy>*,.pmc-login-card,.staff-page .personnel-panel,.staff-page .personnel-create,.staff-page .application-review-card{animation:none!important}.pmc-site .pmc-pillars>a,.pmc-site .pmc-info-card,.pmc-site .pmc-gallery-grid figure,.pmc-site .gallery-photo{transition:none!important}}
+
+
+/* Transcript print layout — browser print dialog can save the A4 record as PDF. */
+@page{size:A4 portrait;margin:16mm}
+@media print{
+  body{background:#fff!important;color:#211b1b!important}
+  .site-shell{max-width:none!important;padding:0!important;overflow:visible!important}
+  .topbar,.staff-nav,footer,.staff-heading,.submit-button,.secondary-button,.notice-actions{display:none!important}
+  .personnel-panel,.panel-card{box-shadow:none!important;border:0!important;padding:0!important;background:#fff!important;break-inside:avoid}
+  .personnel-create{box-shadow:none!important;background:#fff!important;break-inside:avoid}
+  .dashboard-grid{grid-template-columns:repeat(4,1fr)!important;gap:8px!important}
+  .dashboard-card{border:1px solid #ddd!important;background:#fff!important}
+  table{width:100%!important;border-collapse:collapse!important}
+  th,td{border-bottom:1px solid #ddd!important;padding:8px 5px!important;color:#211b1b!important}
+  .form-subtitle{color:#555!important}
+  .status-pill{border:1px solid #999!important;background:#fff!important;color:#222!important}
+}
