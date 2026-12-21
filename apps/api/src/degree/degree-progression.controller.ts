@@ -99,6 +99,10 @@ export class DegreeProgressionController {
     return this.degrees.transcript(id, user.id, false);
   }
 
+  @Get("registrar/enrollments")
+  @RequirePermissions("grades.read")
+  registrarEnrollments() { return this.degrees.registrarEnrollments(); }
+
   @Get("registrar/enrollments/:id/transcript")
   @RequirePermissions("grades.read")
   registrarTranscript(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
