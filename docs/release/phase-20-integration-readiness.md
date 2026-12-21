@@ -665,3 +665,21 @@ The repository root `package.json` declares `pnpm@10.0.0`, and `pnpm-workspace.y
 - [ ] Continue isolated database migration, seed, and end-to-end acceptance.
 
 The Render MCP interface available in this session exposes service creation, environment updates, deployment triggers, and inspection, but not an update operation for an existing service's build command. No Render configuration workaround was applied. No feature PR was merged, and no production resource or database was changed. Phase 20 remains **NO-GO for public soft launch**.
+
+
+## 2Z. Staging lockfile generation automation added (2026-12-21)
+
+A staging-only GitHub Actions workflow was added at `.github/workflows/prepare-staging-lockfile.yml` on branch `staging/phase-20-neon` (commit `8ac0c67fec0d274747ddfcbeefd679efa17ccc87`).
+
+The workflow is scoped to the staging branch, uses Node 22 and pnpm 10.0.0, generates a real workspace lockfile with `pnpm install --lockfile-only --no-frozen-lockfile`, and commits only `pnpm-lock.yaml` if it changes. It does not access deployment secrets, connect to Neon, or run database commands. The lockfile itself is excluded from the path filters to avoid a self-trigger loop.
+
+### Execution status
+
+- [x] Lockfile-generation workflow committed to the staging branch.
+- [x] Workflow is recognized by GitHub Actions as active.
+- [ ] No workflow run is yet visible for the commit; lockfile generation is not confirmed.
+- [ ] Verify the generated lockfile exists on the staging branch and inspect its pnpm lockfile version/workspace importer entries.
+- [ ] Redeploy both Render staging services after the lockfile is present.
+- [ ] Confirm API health and browser rendering.
+
+The GitHub Actions run-list query returned zero runs at the time of this update. Therefore, this is a prepared automation step, not a successful lockfile generation. No Render build configuration was changed, no migration or seed was run, and production remains untouched. Phase 20 remains **NO-GO for public soft launch**.
