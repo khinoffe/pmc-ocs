@@ -375,3 +375,32 @@ The Phase 19 development branch now includes a staff-side academic transcript wo
 - The workspace supports browser print / Save as PDF; a digitally signed server-generated official transcript remains outstanding.
 
 A dedicated service test asserts the enrollment index is bounded and selects no COR/PDF payload. Latest changes are awaiting CI. No production migration, data write, merge, or deployment was performed.
+
+
+## 2N. Latest Phase 17–19 CI verification (2026-12-21)
+
+A fresh commit-specific workflow check was completed for the current heads of the canonical downstream PR chain:
+
+| PR | Phase | Current head | Current base | Quality workflow |
+|---|---|---|---|---|
+| #37 | Phase 17 — hearings | `00557fa5d15cd36ad7b36d255efba97a75f44fd2` | `feature/phase-16-attendance-port` | Run #880 — passed |
+| #38 | Phase 18 — graduation | `b748eb1b39c1cd6f4bf833365bb679e75d7a4b6b` | `feature/phase-17-hearings-port` | Run #881 — passed |
+| #39 | Phase 19 — alumni | `8b8e4bd2d4d829c9b9cd72b5148c8421b09cb168` | `feature/phase-18-graduation-port` | Run #936 — passed |
+
+The latest Phase 19 run completed every job successfully: Prisma client generation, schema validation, disposable-database migrations, role/permission seeding, shared/API typechecks, API unit tests, API build, API startup, recruitment integration tests, cross-module integration checks, discipline integration checks, notification integration checks, and web production build. The latest Phase 19 head also includes the registrar login JSX fragment correction and additional alumni tests for candidate user scoping, missing linked alumni records, and audited profile updates.
+
+All three PRs remain open and in draft. Their passing workflows are CI evidence only; they do not authorize merging or deployment and do not replace browser, staging, security, or owner acceptance.
+
+### Current Phase 20 gate position
+
+- [x] Corrected Phase 17 quality workflow passes on the current PR #37 head.
+- [x] Phase 18 quality workflow passes on the current PR #38 head.
+- [x] Phase 19 quality workflow passes on the current PR #39 head.
+- [x] Latest Phase 19 workflow completes the full automated pipeline, including API integration suites and web build.
+- [ ] Dedicated COR issuance, download, verification, and revocation tests.
+- [ ] Registrar authorization/controller integration coverage across the new endpoints.
+- [ ] Mobile and desktop browser acceptance using non-production accounts.
+- [ ] Staging verification of email delivery, file storage/download, COR and transcript behavior.
+- [ ] Security/privacy review, operational recovery evidence, and explicit owner approval.
+
+**Decision remains NO-GO for public soft launch.** No feature PR has been merged. No production migration, seed, database change, Render setting change, or deployment has been performed. Earlier notes in this document describing the latest Phase 19 workflow as pending are superseded by this section; the remaining browser/staging/security/approval gates are still open.
