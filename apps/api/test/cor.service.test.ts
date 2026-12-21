@@ -5,6 +5,7 @@ import { DegreeProgressionService } from "../src/degree/degree-progression.servi
 
 function makeService(options: { enrollment?: any; existingCor?: any; cor?: any } = {}) {
   const created: any[] = [];
+  const audited: any[] = [];
   const prisma: any = {
     academicEnrollment: {
       findUnique: async () => options.enrollment === undefined
@@ -18,10 +19,10 @@ function makeService(options: { enrollment?: any; existingCor?: any; cor?: any }
         return { id: "cor-1", ...args.data };
       },
     },
-    auditEvent: { create: async () => ({ id: "audit-1" }) },
+    auditEvent: { create: async (args: any) => { audited.push(args.data); return { id: "audit-1" }; } },
     $transaction: async (callback: (tx: any) => Promise<any>) => callback(prisma),
   };
-  return { service: new DegreeProgressionService(prisma), created };
+  return { service: new DegreeProgressionService(prisma), created, audited };
 }
 
 const validPdf = () => ({
@@ -118,4 +119,35 @@ test("unknown COR verification code returns not found", async () => {
     service.verifyCor("missing-code"),
     (error: unknown) => error instanceof NotFoundException,
   );
+});
+
+
+test("COR issuance rejects a missing enrollment and a withdrawn enrollment", async () => {
+  const missing = makeService({ enrollment: null });
+  await assert.rejects(
+    missing.service.issueCor("registrar-1", "missing-enrollment", validPdf()),
+    (error: unknown) => error instanceof NotFoundException,
+  );
+
+  const withdrawn = makeService({ enrollment: { id: "enrollment-1", userId: "candidate-1", status: "WITHDRAWN" } });
+  await assert.rejects(
+    withdrawn.service.issueCor("registrar-1", "enrollment-1", validPdf()),
+    (error: unknown) => error instanceof NotFoundException,
+  );
+});
+
+test("revoked COR verification returns an invalid status without exposing it as valid", async () => {
+  const { service } = makeService({
+    cor: {
+      corNumber: "COR-2026-REVOKED1", status: "REVOKED", issuedAt: new Date("2026-12-21T00:00:00Z"),
+      student: { robloxUsername: "CadetOne" },
+      enrollment: {
+        enrollmentNumber: "ENR-2026-TEST", degreeLevel: "BACHELORS",
+        program: { name: "Bachelor of Marine Studies" },
+      },
+    },
+  });
+  const result = await service.verifyCor("cor-verify-code");
+  assert.equal(result.valid, false);
+  assert.equal(result.status, "REVOKED");
 });
