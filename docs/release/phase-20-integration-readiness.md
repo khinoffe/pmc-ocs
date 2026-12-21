@@ -720,3 +720,37 @@ The prior missing-lockfile build failure is resolved. The static-site install ph
 The successful deployments resolve the previous infrastructure build blocker, but they do not by themselves certify browser rendering or end-to-end application behavior. The reported white-screen issue therefore remains open pending browser acceptance.
 
 No feature PR was merged. No production service, production database, production environment variable, production migration, seed, or deployment was changed. Phase 20 remains **NO-GO for public soft launch**.
+
+
+## 2AB. Staging migration and seed preflight review (2026-12-21)
+
+After both staging deployments became live, a read-only preflight was completed against the isolated Neon staging branch `br-dry-tree-bimqawze` in project `broad-term-34293488`.
+
+### Database identity and baseline
+
+- Connected branch database: `neondb`, schema `public`.
+- Existing completed Prisma migrations: 12, through `20261219230000_phase12_notifications`.
+- Staging row counts remain zero for `users`, `applications`, `cadet_records`, `personnel_records`, and `staff_invitations`.
+- No migration, seed, insert, update, or delete was run during this preflight.
+
+### Pending migration review
+
+The staging branch contains five additive migration files beyond Phase 12:
+
+1. `20261220150000_phase14_degree_progression_cor`
+2. `20261220170000_attendance_performance`
+3. `20261221100000_discipline_hearings`
+4. `20261221120000_graduation_commissioning`
+5. `20261221130000_alumni_management`
+
+The reviewed SQL creates the Phase 14–19 enums, tables, indexes, and foreign-key constraints. No DROP, TRUNCATE, or data-deletion statement was found in these five migration files.
+
+### Seed review
+
+The configured seed entrypoint is `database/seeds/seed.ts`. It uses Prisma upserts for permissions, roles, departments, nine degree program codes, and six phases per program. It does not seed invented curriculum subjects or grading rules. Re-running the seed is designed to avoid duplicate catalog records; however, a successful live seed and post-seed role/permission verification are still pending. The seed does not create a bootstrap administrator; that remains a separate controlled operation.
+
+### Next controlled action
+
+The migration preflight is complete, but schema application and seed execution have not been authorized in this record. Apply only to Neon staging branch `br-dry-tree-bimqawze` after explicit owner authorization. Never substitute the production branch. After migration, verify all 17 migrations are recorded as successful, then run the idempotent catalog/role seed and inspect counts and permission assignments.
+
+Phase 20 remains **NO-GO for public soft launch** pending actual browser acceptance, email/file verification, end-to-end testing, security review, and owner sign-off.
