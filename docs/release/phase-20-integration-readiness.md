@@ -404,3 +404,17 @@ All three PRs remain open and in draft. Their passing workflows are CI evidence 
 - [ ] Security/privacy review, operational recovery evidence, and explicit owner approval.
 
 **Decision remains NO-GO for public soft launch.** No feature PR has been merged. No production migration, seed, database change, Render setting change, or deployment has been performed. Earlier notes in this document describing the latest Phase 19 workflow as pending are superseded by this section; the remaining browser/staging/security/approval gates are still open.
+
+
+## 2O. COR acceptance-test hardening (2026-12-21)
+
+A targeted Phase 20 test gap review found that the existing COR service suite already covered PDF signature/size validation, duplicate issuance prevention, issuance persistence, candidate ownership, revoked-download denial, issued-code verification, and unknown-code handling. The controller suite also asserts global authentication/permission guards, the `cor.manage` permission on registrar issuance, candidate self-service access, and the public verification controller's guard boundary.
+
+The Phase 19 branch has now been extended with additional assertions:
+- COR issuance records the `COR_ISSUED` audit event with actor, target type, and COR record ID.
+- COR issuance rejects missing and withdrawn enrollments.
+- Public verification returns `valid: false` for a revoked COR.
+
+Test commit: `ae67b23f3a78847b18dd4db9525e8efe381bceb2` on `feature/phase-19-alumni-port`, PR #39. A new commit-specific CI run had not yet appeared at the time this note was recorded; these additional assertions are therefore **pending CI**, not yet counted as passed.
+
+No merge, production migration, seed, database/provider change, or deployment was performed.
