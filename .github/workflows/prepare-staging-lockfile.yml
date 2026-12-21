@@ -1,0 +1,55 @@
+name: Prepare staging pnpm lockfile
+
+on:
+  push:
+    branches:
+      - staging/phase-20-neon
+    paths:
+      - "package.json"
+      - "pnpm-workspace.yaml"
+      - "apps/**/package.json"
+      - "packages/**/package.json"
+      - ".github/workflows/prepare-staging-lockfile.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: staging-pnpm-lockfile
+  cancel-in-progress: false
+
+jobs:
+  generate-lockfile:
+    if: github.ref == 'refs/heads/staging/phase-20-neon'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+        with:
+          ref: staging/phase-20-neon
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up pnpm 10
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+
+      - name: Generate workspace lockfile
+        run: pnpm install --lockfile-only --no-frozen-lockfile
+
+      - name: Commit lockfile if changed
+        run: |
+          if git diff --quiet -- pnpm-lock.yaml; then
+            echo "Lockfile is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pnpm-lock.yaml
+          git commit -m "build: generate pnpm workspace lockfile for staging"
+          git push origin HEAD:staging/phase-20-neon
