@@ -16,31 +16,69 @@ export default function HomePage() {
   return (
     <main className="site-shell">
       <nav className="topbar">
-        <a className="brand" href="/" aria-label="Officer Candidate School home"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a>
-        <div className="nav-actions"><a className="nav-link" href="/login">Candidate & staff sign in</a><a className="nav-link" href="/register">Applicant registration</a><a className="nav-link" href="/track">Track application</a><a className="nav-link" href="#about">About the Academy <span>↗</span></a></div>
+        <a className="brand" href="/" aria-label="Officer Candidate School home">
+          <span className="brand-mark">OCS</span>
+          <span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span>
+        </a>
+        <div className="nav-actions">
+          <a className="nav-link" href="#about">The Academy</a>
+          <a className="nav-link" href="#updates">News & announcements</a>
+          <a className="nav-link" href="/track">Track application</a>
+          <a className="nav-link nav-signin" href="/login">Portal sign in <span>↗</span></a>
+        </div>
       </nav>
+
       <section className="hero">
         <div className="hero-copy">
-          <div className="eyebrow"><span className="eyebrow-line" /> CANDIDATE DEVELOPMENT PROGRAM</div>
-          <h1>Earn the trust.<br /><em>Lead with purpose.</em></h1>
-          <p className="hero-description">A structured candidate experience for recruitment, selection, training, and officer development within the PMC roleplay community.</p>
-          <div className="hero-meta"><span><i className="status-dot" /> APPLICATION PORTAL</span><span className="meta-divider" /><span>SECURE CANDIDATE ACCESS</span></div>
-          <div className="hero-note"><span className="note-rule" /><p>Discipline is a habit. Leadership is a responsibility.</p></div>
-          <div className="hero-actions"><a className="submit-button button-link" href="/register">Begin application <span>→</span></a><a className="text-button" href="/login">Existing account? Sign in ↗</a></div>
+          <div className="eyebrow"><span className="eyebrow-line" /> THE OFFICER CANDIDATE SCHOOL</div>
+          <h1>Leadership is<br /><em>earned through service.</em></h1>
+          <p className="hero-description">A structured officer-development experience for the PMC roleplay community — from application and selection to training, commissioning, and lifelong service.</p>
+          <div className="hero-meta"><span><i className="status-dot" /> CANDIDATE DEVELOPMENT</span><span className="meta-divider" /><span>DISCIPLINE • INTEGRITY • DUTY</span></div>
+          <div className="hero-note"><span className="note-rule" /><p>Character before rank. Service before self.</p></div>
+          <div className="hero-actions">
+            <a className="submit-button button-link" href="/register">Apply for candidacy <span>→</span></a>
+            <a className="text-button" href="#about">Discover the academy ↓</a>
+          </div>
         </div>
-        <aside className="login-card public-intro-card"><div className="card-topline"><span>THE ACADEMY</span><span className="lock-icon">◆</span></div><p className="form-kicker">PURPOSE & PRINCIPLES</p><h2>Leadership begins with service.</h2><p className="form-subtitle">The Officer Candidate School provides a structured roleplay environment for recruitment, education, leadership development, and professional progression.</p><div className="role-list"><span>DISCIPLINE</span><span>INTEGRITY</span><span>SERVICE</span><span>EXCELLENCE</span></div><a className="submit-button button-link" href="#updates">Explore academy updates <span>↓</span></a></aside>
+        <aside className="login-card public-intro-card">
+          <div className="card-topline"><span>OUR STANDARD</span><span className="lock-icon">✦</span></div>
+          <div className="hero-emblem" aria-hidden="true"><span className="emblem-stars">✦　✦　✦</span><span className="emblem-initials">PMC</span><span className="emblem-caption">OFFICER CANDIDATE SCHOOL</span></div>
+          <p className="form-kicker">A COMMITMENT TO EXCELLENCE</p>
+          <h2>Prepare to lead. Learn to serve.</h2>
+          <p className="form-subtitle">A community built around professional standards, accountable leadership, and purposeful development.</p>
+          <div className="role-list"><span>DISCIPLINE</span><span>INTEGRITY</span><span>SERVICE</span><span>EXCELLENCE</span></div>
+          <a className="submit-button button-link" href="/register">Explore the application process <span>→</span></a>
+        </aside>
       </section>
+
       <section className="info-strip" id="about">
         <div><span className="strip-number">01</span><span><strong>RECRUITMENT</strong><small>Application & candidate screening</small></span></div>
         <div><span className="strip-number">02</span><span><strong>SELECTION</strong><small>Assessment & board evaluation</small></span></div>
         <div><span className="strip-number">03</span><span><strong>TRAINING</strong><small>Structured phases & performance</small></span></div>
-        <div><span className="strip-number">04</span><span><strong>RECORDS</strong><small>Registration & candidate progress</small></span></div>
+        <div><span className="strip-number">04</span><span><strong>COMMISSIONING</strong><small>Graduation & alumni progression</small></span></div>
       </section>
+
+      <section className="academy-band">
+        <div className="academy-band-copy">
+          <div className="eyebrow"><span className="eyebrow-line" /> THE ACADEMY EXPERIENCE</div>
+          <h2>One standard.<br /><em>Every stage of the journey.</em></h2>
+          <p>From the first application to the alumni record, the academy brings each part of the candidate journey into one organized experience. Candidates can follow their progress while authorized staff manage records, evaluations, and institutional operations.</p>
+          <a href="/track" className="academy-text-link">Follow your application <span>→</span></a>
+        </div>
+        <div className="principle-grid">
+          <article><span>01 / PURPOSE</span><h3>Service</h3><p>Put the mission and the community before personal recognition.</p></article>
+          <article><span>02 / CHARACTER</span><h3>Integrity</h3><p>Act with honesty, accountability, and respect at every stage.</p></article>
+          <article><span>03 / STANDARD</span><h3>Discipline</h3><p>Build consistent habits through responsibility and preparation.</p></article>
+          <article><span>04 / IMPACT</span><h3>Leadership</h3><p>Earn trust through sound judgment and example.</p></article>
+        </div>
+      </section>
+
       <section className="public-updates" id="updates">
-        <div className="updates-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> LATEST FROM THE ACADEMY</div><h2>Recruitment & announcements.</h2></div><a href="/register">Start your application <span>→</span></a></div>
-        {cycles.length > 0 ? <div className="cycle-grid">{cycles.map((cycle) => <article className="cycle-card" key={cycle.slug}><span className="cycle-status">APPLICATIONS OPEN</span><h3>{cycle.title}</h3><p>{cycle.description || "The Officer Candidate School is accepting applications for this recruitment cycle."}</p>{cycle.closesAt && <small>Closes {new Date(cycle.closesAt).toLocaleDateString()}</small>}<a href="/register">Create applicant account →</a></article>)}</div> : <p className="empty-updates">There are no open recruitment cycles at this time. Check back for the next announcement.</p>}
+        <div className="updates-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> OFFICIAL ACADEMY BULLETIN</div><h2>News from the academy.</h2></div><a href="/register">Begin your journey <span>→</span></a></div>
+        {cycles.length > 0 ? <div className="cycle-grid">{cycles.map((cycle) => <article className="cycle-card" key={cycle.slug}><span className="cycle-status">APPLICATIONS OPEN</span><h3>{cycle.title}</h3><p>{cycle.description || "The Officer Candidate School is accepting applications for this recruitment cycle."}</p>{cycle.closesAt && <small>Closes {new Date(cycle.closesAt).toLocaleDateString()}</small>}<a href="/register">Apply for this cycle →</a></article>)}</div> : <p className="empty-updates">No recruitment cycle is currently published. Please check this bulletin for the next official announcement.</p>}
         <div className="announcement-grid">{announcements.map((item) => <article className="announcement-card" key={item.slug}><span className="announcement-date">{item.publishedAt ? new Date(item.publishedAt).toLocaleDateString() : "ACADEMY UPDATE"}</span><h3>{item.title}</h3><p>{item.excerpt}</p></article>)}</div>
       </section>
+
       <footer><span>PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span>© {new Date().getFullYear()} OCS</span></footer>
     </main>
   );
