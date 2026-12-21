@@ -122,6 +122,8 @@ model User {
   reviewedCompletionClearances CompletionClearance[] @relation("CompletionClearanceReviewer")
   approvedGraduations GraduationRecord[] @relation("GraduationIssuer")
   approvedCommissions CommissioningRecord[] @relation("CommissioningApprover")
+  createdAlumniRecords AlumniRecord[] @relation("AlumniCreator")
+  updatedAlumniRecords AlumniRecord[] @relation("AlumniUpdater")
 
   @@index([status])
   @@map("users")
@@ -682,6 +684,7 @@ model CadetRecord {
   completionClearances CompletionClearance[]
   graduationRecord GraduationRecord?
   commissioningRecord CommissioningRecord?
+  alumniRecord AlumniRecord?
 
   @@index([batchId, status])
   @@map("cadet_records")
@@ -1204,4 +1207,34 @@ model CommissioningRecord {
   approvedBy User @relation("CommissioningApprover", fields: [approvedById], references: [id], onDelete: Restrict)
   @@index([commissionedAt])
   @@map("commissioning_records")
+}
+
+
+enum AlumniStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model AlumniRecord {
+  id              String       @id @default(cuid())
+  cadetId         String       @unique
+  alumniNumber    String       @unique
+  status          AlumniStatus @default(ACTIVE)
+  currentRank     String?
+  currentUnit     String?
+  currentPosition String?
+  bio             String?      @db.Text
+  createdById     String
+  updatedById     String?
+  activatedAt     DateTime     @default(now())
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  cadet            CadetRecord @relation(fields: [cadetId], references: [id], onDelete: Restrict)
+  createdBy        User        @relation("AlumniCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy        User?       @relation("AlumniUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([status, activatedAt])
+  @@index([currentUnit, status])
+  @@index([currentRank, status])
+  @@map("alumni_records")
 }
