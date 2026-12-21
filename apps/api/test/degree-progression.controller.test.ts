@@ -26,6 +26,7 @@ test("enrollment completion, registrar transcript and COR issuance use distinct 
   assert.deepEqual(required("complete"), ["training.manage"]);
   assert.deepEqual(required("registrarTranscript"), ["grades.read"]);
   assert.deepEqual(required("issueCor"), ["cor.manage"]);
+  assert.deepEqual(required("downloadRegistrarRequirementDocument"), ["registration.manage"]);
 });
 
 test("candidate self-service routes rely on authenticated identity, not registrar permissions", () => {
