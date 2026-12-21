@@ -361,3 +361,17 @@ The canonical Phase 19 branch now includes a candidate self-service transcript p
 - Preserves the API's explicit statement that no GPA, pass/fail decision, or official grading interpretation is applied without an approved grading policy.
 
 The page is included in the Phase 19 development branch. Browser/mobile acceptance and a dedicated web UI test remain outstanding. The latest candidate transcript page commit is awaiting its own CI run. No production changes were made.
+
+
+## 2M. Registrar transcript workspace (2026-12-21)
+
+The Phase 19 development branch now includes a staff-side academic transcript workspace.
+
+- Adds a registrar enrollment index endpoint protected by `grades.read`.
+- Returns a bounded list of at most 200 enrollments, newest first, with only candidate/program identity and enrollment metadata.
+- Explicitly excludes COR and document binary payloads from the index response.
+- Adds `/staff/degree-transcripts` for selecting an enrollment and viewing its transcript.
+- Adds a staff portal link to the registrar transcript workspace.
+- The workspace supports browser print / Save as PDF; a digitally signed server-generated official transcript remains outstanding.
+
+A dedicated service test asserts the enrollment index is bounded and selects no COR/PDF payload. Latest changes are awaiting CI. No production migration, data write, merge, or deployment was performed.
