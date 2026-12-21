@@ -82,3 +82,60 @@ test("alumni update rejects empty updates and invalid status filters", async () 
     (error: unknown) => error instanceof BadRequestException,
   );
 });
+
+
+test("candidate alumni lookup is scoped to the authenticated user ID", async () => {
+  const calls: any[] = [];
+  const prisma: any = {
+    cadetRecord: {
+      findUnique: async (args: any) => {
+        calls.push(args);
+        return { alumniRecord: { id: "alumni-owned", alumniNumber: "PMC-OCS-ALUM-2026-ABCD" } };
+      },
+    },
+  };
+  const service = new AlumniService(prisma);
+  const result = await service.mine("user-42");
+  assert.equal(result.id, "alumni-owned");
+  assert.deepEqual(calls[0].where, { userId: "user-42" });
+  assert.ok(calls[0].select.alumniRecord);
+});
+
+test("candidate alumni lookup returns not found when the account has no linked alumni record", async () => {
+  const prisma: any = { cadetRecord: { findUnique: async () => ({ alumniRecord: null }) } };
+  const service = new AlumniService(prisma);
+  const { NotFoundException } = await import("@nestjs/common");
+  await assert.rejects(
+    service.mine("user-without-alumni"),
+    (error: unknown) => error instanceof NotFoundException,
+  );
+});
+
+test("alumni profile updates are audited with the changed fields", async () => {
+  const calls: any[] = [];
+  const existing = {
+    id: "alumni-1",
+    cadet: { status: "GRADUATED", graduationRecord: { status: "ISSUED" } },
+  };
+  const prisma: any = {
+    alumniRecord: {
+      findUnique: async () => existing,
+      update: async (args: any) => { calls.push({ model: "update", args }); return { id: "alumni-1", ...args.data }; },
+    },
+    auditEvent: {
+      create: async (args: any) => { calls.push({ model: "audit", args }); return args.data; },
+    },
+    $transaction: async (callback: (tx: any) => Promise<unknown>) => callback(prisma),
+  };
+  const service = new AlumniService(prisma);
+  await service.update("alumni-1", { currentRank: " Captain ", bio: " Service record " }, "staff-7");
+  const update = calls.find((call) => call.model === "update");
+  assert.deepEqual(update.args.data, {
+    updatedById: "staff-7",
+    currentRank: "Captain",
+    bio: "Service record",
+  });
+  const audit = calls.find((call) => call.model === "audit");
+  assert.equal(audit.args.data.actorId, "staff-7");
+  assert.deepEqual(audit.args.data.metadata.changedFields, ["currentRank", "bio"]);
+});
