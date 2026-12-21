@@ -570,3 +570,31 @@ A dedicated repository branch has been created for the Phase 20 staging deployme
 Creating the Git branch did not create or modify any Render service, Neon database, environment variable, deployment, migration, or seed. The Render PostgreSQL instance remains unused for this project. The existing production API/web resources remain unchanged.
 
 **Current Phase 20 status:** code deployment branch prepared; Neon database isolation and staging hosting remain blockers. Public soft launch remains **NO-GO**.
+
+
+## 2W. Staging build and runtime contract verified (2026-12-21)
+
+The staging branch source configuration was inspected to avoid guessing Render build settings.
+
+### API service
+
+- Runtime: Node.js 22 or newer; repository package manager is pnpm 10.
+- Repository root is the monorepo root; pnpm workspace includes `apps/*` and `packages/*`.
+- Build path: install the frozen workspace lockfile, generate Prisma client, then run the API build.
+- Start command: `pnpm --filter @pmc-ocs/api start:prod`.
+- Required runtime configuration includes `DATABASE_URL`, `JWT_ACCESS_SECRET` (minimum 32 characters), and `WEB_ORIGIN`; Gmail OAuth sender variables are used by the configured notification integration.
+- API global prefix is `/api/v1`; CORS permits the configured `WEB_ORIGIN`.
+- Health route is expected at the existing configured health endpoint `/api/v1/health`.
+
+### Web service
+
+- The Next.js app is configured with `output: "export"`, so the web deployment is a static export, not a long-running Next.js server.
+- Build command: `pnpm --filter @pmc-ocs/web build` after workspace dependencies are installed.
+- Build-time public configuration includes `NEXT_PUBLIC_API_URL` (full API base URL including `/api/v1`) and `NEXT_PUBLIC_APP_NAME`.
+- The static export should be published from the Next.js export output directory (normally `apps/web/out`); verify the actual build artifact before configuring the static-site publish directory.
+
+### Database safety
+
+The Prisma datasource reads `DATABASE_URL`. The migration command available in the API workspace is `pnpm --filter @pmc-ocs/api db:migrate:deploy`; do not run it until the staging-only Neon target is positively identified. Seed commands are likewise withheld until the same isolation check passes.
+
+No Render service, environment variable, Neon branch, deployment, migration, or seed was created or changed during this source-contract review. The staging branch remains `staging/phase-20-neon` at `9b91f916113d99e7222830054f8fc0fc63946190`.
