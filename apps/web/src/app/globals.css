@@ -298,3 +298,56 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #c6a4
 .staff-workspace-card a:hover span{transform:translateX(4px)}
 @media(max-width:900px){.staff-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.staff-dashboard-intro{align-items:flex-start;flex-direction:column}.staff-workspace-grid{grid-template-columns:1fr}.staff-workspace-card{min-height:190px;padding:21px}}
+
+
+/* Phase 20 — candidate self-service dashboard */
+.candidate-dashboard .candidate-welcome{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:7vw;align-items:center;
+  padding:68px 0 55px;border-bottom:1px solid #e4dacc
+}
+.candidate-dashboard .candidate-welcome h1{font-size:clamp(52px,6vw,78px);margin:22px 0 18px;color:#421923}
+.candidate-dashboard .candidate-welcome h1 em{color:#9b783d}
+.candidate-dashboard .candidate-welcome .hero-description{color:#75696a;max-width:560px}
+.candidate-identity{
+  display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:205px;
+  padding:27px;background:linear-gradient(145deg,#481923,#35131b);border:1px solid rgba(197,161,90,.55);
+  box-shadow:0 20px 48px rgba(56,20,28,.13);color:#fff8ed
+}
+.candidate-identity .form-kicker{margin:0;color:#d7b66c}
+.candidate-identity>strong{font-family:'Playfair Display',serif;font-size:25px;font-weight:500;line-height:1.2;margin-top:10px}
+.candidate-identity>span{font-size:11px;color:#e8d9c6}
+.candidate-identity>small{font-size:8px;letter-spacing:1px;color:#d4bd92;margin-top:auto}
+.candidate-identity .submit-button{margin-top:8px;max-width:100%;background:#f2e6cf;color:#421923;border-color:#dfc58e}
+.candidate-identity .submit-button span{color:#8a642c}
+.candidate-portal-intro{display:flex;justify-content:space-between;align-items:end;gap:30px;padding:48px 0 20px}
+.candidate-portal-intro .form-kicker{margin:0}
+.candidate-portal-intro h2,.candidate-help-band h2{
+  font-family:'Playfair Display',serif;font-size:clamp(29px,3vw,38px);font-weight:500;color:#421923;margin:10px 0 0
+}
+.candidate-portal-intro>p{max-width:480px;font-size:10px;line-height:1.9;color:#786d68;margin:0}
+.candidate-service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;padding:0 0 54px}
+.candidate-service-card{
+  display:flex;flex-direction:column;min-height:220px;padding:24px;background:#fffdf8;
+  border:1px solid #e6dccd;box-shadow:0 12px 32px rgba(56,20,28,.04);
+  transition:transform .2s,border-color .2s,box-shadow .2s
+}
+.candidate-service-card:hover{transform:translateY(-3px);border-color:#cdb47e;box-shadow:0 18px 38px rgba(56,20,28,.08)}
+.candidate-service-card h2{font-family:'Playfair Display',serif;font-size:24px;font-weight:500;color:#421923;margin:18px 0 9px}
+.candidate-service-card p{font-size:10px;line-height:1.85;color:#786d68;margin:0 0 22px}
+.candidate-service-card>a{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:13px;border-top:1px solid #eee5d7;color:#765327;font-size:9px;font-weight:700;text-decoration:none}
+.candidate-service-card>a span{font-size:16px;transition:transform .18s}
+.candidate-service-card>a:hover span{transform:translateX(4px)}
+.candidate-help-band{display:grid;grid-template-columns:minmax(220px,.65fr) minmax(0,1.35fr);gap:35px;align-items:center;padding:28px 30px;margin:0 0 45px;background:#eee6d9;border:1px solid #e1d4bf}
+.candidate-help-band .form-kicker{margin:0}
+.candidate-help-band h2{font-size:27px}
+.candidate-help-band p{font-size:10px;line-height:1.9;color:#746965;margin:0}
+@media(max-width:900px){.candidate-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.candidate-dashboard .candidate-welcome{gap:4vw}}
+@media(max-width:760px){
+ .candidate-dashboard .candidate-welcome{grid-template-columns:1fr;padding:43px 0 32px;gap:28px}
+ .candidate-dashboard .candidate-welcome h1{font-size:56px}
+ .candidate-identity{min-height:175px}
+ .candidate-portal-intro{align-items:flex-start;flex-direction:column;gap:10px;padding-top:35px}
+ .candidate-service-grid{grid-template-columns:1fr;gap:11px;padding-bottom:35px}
+ .candidate-service-card{min-height:180px;padding:21px}
+ .candidate-help-band{grid-template-columns:1fr;gap:13px;padding:22px 19px}
+}
