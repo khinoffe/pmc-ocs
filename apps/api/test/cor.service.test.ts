@@ -61,7 +61,7 @@ test("COR issuance stores PDF bytes and writes an audit event in one transaction
   assert.equal(result.id, "cor-1");
   assert.equal(created.length, 1);
   assert.equal(Buffer.from(created[0].pdfContent).toString(), "%PDF-1.7 sample");
-  assert.match(created[0].corNumber, /^COR-\\d{4}-[A-F0-9]{8}$/);
+  assert.match(created[0].corNumber, /^COR-\d{4}-[A-F0-9]{8}$/);
   assert.equal(created[0].issuedById, "registrar-1");
 });
 
