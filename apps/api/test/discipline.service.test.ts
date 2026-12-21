@@ -104,6 +104,14 @@ test("subject-facing case detail omits internal investigation and evidence recor
   assert.equal("assignee" in detail, false);
 });
 
+test("subject-facing case detail handles a missing hearing relation safely", async () => {
+  const { service } = makeService({ record: makeCase({ status: "DECIDED", decidedAt: new Date(), hearings: undefined }) });
+  const detail = await service.detail("case-1", "subject-1") as Record<string, unknown>;
+  assert.deepEqual(detail.hearings, []);
+  assert.equal("events" in detail, false);
+  assert.equal("evidence" in detail, false);
+});
+
 test("only assigned investigators can upload bounded private evidence", async () => {
   const { service, calls } = makeService({ permissions: ["discipline.investigate"] });
   const file = { originalname: "evidence.pdf", mimetype: "application/pdf", size: 12, buffer: Buffer.from("%PDF-private") };
