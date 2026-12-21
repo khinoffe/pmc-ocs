@@ -7,6 +7,9 @@ export class AlumniService {
   constructor(private readonly prisma: PrismaService) {}
 
   list(q = "", status?: "ACTIVE" | "INACTIVE") {
+    if (status && status !== "ACTIVE" && status !== "INACTIVE") {
+      throw new BadRequestException("Status must be ACTIVE or INACTIVE.");
+    }
     return this.prisma.alumniRecord.findMany({
       where: {
         ...(status ? { status } : {}),
@@ -114,8 +117,17 @@ export class AlumniService {
     },
     actorId: string,
   ) {
-    if (!(await this.prisma.alumniRecord.findUnique({ where: { id } }))) {
-      throw new NotFoundException("Alumni record not found.");
+    const existing = await this.prisma.alumniRecord.findUnique({
+      where: { id },
+      include: { cadet: { include: { graduationRecord: true } } },
+    });
+    if (!existing) throw new NotFoundException("Alumni record not found.");
+    if (dto.status === "ACTIVE" && (
+      existing.cadet.status !== "GRADUATED" ||
+      !existing.cadet.graduationRecord ||
+      existing.cadet.graduationRecord.status !== "ISSUED"
+    )) {
+      throw new ConflictException("An alumni record can only be active while its graduation record remains issued.");
     }
 
     const data: Record<string, unknown> = { updatedById: actorId };
