@@ -175,7 +175,8 @@ export class DegreeProgressionService {
       where: { status: { in: ["SUBMITTED", "UNDER_REVIEW", "FOR_CORRECTION"] } },
       orderBy: { submittedAt: "asc" },
       include: { applicant: { select: { id: true, robloxUsername: true, displayName: true, email: true } },
-        targetProgram: true, previousEnrollment: { include: { program: true } },
+        targetProgram: { include: { admissionRequirements: { where: { isActive: true }, orderBy: { code: "asc" } } } },
+        previousEnrollment: { include: { program: true } },
         submissions: {
           orderBy: { createdAt: "asc" },
           select: {
