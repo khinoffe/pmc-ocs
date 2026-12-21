@@ -260,6 +260,18 @@ export class DegreeProgressionService {
     });
   }
 
+  async registrarEnrollments() {
+    return this.prisma.academicEnrollment.findMany({
+      orderBy: { startedAt: "desc" },
+      take: 200,
+      select: {
+        id: true, enrollmentNumber: true, degreeLevel: true, status: true, startedAt: true, completedAt: true,
+        student: { select: { id: true, displayName: true, robloxUsername: true } },
+        program: { select: { id: true, code: true, name: true } },
+      },
+    });
+  }
+
   async transcript(enrollmentId: string, requesterId: string, staffAccess = false) {
     const enrollment = await this.prisma.academicEnrollment.findUnique({
       where: { id: enrollmentId },
