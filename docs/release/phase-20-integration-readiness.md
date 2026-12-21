@@ -683,3 +683,40 @@ The workflow is scoped to the staging branch, uses Node 22 and pnpm 10.0.0, gene
 - [ ] Confirm API health and browser rendering.
 
 The GitHub Actions run-list query returned zero runs at the time of this update. Therefore, this is a prepared automation step, not a successful lockfile generation. No Render build configuration was changed, no migration or seed was run, and production remains untouched. Phase 20 remains **NO-GO for public soft launch**.
+
+
+## 2AA. Staging lockfile and first successful deployments (2026-12-21)
+
+The staging lockfile automation was corrected and its second run completed successfully.
+
+- Corrected workflow commit: `77297aafc2e361816641b98aa1a31778e879f5e0`.
+- GitHub Actions workflow run #2 completed with conclusion `success`.
+- The workflow generated and committed the root `pnpm-lock.yaml`.
+- Lockfile commit: `236a238c6ff6fa7b3d4c78a1e2aedd1e25d8cc9e`.
+- Lockfile format: pnpm lockfile version 9.0; it includes importers for the workspace projects.
+
+Fresh Render deployments were triggered from that exact staging commit:
+
+| Service | Deployment | Result |
+|---|---|---|
+| `pmc-ocs-staging-api` | `dep-dckiff2fngtc7390suj0` | Live |
+| `pmc-ocs-staging-web` | `dep-dckiffivcj2c73bgcbb0` | Live |
+
+The API build completed dependency installation, Prisma Client generation, and Nest build. Runtime logs confirm the Nest application started successfully and Render marked the API service live. The static website completed the Next.js production build, generated all 34 static pages, exported the static site, and Render marked the deployment live.
+
+The prior missing-lockfile build failure is resolved. The static-site install phase now uses pnpm rather than the previous npm default.
+
+### Remaining acceptance limits
+
+- [x] Root pnpm lockfile generated and committed on the staging branch.
+- [x] Staging API deployment is live from commit `236a238c6ff6fa7b3d4c78a1e2aedd1e25d8cc9e`.
+- [x] Staging website deployment is live from the same commit.
+- [x] API process startup and route registration confirmed in Render logs.
+- [ ] Verify the health endpoint response and public website in an actual browser session.
+- [ ] Confirm no blank screen, missing assets, client-side exceptions, or API CORS/runtime errors.
+- [ ] Apply the selected Phase 14–19 migration chain to the isolated Neon staging branch only after migration order and seed safety are reviewed.
+- [ ] Verify staging email, COR/transcript downloads, candidate/staff journeys, security/privacy, and mobile/desktop acceptance.
+
+The successful deployments resolve the previous infrastructure build blocker, but they do not by themselves certify browser rendering or end-to-end application behavior. The reported white-screen issue therefore remains open pending browser acceptance.
+
+No feature PR was merged. No production service, production database, production environment variable, production migration, seed, or deployment was changed. Phase 20 remains **NO-GO for public soft launch**.
