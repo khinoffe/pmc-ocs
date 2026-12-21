@@ -598,3 +598,35 @@ The staging branch source configuration was inspected to avoid guessing Render b
 The Prisma datasource reads `DATABASE_URL`. The migration command available in the API workspace is `pnpm --filter @pmc-ocs/api db:migrate:deploy`; do not run it until the staging-only Neon target is positively identified. Seed commands are likewise withheld until the same isolation check passes.
 
 No Render service, environment variable, Neon branch, deployment, migration, or seed was created or changed during this source-contract review. The staging branch remains `staging/phase-20-neon` at `9b91f916113d99e7222830054f8fc0fc63946190`.
+
+
+## 2X. Dedicated Neon and Render staging resources provisioned (2026-12-21)
+
+The owner authorized creation of separate staging hosting resources. The following resources have now been created:
+
+| Resource | Identifier / URL | Configuration |
+|---|---|---|
+| Neon staging branch | `staging-phase-20` / `br-dry-tree-bimqawze` | Child of production branch `br-floral-hall-bi7a66j5`; PostgreSQL 18; ready; not default |
+| Render staging API | `srv-dcki9jm1egvs73erg2qg` | `pmc-ocs-staging-api`; Singapore; free; branch `staging/phase-20-neon`; auto-deploy off; health path `/api/v1/health` |
+| Render staging web | `srv-dcki9lifngtc73909v90` | `pmc-ocs-staging-web`; static site; branch `staging/phase-20-neon`; auto-deploy off; publish path `apps/web/out` |
+
+The API's staging-only environment configuration has been saved without triggering an environment-variable deploy: Neon `DATABASE_URL`, a newly generated staging-only `JWT_ACCESS_SECRET`, and `WEB_ORIGIN=https://pmc-ocs-staging-web.onrender.com`. The database connection string and secret are intentionally not recorded in this document. The static site has `NEXT_PUBLIC_API_URL=https://pmc-ocs-staging-api.onrender.com/api/v1` and `NEXT_PUBLIC_APP_NAME=PMC | Officer Candidate School`.
+
+### Deployment observation
+
+The initial service-creation deployments failed. A manual retry was triggered for both services after API environment configuration was saved. At the time of this update, Render reports both retry deployments as `build_in_progress`. The Render log retrieval endpoint returned HTTP 503 (log retrieval unavailable), so the build output and final outcome cannot yet be verified.
+
+### Safety and acceptance status
+
+- [x] Dedicated Neon child branch created and confirmed ready.
+- [x] Key staging data tables checked; users, applications, cadet records, personnel records, and staff invitations each contain zero rows.
+- [x] Separate staging API and static website resources created.
+- [x] Staging API database URL, JWT secret, and web origin configured without reading or changing production environment variables.
+- [x] Static website public API URL and app name configured.
+- [ ] API and web builds complete successfully and service health is verified.
+- [ ] Apply the Phase 14–19 Prisma migrations to the isolated staging branch.
+- [ ] Seed staging roles/permissions and approved program/phase catalog; do not seed invented curriculum or grading rules.
+- [ ] Configure and verify staging email provider using PMC OCS-specific credentials.
+- [ ] Complete mobile/desktop browser and end-to-end acceptance.
+
+No feature PR was merged. No production Neon branch, production Render service, production environment variable, production migration, seed, or deployment was changed. Phase 20 remains **NO-GO for public soft launch**.
