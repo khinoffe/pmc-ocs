@@ -293,3 +293,27 @@ Transcript calculation is intentionally descriptive: aggregate percentages are t
 - [ ] Security/privacy review and owner approval.
 
 This passing CI result is isolated to the PR branch and disposable CI database. It does not mean the PRs are merged, deployed, or validated against production Neon. Release status remains **NO-GO**.
+
+
+## 2H. Admission document retrieval and candidate/registrar workflow UI (2026-12-21)
+
+The canonical Phase 19 branch has now received additional admission-document handling and UI work:
+
+- Candidate and registrar document download routes were added. Candidate access is restricted to the owning application; registrar access requires `registration.manage`.
+- Download tests cover candidate ownership, registrar access, missing submissions, missing stored bytes, and controller permission metadata.
+- Registrar queue selection now returns document metadata only; binary `content` and internal `storageKey` are excluded from the queue response. A focused test asserts this selection contract.
+- Registrar page `/staff/degree-applications` supports queue review, file download, per-document accept/reject, and application approval/correction/rejection.
+- Candidate page `/candidate/degree-applications` supports program selection, application creation, PDF/PNG/JPEG upload (5 MB client-side limit, with server-side validation authoritative), document download, application submission, and status/COR display.
+
+The prior document-upload security test suite passed in quality workflow `50800689170`. The document-download and registrar queue changes passed quality workflow `50801747482` on the then-current PR #39 head. The newest candidate/registrar UI commits are awaiting a fresh quality workflow result at the time of this update.
+
+### Remaining gates
+
+- [ ] Confirm latest PR #39 quality workflow after candidate UI changes.
+- [ ] Browser acceptance of candidate and registrar flows on mobile and desktop.
+- [ ] Confirm candidate API response payloads and large-file behavior against staging.
+- [ ] Verify COR issuance, generation/branding, and candidate/registrar download in staging.
+- [ ] Verify email notifications and operational recovery in staging.
+- [ ] Security/privacy review and owner approval.
+
+This work remains on draft PR #39, stacked on the preceding draft phases. No PR was merged, no production migration or seed was run, and no Render deployment or production database configuration was changed. Release status remains **NO-GO**.
