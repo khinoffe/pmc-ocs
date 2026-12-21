@@ -16,5 +16,6 @@ test("registrar degree queue selects document metadata without binary content", 
   assert.equal(submissionSelect.storageKey, undefined);
   assert.equal(submissionSelect.fileName, true);
   assert.equal(submissionSelect.requirement.select.title, true);
+  assert.equal(args.include.targetProgram.include.admissionRequirements.where.isActive, true);
   assert.equal(args.take, 100);
 });
