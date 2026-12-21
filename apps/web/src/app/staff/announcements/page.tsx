@@ -86,7 +86,7 @@ export default function StaffAnnouncementsPage() {
     <main className="site-shell staff-page">
       <nav className="topbar">
         <a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>RECRUITMENT OPERATIONS</small></span></a>
-        <div className="staff-nav" aria-label="Staff workspace navigation"><a href="/staff/applications">Applications</a><a href="/staff/personnel">Personnel</a><a href="/staff/academics">Academics</a><a href="/staff/announcements">Announcements</a><a href="/staff/screening">Screening</a><a href="/">Public portal ↗</a></div>
+        <div className="staff-nav" aria-label="Staff workspace navigation"><a href="/staff">Overview</a><a href="/staff/applications">Applications</a><a href="/staff/personnel">Personnel</a><a href="/staff/academics">Academics</a><a href="/staff/announcements">Announcements</a><a href="/staff/screening">Screening</a><a href="/">Public portal ↗</a></div>
       </nav>
       <section className="staff-heading">
         <div><div className="eyebrow"><span className="eyebrow-line" /> STAFF WORKSPACE</div><h1>Public notices.<br /><em>Managed here.</em></h1><p className="hero-description">Create, edit, publish, and schedule the announcements displayed on the public recruitment homepage.</p></div>
