@@ -418,3 +418,22 @@ The Phase 19 branch has now been extended with additional assertions:
 Test commit: `ae67b23f3a78847b18dd4db9525e8efe381bceb2` on `feature/phase-19-alumni-port`, PR #39. A new commit-specific CI run had not yet appeared at the time this note was recorded; these additional assertions are therefore **pending CI**, not yet counted as passed.
 
 No merge, production migration, seed, database/provider change, or deployment was performed.
+
+
+## 2P. Confidential discipline access review (2026-12-21)
+
+A focused source review of the discipline service/controller confirmed several existing controls: global JWT and permission guards; subject/reporter/assigned-user case scoping; separate decision permissions for ordinary versus major/critical cases; independent appeal review; assigned-investigator/oversight evidence handling; evidence lookup scoped by both case ID and evidence ID; and private/no-store response headers for evidence downloads.
+
+The review also added regression coverage on the Phase 19 cumulative branch:
+- A subject who also holds broad `discipline.assign` permission still receives the redacted subject-facing detail view.
+- A reporting party who also holds broad `discipline.assign` permission still receives the redacted reporter-facing detail view.
+- An ordinary user’s case-list query is constrained to cases they reported, are subject to, or are assigned.
+- Evidence retrieval is asserted to constrain the database lookup by both case ID and evidence ID.
+
+Test commit: `cc972e03acc7d32eb739ecfca92e34b068256aa4` on PR #39. The commit-specific workflow had not appeared at the time this section was written; these new tests are pending CI and are not counted as passed.
+
+### Review limitation
+
+This is a source-level authorization review plus automated regression additions. It is not a live penetration test, does not validate production role assignments, and does not replace deployed endpoint tests with separate non-production accounts. A complete permissions matrix and staging/browser verification remain open.
+
+No production changes, merges, or deployments were performed.
