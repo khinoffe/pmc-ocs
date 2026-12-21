@@ -199,3 +199,33 @@ The canonical port chain has continued beyond Phase 17:
 - The Phase 18 failure must be corrected and rerun before PR #39 can be treated as validated. It is a Phase 17 discipline test/implementation issue, not evidence that Phase 19 passed or failed.
 
 The earlier PR #25–#28 alternate stack remains untouched. Continue using the canonical port chain only: PR #32 → #33 → #36 → #37 → #38 → #39. Do not merge or deploy until each prerequisite is accepted and the entire selected migration chain passes staging and feature-specific tests.
+
+
+## 2E. Discipline case-detail regression fix and Phase 20 validation state (2026-12-21)
+
+The Phase 18 quality failure was traced to the subject-safe case-detail serializer mapping `record.hearings` when older test fixtures (and any compatible record shape without the optional relation) omit that property.
+
+- Fixed in Phase 17 branch `feature/phase-17-hearings-port`: candidate-safe serialization now uses `(record.hearings ?? []).map(...)`, returning an empty hearing list when no relation is present.
+- Added a regression test in `apps/api/test/discipline.service.test.ts` for a subject-facing case detail with `hearings: undefined`; it also asserts internal events and evidence remain excluded.
+- The same defensive service fix was applied to the Phase 18 and Phase 19 branches so each draft stack has the correction in its own tree.
+- Latest CI runs are in progress/queued for the updated Phase 17, Phase 18 and Phase 19 heads. No green result is claimed until all workflow jobs complete.
+- The earlier failing run's Prisma generation, schema validation and isolated migration stage passed; API unit tests stopped the workflow before typecheck, API build, integration suites and web build. These must all complete successfully on the corrected commits.
+
+### Phase 20 current execution status
+
+**Release status remains NO-GO.** The failure has a targeted code correction and regression coverage, but end-to-end acceptance is still outstanding.
+
+Canonical draft chain under validation:
+`#32 → #33 → #36 → #37 → #38 → #39`
+
+Immediate gates:
+1. [ ] Corrected Phase 17 CI passes, including the new missing-hearing regression test.
+2. [ ] Phase 18 CI passes on the updated base/head.
+3. [ ] Phase 19 CI passes on the updated base/head.
+4. [ ] Full selected migration chain validates on a clean disposable PostgreSQL database.
+5. [ ] Add/verify dedicated tests for Phase 14 degree progression/COR, Phase 15 transcript, Phase 16 attendance, Phase 18 clearance/graduation/commissioning, and Phase 19 alumni eligibility/access.
+6. [ ] Browser acceptance on mobile and desktop with non-production accounts.
+7. [ ] Staging email delivery, COR/transcript download, and operational recovery checks.
+8. [ ] Explicit owner approval before any production migration, merge, or deployment.
+
+No production data, database configuration, Render service, or live deployment has been changed by this correction.
