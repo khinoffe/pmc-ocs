@@ -55,8 +55,15 @@ export class DegreeProgressionService {
     return this.prisma.degreeApplication.findMany({
       where: { userId }, orderBy: { createdAt: "desc" },
       include: { targetProgram: true, previousEnrollment: { include: { program: true } },
-        submissions: { include: { requirement: true }, orderBy: { createdAt: "asc" } },
-        enrollment: { include: { cor: true } } },
+        submissions: {
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true, requirementId: true, fileName: true, mimeType: true, sizeBytes: true,
+            status: true, reviewedAt: true, reviewNotes: true, createdAt: true,
+            requirement: { select: { id: true, code: true, title: true, description: true, isRequired: true } },
+          },
+        },
+        enrollment: { include: { cor: { select: { corNumber: true, verificationCode: true, status: true, issuedAt: true } } } } },
     });
   }
 
@@ -125,6 +132,27 @@ export class DegreeProgressionService {
     });
   }
 
+  async downloadRequirementDocument(submissionId: string, requesterId: string, staffAccess = false) {
+    const submission = await this.prisma.degreeRequirementSubmission.findUnique({
+      where: { id: submissionId },
+      include: { application: { select: { userId: true, applicationNumber: true } } },
+    });
+    if (!submission) throw new NotFoundException("Admission document not found.");
+    if (!staffAccess && submission.application.userId !== requesterId) {
+      throw new ForbiddenException("You can only download documents from your own application.");
+    }
+    if (!submission.content) throw new NotFoundException("The stored document content is unavailable.");
+    const safeName = String(submission.fileName || "admission-document")
+      .replace(/[^a-zA-Z0-9._-]/g, "_")
+      .slice(0, 120) || "admission-document";
+    return {
+      fileName: safeName,
+      mimeType: submission.mimeType,
+      content: Buffer.from(submission.content),
+      applicationNumber: submission.application.applicationNumber,
+    };
+  }
+
   async submitApplication(userId: string, applicationId: string) {
     const application = await this.prisma.degreeApplication.findUnique({
       where: { id: applicationId },
@@ -147,8 +175,16 @@ export class DegreeProgressionService {
       where: { status: { in: ["SUBMITTED", "UNDER_REVIEW", "FOR_CORRECTION"] } },
       orderBy: { submittedAt: "asc" },
       include: { applicant: { select: { id: true, robloxUsername: true, displayName: true, email: true } },
-        targetProgram: true, previousEnrollment: { include: { program: true } },
-        submissions: { include: { requirement: true }, orderBy: { createdAt: "asc" } } },
+        targetProgram: { include: { admissionRequirements: { where: { isActive: true }, orderBy: { code: "asc" } } } },
+        previousEnrollment: { include: { program: true } },
+        submissions: {
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true, requirementId: true, fileName: true, mimeType: true, sizeBytes: true,
+            status: true, reviewedAt: true, reviewNotes: true, createdAt: true,
+            requirement: { select: { id: true, code: true, title: true, description: true, isRequired: true } },
+          },
+        } },
       take: 100,
     });
   }
@@ -221,6 +257,18 @@ export class DegreeProgressionService {
       }, select: { id: true, corNumber: true, verificationCode: true, status: true, issuedAt: true, enrollmentId: true } });
       await tx.auditEvent.create({ data: { actorId, action: "COR_ISSUED", targetType: "CorRecord", targetId: cor.id } });
       return cor;
+    });
+  }
+
+  async registrarEnrollments() {
+    return this.prisma.academicEnrollment.findMany({
+      orderBy: { startedAt: "desc" },
+      take: 200,
+      select: {
+        id: true, enrollmentNumber: true, degreeLevel: true, status: true, startedAt: true, completedAt: true,
+        student: { select: { id: true, displayName: true, robloxUsername: true } },
+        program: { select: { id: true, code: true, name: true } },
+      },
     });
   }
 
