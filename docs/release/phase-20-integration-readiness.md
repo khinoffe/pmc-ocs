@@ -335,3 +335,16 @@ Review of the registrar page found that its approval button was initially checki
 The registrar queue now includes active program requirement definitions (without file bytes), and the page checks every active required requirement against an ACCEPTED submission before enabling approval. Missing required documents are displayed explicitly. A focused queue-selection test verifies the active requirement relation is loaded while binary columns remain excluded.
 
 This follow-up is part of the latest unvalidated PR #39 changes. It must pass CI and browser acceptance before the registrar workflow can be considered ready.
+
+
+## 2K. Separate public homepage and authentication page (2026-12-21)
+
+A route audit found the public homepage still contained the login form and session-restoration logic, contrary to the product requirement that the homepage remain an informational public landing page.
+
+The Phase 19 branch now:
+- Removes credential inputs, login/logout actions, and authenticated workspace rendering from `/`.
+- Keeps public academy messaging, recruitment cycles, announcements, and public navigation on the homepage.
+- Adds a dedicated `/login` page for candidate and staff authentication, session restoration, role-aware workspace links, and sign-out.
+- Adds a direct candidate degree-applications link and registrar degree-review link in the authenticated workspace where the corresponding roles are present.
+
+The route change is included in the latest Phase 19 development branch. Quality CI and browser/mobile acceptance are required before this behavior can be accepted. This does not change the production homepage or deployment.
