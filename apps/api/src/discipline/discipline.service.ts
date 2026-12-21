@@ -99,7 +99,7 @@ export class DisciplineService {
         closedAt: record.closedAt,
         createdAt: record.createdAt,
         updatedAt: record.updatedAt,
-        hearings: record.hearings.map((hearing) => ({
+        hearings: (record.hearings ?? []).map((hearing) => ({
           id: hearing.id, scheduledAt: hearing.scheduledAt, location: hearing.location,
           agenda: hearing.agenda, status: hearing.status, outcome: hearing.outcome,
           completedAt: hearing.completedAt,
