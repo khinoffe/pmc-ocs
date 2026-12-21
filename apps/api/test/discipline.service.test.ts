@@ -46,11 +46,12 @@ function makeService(options: { permissions?: string[]; record?: Record<string, 
     },
     disciplineCase: {
       findUnique: async () => record,
+      findMany: async (args: any) => { calls.push({ model: "disciplineCase.findMany", args }); return []; },
       update: async (args: any) => { calls.push({ model: "disciplineCase.update", args }); return { id: "case-1", ...args.data }; },
     },
     disciplineEvidence: {
       create: async (args: any) => { calls.push({ model: "disciplineEvidence.create", args }); return { id: "evidence-2", ...args.data, content: undefined }; },
-      findFirst: async () => ({ id: "evidence-1", label: "Private attachment.pdf", mimeType: "application/pdf", sizeBytes: 12, content: Buffer.from("%PDF-private") }),
+      findFirst: async (args: any) => { calls.push({ model: "disciplineEvidence.findFirst", args }); return { id: "evidence-1", label: "Private attachment.pdf", mimeType: "application/pdf", sizeBytes: 12, content: Buffer.from("%PDF-private") }; },
     },
     disciplineCaseEvent: {
       create: async (args: any) => { calls.push({ model: "disciplineCaseEvent.create", args }); return args.data; },
@@ -196,3 +197,48 @@ test("the reporting party cannot issue a decision even with decision permissions
   );
 });
 
+
+
+test("a subject with broad assignment permissions still receives a redacted case detail", async () => {
+  const { service } = makeService({
+    permissions: ["discipline.read", "discipline.assign"],
+    record: makeCase({ status: "DECIDED", decidedAt: new Date() }),
+  });
+  const detail = await service.detail("case-1", "subject-1") as Record<string, unknown>;
+  assert.equal("events" in detail, false);
+  assert.equal("evidence" in detail, false);
+  assert.equal("reporter" in detail, false);
+  assert.equal("assignee" in detail, false);
+  assert.equal("decision" in detail, false);
+});
+
+test("a reporting party with broad assignment permissions still receives a redacted case detail", async () => {
+  const { service } = makeService({
+    permissions: ["discipline.read", "discipline.assign"],
+    record: makeCase({ status: "DECIDED", decidedAt: new Date() }),
+  });
+  const detail = await service.detail("case-1", "reporter-1") as Record<string, unknown>;
+  assert.equal("events" in detail, false);
+  assert.equal("evidence" in detail, false);
+  assert.equal("reporter" in detail, false);
+  assert.equal("assignee" in detail, false);
+  assert.equal("decision" in detail, false);
+});
+
+test("case list scopes an ordinary user to cases they report, are subject to, or are assigned", async () => {
+  const { service, calls } = makeService({ permissions: ["discipline.read"] });
+  await service.list("candidate-1");
+  const where = calls.find((call) => call.model === "disciplineCase.findMany")?.args.where;
+  assert.deepEqual(where.OR, [
+    { reporterId: "candidate-1" },
+    { subjectId: "candidate-1" },
+    { assignedToId: "candidate-1" },
+  ]);
+});
+
+test("evidence retrieval is constrained to both the case and evidence identifiers", async () => {
+  const { service, calls } = makeService({ permissions: ["discipline.investigate"] });
+  await service.downloadEvidence("case-1", "evidence-1", "investigator-1");
+  const lookup = calls.find((call) => call.model === "disciplineEvidence.findFirst");
+  assert.deepEqual(lookup?.args.where, { id: "evidence-1", caseId: "case-1" });
+});
