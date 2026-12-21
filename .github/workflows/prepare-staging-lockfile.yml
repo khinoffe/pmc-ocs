@@ -44,12 +44,16 @@ jobs:
 
       - name: Commit lockfile if changed
         run: |
-          if git diff --quiet -- pnpm-lock.yaml; then
-            echo "Lockfile is already current."
+          if [ ! -f pnpm-lock.yaml ]; then
+            echo "::error::pnpm-lock.yaml was not generated."
+            exit 1
+          fi
+          git add pnpm-lock.yaml
+          if git diff --cached --quiet -- pnpm-lock.yaml; then
+            echo "Lockfile is already committed and current."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pnpm-lock.yaml
           git commit -m "build: generate pnpm workspace lockfile for staging"
           git push origin HEAD:staging/phase-20-neon
