@@ -202,3 +202,61 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #c6a4
  .principle-grid h3{font-size:23px}
  .principle-grid p{font-size:9px}
 }
+
+
+/* Phase 20 — shared staff and candidate workspace refinement */
+.staff-page{padding-left:clamp(22px,6.2vw,96px);padding-right:clamp(22px,6.2vw,96px)}
+.staff-page .topbar{
+  position:sticky;top:0;z-index:20;margin:0 calc(clamp(22px,6.2vw,96px)*-1);
+  padding:0 clamp(22px,6.2vw,96px);background:rgba(246,242,233,.94);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(56,20,28,.12)
+}
+.staff-page .staff-nav{
+  min-width:0;max-width:65%;overflow-x:auto;overscroll-behavior-x:contain;
+  scrollbar-width:none;white-space:nowrap;padding:8px 1px
+}
+.staff-page .staff-nav::-webkit-scrollbar{display:none}
+.staff-page .staff-nav a{
+  display:inline-flex;align-items:center;min-height:38px;padding:0 11px;
+  border:1px solid transparent;border-radius:2px;transition:background .18s,border-color .18s,color .18s
+}
+.staff-page .staff-nav a:hover,.staff-page .staff-nav a:focus-visible{
+  background:#eee5d7;border-color:#dfcfad;color:#6c4a21
+}
+.staff-page .staff-heading{border-bottom:1px solid var(--line);margin-bottom:25px}
+.staff-page .staff-heading .hero-description{max-width:610px}
+.staff-page .queue-count{border:1px solid rgba(197,161,90,.42);box-shadow:0 14px 35px rgba(56,20,28,.12)}
+.staff-page .personnel-panel,.staff-page .personnel-create,.staff-page .announcement-editor,
+.staff-page .application-review-card{
+  border-color:#e3d8c7;border-radius:3px;box-shadow:0 12px 34px rgba(56,20,28,.045)
+}
+.staff-page .personnel-panel-head{align-items:center}
+.staff-page .personnel-table thead{background:#f5f0e7}
+.staff-page .personnel-table th{color:#806b52}
+.staff-page .personnel-table tbody tr{transition:background .16s}
+.staff-page .personnel-table tbody tr:hover{background:#fbf8f1}
+.staff-page .personnel-table tbody tr[onClick]{cursor:pointer}
+.staff-page input:not([type=checkbox]),.staff-page select,.staff-page textarea{
+  border-radius:2px;transition:border-color .16s,box-shadow .16s,background .16s
+}
+.staff-page input:not([type=checkbox]):focus,.staff-page select:focus,.staff-page textarea:focus{
+  border-color:#b18a45;outline:none;box-shadow:0 0 0 3px rgba(197,161,90,.15);background:#fffdf8
+}
+.staff-page button:disabled{opacity:.52;cursor:not-allowed}
+.staff-page .secondary-button{border-radius:2px;transition:background .16s,border-color .16s}
+.staff-page .secondary-button:hover:not(:disabled){background:#f2eadc;border-color:#c9ae79}
+.staff-page .form-error,.staff-page .form-success{border-left:3px solid #8b2f35;padding:13px 15px;background:#f8eeeb}
+.staff-page .form-success{border-left-color:#75834f;background:#eff2e9}
+.staff-page .review-history{background:#f7f3eb;border:1px solid #e7dece;padding:16px;margin-top:12px}
+.staff-page .review-history-entry{padding:12px 0;border-bottom:1px solid #e6ddcf}
+.staff-page .review-history-entry:last-child{border-bottom:0}
+@media(max-width:760px){
+ .staff-page{padding-left:22px;padding-right:22px}
+ .staff-page .topbar{margin:0 -22px;padding:0 22px;align-items:flex-start;flex-direction:column;gap:8px;padding-top:13px;padding-bottom:10px}
+ .staff-page .staff-nav{max-width:100%;width:100%;gap:5px}
+ .staff-page .staff-nav a{min-height:34px;padding:0 9px;font-size:9px}
+ .staff-page .staff-heading{padding-top:38px}
+ .staff-page .personnel-panel-head{align-items:stretch}
+ .staff-page .personnel-search{width:100%}
+}
