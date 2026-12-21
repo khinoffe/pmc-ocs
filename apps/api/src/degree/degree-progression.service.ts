@@ -169,7 +169,14 @@ export class DegreeProgressionService {
       orderBy: { submittedAt: "asc" },
       include: { applicant: { select: { id: true, robloxUsername: true, displayName: true, email: true } },
         targetProgram: true, previousEnrollment: { include: { program: true } },
-        submissions: { include: { requirement: true }, orderBy: { createdAt: "asc" } } },
+        submissions: {
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true, requirementId: true, fileName: true, mimeType: true, sizeBytes: true,
+            status: true, reviewedAt: true, reviewNotes: true, createdAt: true,
+            requirement: { select: { id: true, code: true, title: true, description: true, isRequired: true } },
+          },
+        } },
       take: 100,
     });
   }
