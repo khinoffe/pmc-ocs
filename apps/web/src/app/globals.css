@@ -260,3 +260,24 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #c6a4
  .staff-page .personnel-panel-head{align-items:stretch}
  .staff-page .personnel-search{width:100%}
 }
+
+
+/* Candidate self-service workspace */
+.staff-page .application-queue{gap:20px}
+.staff-page .application-review-card .status-pill{background:#f0e8d9;color:#60343a;border:1px solid #e4d5bb}
+.staff-page .candidate-facts>div{padding:12px 13px;background:#f8f4ec;border:1px solid #eee5d7}
+.staff-page .review-history h3{font-family:'Playfair Display',serif;font-size:21px;font-weight:500;color:var(--deep);margin:0 0 12px}
+.staff-page .review-history-entry>strong{display:block;color:#4b2028;font-size:11px;line-height:1.6}
+.staff-page .review-history-entry>span{display:inline-block;margin-top:7px;color:#81766c;font-size:9px}
+.staff-page .review-history-entry p{font-size:10px;line-height:1.7;color:#75696a}
+.staff-page input[type=file]{max-width:100%;min-width:0;padding:9px;border:1px dashed #cdbb98;background:#fbf8f1;color:#6f625c;font-size:10px}
+.staff-page .review-actions input[type=file]{height:auto;min-height:42px}
+.staff-page .review-actions .secondary-button{white-space:nowrap}
+.staff-page .application-review-card .submitted-date{padding-top:12px;border-top:1px solid #eee5d7}
+@media(max-width:760px){
+ .staff-page .candidate-facts{gap:8px}
+ .staff-page .candidate-facts>div{padding:10px}
+ .staff-page .review-history{padding:13px}
+ .staff-page .review-history-entry .review-actions{gap:8px}
+ .staff-page .review-history-entry .review-actions .secondary-button{width:100%}
+}
