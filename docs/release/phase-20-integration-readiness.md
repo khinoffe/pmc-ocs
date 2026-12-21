@@ -450,3 +450,24 @@ Added controller metadata regression tests to the Phase 19 cumulative feature br
 Test commit: `9b91f916113d99e7222830054f8fc0fc63946190` on PR #39. The commit-specific CI workflow had not appeared at the time this section was recorded; this new test coverage is pending CI.
 
 This is an automated authorization-metadata regression check, not proof of live seeded-role correctness or a complete end-to-end role matrix. Staging tests with distinct candidate, registrar, instructor, ODPA, and command accounts remain required.
+
+
+## 2R. Latest Phase 19 role-boundary CI result (2026-12-21)
+
+The current Phase 19 head has advanced to `9b91f916113d99e7222830054f8fc0fc63946190` on PR #39. Its commit-specific GitHub Actions quality workflow **#945 (run ID `50805970651`) completed successfully**. The workflow's `quality` job is completed with conclusion `success`.
+
+This passing run includes the latest role-boundary controller metadata tests described in section 2Q, together with the cumulative Phase 19 branch changes. Accordingly, the earlier statement in section 2Q that this commit's CI was pending is superseded by this result.
+
+PR #39 remains open and draft, based on PR #38's Phase 18 branch. The successful workflow is automated CI evidence only. It does not establish browser acceptance, live staging behavior, production role assignments, a penetration-test result, or owner approval.
+
+### Updated Phase 20 position
+
+- [x] Phase 19 latest-head quality workflow #945 passes, including the role-boundary regression tests.
+- [ ] Complete staged candidate-to-alumni end-to-end browser acceptance on mobile and desktop.
+- [ ] Verify provider-backed email delivery and working links in staging.
+- [ ] Verify COR and transcript generation/download behavior in staging.
+- [ ] Complete operational recovery checks, including backup/restore evidence.
+- [ ] Complete security/privacy acceptance with separate non-production role accounts.
+- [ ] Obtain explicit owner approval before production migration, merge, deployment, or public launch.
+
+**Release decision remains NO-GO for public soft launch.** No feature PR was merged, no production migration or seed was run, and no production database, Render configuration, or deployment was changed by this update.
