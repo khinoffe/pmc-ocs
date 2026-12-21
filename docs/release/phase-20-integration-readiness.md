@@ -754,3 +754,43 @@ The configured seed entrypoint is `database/seeds/seed.ts`. It uses Prisma upser
 The migration preflight is complete, but schema application and seed execution have not been authorized in this record. Apply only to Neon staging branch `br-dry-tree-bimqawze` after explicit owner authorization. Never substitute the production branch. After migration, verify all 17 migrations are recorded as successful, then run the idempotent catalog/role seed and inspect counts and permission assignments.
 
 Phase 20 remains **NO-GO for public soft launch** pending actual browser acceptance, email/file verification, end-to-end testing, security review, and owner sign-off.
+
+
+## 2AC. Phase 20 UI redesign opened for review (2026-12-21)
+
+The owner reported that successful staging deployment did not produce visible interface improvements. This was correct: the previous work resolved the missing-lockfile/build blocker and did not redesign the UI.
+
+A dedicated UI change set has now been created:
+
+- Branch: `feature/phase-20-ui-redesign`
+- Pull request: [#40 — Phase 20 UI: premium maroon-and-gold academy homepage](https://github.com/khinoffe/pmc-ocs/pull/40)
+- Base: `staging/phase-20-neon`
+- Head commit: `d7adc0058fac2cd59e6eb2b4cd96bc6b960885e9`
+- Changed files: `apps/web/src/app/page.tsx` and `apps/web/src/app/globals.css`.
+
+### Changes implemented in the PR
+
+- Replaced the generic forest-green visual tokens with maroon, antique gold, and warm ivory.
+- Reworked public navigation and homepage hero hierarchy.
+- Added a decorative academy crest treatment using CSS and a clearer application CTA.
+- Added an academy principles section for service, integrity, discipline, and leadership.
+- Refined bulletin/recruitment card styling, hover states, keyboard focus visibility, and responsive layouts.
+
+The crest treatment is a temporary typographic/CSS motif, not a replacement for the official user-supplied PMC crest artwork. The current repository tree has no public image assets available for this UI pass.
+
+### Validation and rollout status
+
+- GitHub Quality Checks run #970 was created for PR #40 and was queued at the time of this update.
+- PR #40 remains draft and unmerged.
+- The existing Render staging website still serves the previous staging branch until the UI change is accepted and deployed.
+- No browser visual acceptance has been completed.
+- No production files, services, deployments, or database were changed.
+
+### Next UI milestones
+
+1. Wait for Quality Checks and fix any failures.
+2. Review the new public homepage on the staging deployment after the change is approved and deployed.
+3. Extend the same visual system to the candidate and staff dashboards, shared navigation, tables, forms, empty states, and mobile layouts.
+4. Test on phone and desktop; do not close the white-screen issue until real browser verification passes.
+
+Phase 20 remains **NO-GO for public soft launch**. The UI redesign is now an explicit Phase 20 workstream rather than an assumed outcome of infrastructure work.
