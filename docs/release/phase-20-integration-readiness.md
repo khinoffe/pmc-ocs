@@ -495,3 +495,34 @@ This confirms that each currently recorded head in the selected stacked chain ha
 - [ ] Staging database, provider-backed email, COR/transcript file behavior, browser acceptance, operational recovery, and final security/owner sign-off remain outstanding.
 
 **Phase 20 remains NO-GO for public soft launch.** This sweep made no production database, Render configuration, migration, seed, merge, or deployment changes.
+
+
+## 2T. Render staging-environment inventory and acceptance blocker (2026-12-21)
+
+A read-only inventory of the connected Render workspace was completed before attempting staging acceptance.
+
+### Observed PMC resources
+
+| Resource | Observed configuration | Acceptance implication |
+|---|---|---|
+| `pmc-ocs-api` | Web service on `phase/12-notifications`; auto-deploy disabled; current deployment is live at the Phase 12 baseline; health-check path is `/api/v1/health`. | This is the protected baseline service, not a staging deployment of Phases 14–19. |
+| `pmc-ocs-web` | Web service on `phase/12-notifications`; auto-deploy disabled; currently suspended by user. | Not available for current browser acceptance. |
+| `pmc-ocs-web-global` | Static site on `phase/12-notifications`; auto-deploy enabled on commit; currently not suspended. | Public static-site resource exists, but it serves the Phase 12 branch, not the Phase 14–19 feature chain. |
+| `pmc-ocs-db` | One available Render PostgreSQL 16 free instance in Singapore; free-instance expiry shown as 2027-01-19. | Database purpose and application connection mapping are not established by the inventory. Do not assume it is a safe staging database or migrate it. |
+
+No separate PMC staging API, staging web service, or clearly designated staging database was found in the workspace inventory. The workspace has no Render Projects/environments grouping. The API service exposes the environment-variable key names `DATABASE_URL`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_SENDER_EMAIL`, `JWT_ACCESS_SECRET`, and `WEB_ORIGIN`; secret values were not read. Without inspecting secret values, the API's database target and email provider configuration cannot be verified.
+
+The API's most recent Render deployment is reported as successful and is tied to baseline commit `e137400aa01ada0b0fcef36e65c0cb730d01eec4`. The active web-service deployment and public static site do not establish that the feature stack has been deployed or that end-to-end browser behavior is working. External HTTP checks of the public endpoints could not be completed through the available inspection route in this audit.
+
+### Staging acceptance decision
+
+**Staging acceptance is blocked pending an explicitly designated isolated staging environment.**
+
+Required before the next staging test run:
+1. Confirm whether the existing Render PostgreSQL instance is disposable staging data or belongs to another purpose. Do not run migrations, seeds, or test writes until confirmed.
+2. If it is not an isolated staging database, provision or designate a separate staging database and confirm its retention/expiry plan.
+3. Provision or designate a staging API and web deployment from the canonical Phase 19 head, with auto-deploy disabled until reviewed.
+4. Configure staging-only secrets and callback/origin values through Render's dashboard; do not copy production credentials or expose secret values in repository files.
+5. Verify the API's health endpoint, email sandbox/provider behavior, file storage/download, and browser flows using non-production accounts.
+
+No Render resource was created, modified, resumed, suspended, or deployed during this inventory. No environment-variable value was read or changed. No database migration, seed, or test write was run. Production remains protected and Phase 20 remains **NO-GO for public soft launch**.
