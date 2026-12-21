@@ -526,3 +526,23 @@ Required before the next staging test run:
 5. Verify the API's health endpoint, email sandbox/provider behavior, file storage/download, and browser flows using non-production accounts.
 
 No Render resource was created, modified, resumed, suspended, or deployed during this inventory. No environment-variable value was read or changed. No database migration, seed, or test write was run. Production remains protected and Phase 20 remains **NO-GO for public soft launch**.
+
+
+## 2U. Owner database-provider decision — Neon for staging (2026-12-21)
+
+The project owner has confirmed that Neon PostgreSQL is available and has directed that it be used for PMC OCS staging. The separate Render PostgreSQL instance is therefore **not** the selected staging database and must remain untouched.
+
+### Required implementation boundary
+
+- Use a dedicated Neon staging branch/database with isolated test data; do not point staging at the production Neon branch.
+- Keep the production API's existing Neon connection unchanged.
+- Configure the staging API's `DATABASE_URL` with the Neon staging connection string through the Render Dashboard's secret/environment-variable interface. Never commit or print the connection string.
+- Keep staging deployment and auto-deploy controls separate from production. Do not modify the existing Phase 12 production API or resume the suspended production web service as part of staging setup.
+- Before migrations or seeds, verify the target is the dedicated Neon staging branch/database and confirm it contains no production data.
+- The Neon staging endpoint/branch identity and the existence of a separate staging Render API/web service have not yet been verified. No connection string was read or changed, no Neon database was modified, and no deployment or migration was run.
+
+### Updated blocker and next action
+
+The database-provider choice is resolved: **Neon**. The remaining blocker is environment isolation, not provider selection. Next, identify/confirm the dedicated Neon staging branch and provision or designate staging-only API/web services on the canonical Phase 19 code. Only after both are verified may the clean migration/seed and staging acceptance sequence begin.
+
+Phase 20 remains **NO-GO for public soft launch** until all exit criteria and explicit owner approval are satisfied.
