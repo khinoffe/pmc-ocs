@@ -630,3 +630,38 @@ The initial service-creation deployments failed. A manual retry was triggered fo
 - [ ] Complete mobile/desktop browser and end-to-end acceptance.
 
 No feature PR was merged. No production Neon branch, production Render service, production environment variable, production migration, seed, or deployment was changed. Phase 20 remains **NO-GO for public soft launch**.
+
+
+## 2Y. Staging deployment root-cause diagnosis (2026-12-21)
+
+The owner reported that the staging website displays a blank white screen. A fresh Render deployment/event/log inspection confirms that this is not yet a browser-level UI defect: **both staging services failed during dependency installation and never produced a successful deployment**.
+
+### Confirmed build failure
+
+Both services check out staging commit `9b91f916113d99e7222830054f8fc0fc63946190` on `staging/phase-20-neon`.
+
+- API retry `dep-dckiadflot8c73dfan4g`: `build_failed`.
+- Web retry `dep-dckiae59el5s73cr5fr0`: `build_failed`.
+- Both build logs show pnpm workspace detection followed by `ERR_PNPM_NO_LOCKFILE`: frozen-lockfile installation cannot proceed because the repository root does not contain `pnpm-lock.yaml`.
+- The web static-site logs additionally show Render's default npm dependency-install step before the configured build command; the configured pnpm command then encounters the same missing-lockfile failure.
+
+The repository root `package.json` declares `pnpm@10.0.0`, and `pnpm-workspace.yaml` defines the monorepo. A read-only GitHub contents check confirmed that `pnpm-lock.yaml` is absent on the staging branch. Therefore, the two current Render build commands are incompatible with the repository as checked out.
+
+### Required corrective action
+
+1. Generate and commit a pnpm 10 workspace lockfile at repository root on the staging branch, using the repository's actual workspace manifests and dependency resolution. Do not hand-author or guess lockfile package integrity data.
+2. Configure both staging Render services to use pnpm consistently and disable any unintended npm auto-install behavior for the static site; retain frozen-lockfile installation only after the lockfile exists.
+3. Trigger fresh staging builds and verify API health `/api/v1/health` plus a non-empty static export at `apps/web/out`.
+4. Only after both builds succeed, investigate any remaining client-side runtime/asset/API errors behind the reported white screen.
+5. Do not run migrations or seeds until the staging API is live and the Neon staging target is re-confirmed.
+
+### Current status
+
+- [x] Root cause of both failed staging builds identified from Render logs.
+- [x] Confirmed the missing root pnpm lockfile on the deployed branch.
+- [ ] Generate and commit the real workspace lockfile.
+- [ ] Correct static-site install behavior and redeploy both services.
+- [ ] Verify API health and browser rendering.
+- [ ] Continue isolated database migration, seed, and end-to-end acceptance.
+
+The Render MCP interface available in this session exposes service creation, environment updates, deployment triggers, and inspection, but not an update operation for an existing service's build command. No Render configuration workaround was applied. No feature PR was merged, and no production resource or database was changed. Phase 20 remains **NO-GO for public soft launch**.
