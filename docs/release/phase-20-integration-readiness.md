@@ -262,3 +262,34 @@ The seed output confirms the nine degree program codes and six phases per progra
 The three corrected CI workflows are green, but the changed-file audit shows no dedicated test files added by PR #32, #33, #36, #38 or #39. PR #37 adds the discipline service regression test. The generic workflow therefore proves compile/build/migration health, not complete business-rule coverage for the new modules. Phase 20 remains NO-GO until the missing module-specific tests and staging/browser gates are closed.
 
 No production database, Render service, live configuration, merge state, or deployment was changed during this validation.
+
+
+## 2G. Phase 20 module-specific test expansion (2026-12-21)
+
+The cumulative Phase 19 branch now includes focused automated tests beyond the earlier discipline regression coverage.
+
+- `apps/api/test/attendance.service.test.ts` covers duplicate candidate attendance entries, invalid status/session type, end-before-start, transactional session creation/audit, status changes with old/new audit metadata, and missing attendance entries.
+- `apps/api/test/graduation.service.test.ts` covers all-five-clearance gating, NOT_CLEARED blocking, invalid graduation dates, transactional graduation/cadet status/audit/notification, and commissioning eligibility and required rank/unit/position.
+- `apps/api/test/alumni.service.test.ts` covers issued-graduation eligibility, duplicate prevention, commissioning snapshot data, reactivation after graduation revocation, empty updates, and invalid status filters.
+- `apps/api/test/degree-progression.service.test.ts` covers bachelor's entry, master's/doctorate prerequisites, prerequisite enrollment linking, inactive-account rejection, and duplicate open-application prevention.
+- `apps/api/test/transcript.service.test.ts` covers descriptive assessment/subject/aggregate calculations, candidate self-access isolation, and authorized registrar access.
+
+The alumni invalid-status test initially expected a rejected promise, but the service validates synchronously. The assertion was corrected to `assert.throws`. The cumulative Phase 19 head `35b44cdef41a16bafba1601e7a4d81766d1d42de` then passed GitHub Actions quality workflow run `50799445106`, including the unit-test, typecheck/build, integration and web build stages.
+
+Transcript calculation is intentionally descriptive: aggregate percentages are total earned score divided by total possible score across graded assessments. They are not weighted by subject units, and no official GPA, grade point, pass mark or promotion decision is inferred. Academic policy must be approved before official transcript interpretation is enabled.
+
+### Revised automated-test gate
+
+- [x] Phase 17 missing-hearing regression test.
+- [x] Phase 16 attendance service tests.
+- [x] Phase 18 graduation and commissioning service tests.
+- [x] Phase 19 alumni eligibility and update tests.
+- [x] Phase 14 degree progression tests.
+- [x] Phase 15 transcript calculation and access tests.
+- [ ] Dedicated Phase 14 COR issuance/download/verification tests.
+- [ ] Registrar authorization/controller integration tests across the new endpoints.
+- [ ] Browser acceptance on mobile and desktop.
+- [ ] Staging verification for email delivery, COR/transcript downloads, and operational recovery.
+- [ ] Security/privacy review and owner approval.
+
+This passing CI result is isolated to the PR branch and disposable CI database. It does not mean the PRs are merged, deployed, or validated against production Neon. Release status remains **NO-GO**.
