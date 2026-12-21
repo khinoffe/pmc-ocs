@@ -77,8 +77,8 @@ test("alumni update rejects empty updates and invalid status filters", async () 
     service.update("alumni-1", {}, "staff-1"),
     (error: unknown) => error instanceof BadRequestException,
   );
-  await assert.rejects(
-    service.list("", "PENDING" as any),
+  assert.throws(
+    () => service.list("", "PENDING" as any),
     (error: unknown) => error instanceof BadRequestException,
   );
 });
