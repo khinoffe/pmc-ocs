@@ -119,6 +119,9 @@ model User {
   recordedAttendance AttendanceEntry[] @relation("AttendanceRecorder")
   performanceRecords CadetPerformanceRecord[] @relation("PerformanceCandidate")
   recordedPerformance CadetPerformanceRecord[] @relation("PerformanceRecorder")
+  reviewedCompletionClearances CompletionClearance[] @relation("CompletionClearanceReviewer")
+  approvedGraduations GraduationRecord[] @relation("GraduationIssuer")
+  approvedCommissions CommissioningRecord[] @relation("CommissioningApprover")
 
   @@index([status])
   @@map("users")
@@ -676,6 +679,9 @@ model CadetRecord {
   user          User        @relation(fields: [userId], references: [id], onDelete: Restrict)
   application   Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
   batch         CadetBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  completionClearances CompletionClearance[]
+  graduationRecord GraduationRecord?
+  commissioningRecord CommissioningRecord?
 
   @@index([batchId, status])
   @@map("cadet_records")
@@ -1130,4 +1136,72 @@ model DisciplineHearing {
   @@index([caseId, scheduledAt])
   @@index([status, scheduledAt])
   @@map("discipline_hearings")
+}
+
+enum CompletionClearanceArea {
+  ACADEMIC
+  ATTENDANCE
+  DISCIPLINE
+  LOGISTICS
+  ADMINISTRATIVE
+}
+enum CompletionClearanceStatus {
+  CLEARED
+  NOT_CLEARED
+}
+enum GraduationRecordStatus {
+  ISSUED
+  REVOKED
+}
+model CompletionClearance {
+  id String @id @default(cuid())
+  cadetId String
+  area CompletionClearanceArea
+  status CompletionClearanceStatus
+  notes String @db.Text
+  reviewedById String
+  reviewedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  cadet CadetRecord @relation(fields: [cadetId], references: [id], onDelete: Cascade)
+  reviewedBy User @relation("CompletionClearanceReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  @@unique([cadetId, area])
+  @@index([status, reviewedAt])
+  @@map("completion_clearances")
+}
+model GraduationRecord {
+  id String @id @default(cuid())
+  cadetId String @unique
+  graduationNo String @unique
+  graduationDate DateTime
+  courseCode String
+  programCode String
+  batchSnapshot String?
+  honors String?
+  status GraduationRecordStatus @default(ISSUED)
+  issuedById String
+  issuedAt DateTime @default(now())
+  revokedAt DateTime?
+  cadet CadetRecord @relation(fields: [cadetId], references: [id], onDelete: Restrict)
+  issuedBy User @relation("GraduationIssuer", fields: [issuedById], references: [id], onDelete: Restrict)
+  commissioning CommissioningRecord?
+  @@index([status, graduationDate])
+  @@map("graduation_records")
+}
+model CommissioningRecord {
+  id String @id @default(cuid())
+  cadetId String @unique
+  graduationId String @unique
+  commissioningNo String @unique
+  rankName String
+  unitName String
+  positionName String
+  commissionedAt DateTime
+  approvedById String
+  createdAt DateTime @default(now())
+  cadet CadetRecord @relation(fields: [cadetId], references: [id], onDelete: Restrict)
+  graduation GraduationRecord @relation(fields: [graduationId], references: [id], onDelete: Restrict)
+  approvedBy User @relation("CommissioningApprover", fields: [approvedById], references: [id], onDelete: Restrict)
+  @@index([commissionedAt])
+  @@map("commissioning_records")
 }
