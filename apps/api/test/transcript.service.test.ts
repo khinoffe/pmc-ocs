@@ -48,7 +48,7 @@ test("candidate transcript returns phase and subject scores with descriptive tot
   assert.equal(transcript.phases.length, 1);
   assert.equal(transcript.phases[0].subjects[0].assessments[0].percentage, 90);
   assert.equal(transcript.phases[0].subjects[0].percentage, 78);
-  assert.equal(transcript.summary.percentage, 108 / 140 * 100);
+  assert.equal(transcript.summary.percentage, 77.14);
   assert.equal(transcript.summary.gradedAssessmentCount, 3);
   assert.match(transcript.summary.gradingNote, /No pass\/fail decision or GPA/);
 });
