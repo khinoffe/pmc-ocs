@@ -546,3 +546,27 @@ The project owner has confirmed that Neon PostgreSQL is available and has direct
 The database-provider choice is resolved: **Neon**. The remaining blocker is environment isolation, not provider selection. Next, identify/confirm the dedicated Neon staging branch and provision or designate staging-only API/web services on the canonical Phase 19 code. Only after both are verified may the clean migration/seed and staging acceptance sequence begin.
 
 Phase 20 remains **NO-GO for public soft launch** until all exit criteria and explicit owner approval are satisfied.
+
+
+## 2V. Isolated staging code branch prepared (2026-12-21)
+
+A dedicated repository branch has been created for the Phase 20 staging deployment:
+
+- Branch: `staging/phase-20-neon`
+- Exact starting commit: `9b91f916113d99e7222830054f8fc0fc63946190`
+- Source: current canonical Phase 19 alumni head (PR #39).
+- Purpose: staging-only deployment candidate for integration acceptance against a dedicated Neon staging database.
+- This branch does not merge any feature PR into the production baseline and does not alter the existing production branch.
+
+### Remaining staging setup requirements
+
+- [ ] Confirm/create a separate Neon staging branch/database; production Neon must not be used for test writes.
+- [ ] Verify the exact staging Neon endpoint/database identity without exposing its connection string.
+- [ ] Designate or provision a staging API and web service that deploy from `staging/phase-20-neon`; keep production services unchanged.
+- [ ] Add staging-only `DATABASE_URL` and other required staging secrets through the hosting dashboard.
+- [ ] Verify service health and run clean migration/seed checks only after database isolation is confirmed.
+- [ ] Complete browser and end-to-end acceptance using non-production accounts.
+
+Creating the Git branch did not create or modify any Render service, Neon database, environment variable, deployment, migration, or seed. The Render PostgreSQL instance remains unused for this project. The existing production API/web resources remain unchanged.
+
+**Current Phase 20 status:** code deployment branch prepared; Neon database isolation and staging hosting remain blockers. Public soft launch remains **NO-GO**.
