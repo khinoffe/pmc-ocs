@@ -185,3 +185,17 @@ Phase 20 is complete only when:
 7. Owner signs off on launch scope and explicitly authorizes production release.
 
 **Until all exit criteria are met, status remains: NOT READY FOR PUBLIC SOFT LAUNCH.**
+
+
+## 2D. Phase 18/19 clean continuation update (2026-12-21)
+
+The canonical port chain has continued beyond Phase 17:
+
+- Phase 18 branch: `feature/phase-18-graduation-port`, PR [#38](https://github.com/khinoffe/pmc-ocs/pull/38), based on PR #37.
+- Phase 19 branch: `feature/phase-19-alumni-port`, PR [#39](https://github.com/khinoffe/pmc-ocs/pull/39), based on PR #38.
+- Phase 19 includes the alumni registry, unique alumni number, eligible-graduate activation, commissioning snapshot, private staff directory, candidate self-service, and audit events.
+- PR #39 is draft/open. CI has not yet produced a workflow run for its latest head; no passing result is claimed.
+- PR #38's current quality workflow completed with a unit-test failure in the pre-existing discipline case-detail test: `subject-facing case detail omits internal investigation and evidence records` failed with `Cannot read properties of undefined (reading 'map')`. Prisma generation, schema validation, and migration application passed before the unit-test stage; subsequent typecheck/build/integration/web steps were skipped.
+- The Phase 18 failure must be corrected and rerun before PR #39 can be treated as validated. It is a Phase 17 discipline test/implementation issue, not evidence that Phase 19 passed or failed.
+
+The earlier PR #25–#28 alternate stack remains untouched. Continue using the canonical port chain only: PR #32 → #33 → #36 → #37 → #38 → #39. Do not merge or deploy until each prerequisite is accepted and the entire selected migration chain passes staging and feature-specific tests.
