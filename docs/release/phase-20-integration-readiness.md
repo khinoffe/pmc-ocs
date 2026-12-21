@@ -326,3 +326,12 @@ A follow-up data-exposure review found that the candidate's application-list que
 The query now selects only admission document metadata and safe COR fields. Stored admission document bytes, storage keys, COR PDF bytes, and COR storage keys are excluded. Dedicated download endpoints remain the only file retrieval path.
 
 A focused service test asserts that candidate application-list selections exclude those binary/storage fields. The new change is awaiting its own quality workflow run. This is a response minimization safeguard, not a substitute for the separate owner checks on download endpoints.
+
+
+## 2J. Registrar approval gate completeness (2026-12-21)
+
+Review of the registrar page found that its approval button was initially checking only the submitted document rows. A required document that had not yet been uploaded was therefore not represented in the UI's acceptance calculation, although the API independently rejected incomplete applications.
+
+The registrar queue now includes active program requirement definitions (without file bytes), and the page checks every active required requirement against an ACCEPTED submission before enabling approval. Missing required documents are displayed explicitly. A focused queue-selection test verifies the active requirement relation is loaded while binary columns remain excluded.
+
+This follow-up is part of the latest unvalidated PR #39 changes. It must pass CI and browser acceptance before the registrar workflow can be considered ready.
