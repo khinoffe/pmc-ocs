@@ -52,6 +52,25 @@ export class DegreeProgressionController {
   @Post("applications/:id/submit")
   submit(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) { return this.degrees.submitApplication(user.id, id); }
 
+  @Get("applications/documents/:id/download")
+  async downloadOwnRequirementDocument(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
+    const document = await this.degrees.downloadRequirementDocument(id, user.id, false);
+    return new StreamableFile(document.content, {
+      type: document.mimeType,
+      disposition: `attachment; filename="${document.fileName}"`,
+    });
+  }
+
+  @Get("registrar/documents/:id/download")
+  @RequirePermissions("registration.manage")
+  async downloadRegistrarRequirementDocument(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
+    const document = await this.degrees.downloadRequirementDocument(id, user.id, true);
+    return new StreamableFile(document.content, {
+      type: document.mimeType,
+      disposition: `attachment; filename="${document.fileName}"`,
+    });
+  }
+
   @Post("registrar/programs/:programId/requirements")
   @RequirePermissions("registration.manage")
   createRequirement(@Param("programId") programId: string, @Body() dto: CreateRequirementDto, @CurrentUser() user: AuthenticatedUser) {
