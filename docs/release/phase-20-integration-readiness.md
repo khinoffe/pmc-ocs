@@ -437,3 +437,16 @@ Test commit: `cc972e03acc7d32eb739ecfca92e34b068256aa4` on PR #39. The commit-sp
 This is a source-level authorization review plus automated regression additions. It is not a live penetration test, does not validate production role assignments, and does not replace deployed endpoint tests with separate non-production accounts. A complete permissions matrix and staging/browser verification remain open.
 
 No production changes, merges, or deployments were performed.
+
+
+## 2Q. Role-boundary regression coverage (2026-12-21)
+
+Added controller metadata regression tests to the Phase 19 cumulative feature branch to make the role boundary explicit across alumni and disciplinary workflows:
+
+- Alumni self-service `mine` remains authenticated but does not require a staff permission; alumni directory listing requires `cadets.read`; activation and profile management require `cadets.manage`.
+- Discipline controller routes are asserted against their distinct read, report, assignment, investigation, evidence, hearing, appeal, appeal-review, and closure permissions.
+- Discipline decision and dismissal routes intentionally have no single controller-level permission annotation because the service enforces different decision permissions for ordinary versus major/critical cases and rejects conflicted decision-makers.
+
+Test commit: `9b91f916113d99e7222830054f8fc0fc63946190` on PR #39. The commit-specific CI workflow had not appeared at the time this section was recorded; this new test coverage is pending CI.
+
+This is an automated authorization-metadata regression check, not proof of live seeded-role correctness or a complete end-to-end role matrix. Staging tests with distinct candidate, registrar, instructor, ODPA, and command accounts remain required.
