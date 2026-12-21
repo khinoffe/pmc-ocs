@@ -125,6 +125,27 @@ export class DegreeProgressionService {
     });
   }
 
+  async downloadRequirementDocument(submissionId: string, requesterId: string, staffAccess = false) {
+    const submission = await this.prisma.degreeRequirementSubmission.findUnique({
+      where: { id: submissionId },
+      include: { application: { select: { userId: true, applicationNumber: true } } },
+    });
+    if (!submission) throw new NotFoundException("Admission document not found.");
+    if (!staffAccess && submission.application.userId !== requesterId) {
+      throw new ForbiddenException("You can only download documents from your own application.");
+    }
+    if (!submission.content) throw new NotFoundException("The stored document content is unavailable.");
+    const safeName = String(submission.fileName || "admission-document")
+      .replace(/[^a-zA-Z0-9._-]/g, "_")
+      .slice(0, 120) || "admission-document";
+    return {
+      fileName: safeName,
+      mimeType: submission.mimeType,
+      content: Buffer.from(submission.content),
+      applicationNumber: submission.application.applicationNumber,
+    };
+  }
+
   async submitApplication(userId: string, applicationId: string) {
     const application = await this.prisma.degreeApplication.findUnique({
       where: { id: applicationId },
