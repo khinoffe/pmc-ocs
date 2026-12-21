@@ -229,3 +229,36 @@ Immediate gates:
 8. [ ] Explicit owner approval before any production migration, merge, or deployment.
 
 No production data, database configuration, Render service, or live deployment has been changed by this correction.
+
+
+## 2F. Corrected CI and clean migration-chain result (2026-12-21)
+
+The discipline detail rendering fix is now verified by GitHub Actions on all three dependent branches:
+
+| PR | Corrected head | Quality workflow |
+|---|---|---|
+| #37 — Phase 17 | `00557fa5d15cd36ad7b36d255efba97a75f44fd2` | Passed |
+| #38 — Phase 18 | `b748eb1b39c1cd6f4bf833365bb679e75d7a4b6b` | Passed |
+| #39 — Phase 19 | `f598ec0a7848a8d0d0853bb074c1f13be34abd8e` | Passed |
+
+The successful quality workflows completed Prisma schema generation/validation, applied all migrations on the disposable PostgreSQL database, ran the seed command, passed API typecheck/build, and completed the web production build. The Phase 17 regression test is included in the branch. This validates the selected cumulative migration chain through Phase 19 in CI's isolated database; it does not validate production Neon or staging data.
+
+The seed output confirms the nine degree program codes and six phases per program were seeded in the CI database. It does not establish that subjects or grading rules have been configured.
+
+### Updated gate status
+
+- [x] Corrected Phase 17 CI passes, including missing-hearing regression coverage.
+- [x] Phase 18 CI passes on the updated chain.
+- [x] Phase 19 CI passes on the updated chain.
+- [x] Cumulative selected migrations apply successfully on clean disposable PostgreSQL in CI.
+- [x] Seed command completes in CI and reports nine six-phase degree programs.
+- [ ] Dedicated feature-specific automated tests for degree progression/COR, transcripts, attendance, graduation/commissioning, and alumni.
+- [ ] Browser acceptance on mobile and desktop.
+- [ ] Staging verification for email delivery, COR/transcript downloads, and operational recovery.
+- [ ] Security/privacy review and owner approval.
+
+### Remaining automated-test gap
+
+The three corrected CI workflows are green, but the changed-file audit shows no dedicated test files added by PR #32, #33, #36, #38 or #39. PR #37 adds the discipline service regression test. The generic workflow therefore proves compile/build/migration health, not complete business-rule coverage for the new modules. Phase 20 remains NO-GO until the missing module-specific tests and staging/browser gates are closed.
+
+No production database, Render service, live configuration, merge state, or deployment was changed during this validation.
