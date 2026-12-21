@@ -317,3 +317,12 @@ The prior document-upload security test suite passed in quality workflow `508006
 - [ ] Security/privacy review and owner approval.
 
 This work remains on draft PR #39, stacked on the preceding draft phases. No PR was merged, no production migration or seed was run, and no Render deployment or production database configuration was changed. Release status remains **NO-GO**.
+
+
+## 2I. Candidate response payload minimization (2026-12-21)
+
+A follow-up data-exposure review found that the candidate's application-list query included full admission document and COR records. Although the candidate is authenticated and owner-scoped, returning binary columns in routine list responses is unnecessary and can substantially inflate response payloads.
+
+The query now selects only admission document metadata and safe COR fields. Stored admission document bytes, storage keys, COR PDF bytes, and COR storage keys are excluded. Dedicated download endpoints remain the only file retrieval path.
+
+A focused service test asserts that candidate application-list selections exclude those binary/storage fields. The new change is awaiting its own quality workflow run. This is a response minimization safeguard, not a substitute for the separate owner checks on download endpoints.
