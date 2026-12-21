@@ -1,10 +1,22 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Param, Patch, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { CurrentUser, AuthenticatedUser } from "../auth/decorators/current-user.decorator";
 import { RequirePermissions } from "../auth/decorators/require-permissions.decorator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { PermissionGuard } from "../auth/guards/permission.guard";
 import { AppealDisciplineCaseDto, AssignDisciplineCaseDto, CaseNotesDto, CreateDisciplineCaseDto, DecideDisciplineCaseDto, DismissDisciplineCaseDto, ReviewAppealDto } from "./dto/discipline.dto";
+import { IsDateString, IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+
+class ScheduleHearingDto {
+  @IsDateString() scheduledAt!: string;
+  @IsOptional() @IsString() @MaxLength(160) location?: string;
+  @IsString() @MinLength(10) @MaxLength(2000) agenda!: string;
+}
+class UpdateHearingDto {
+  @IsIn(["COMPLETED", "ADJOURNED", "CANCELLED"]) status!: "COMPLETED" | "ADJOURNED" | "CANCELLED";
+  @IsOptional() @IsString() @MaxLength(2000) outcome?: string;
+  @IsOptional() @IsString() @MaxLength(3000) notes?: string;
+}
 import { DisciplineService } from "./discipline.service";
 
 @Controller("discipline")
@@ -77,6 +89,18 @@ export class DisciplineController {
     response.setHeader("Cache-Control", "private, no-store");
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.end(evidence.content);
+  }
+
+  @Post("cases/:id/hearings")
+  @RequirePermissions("discipline.investigate")
+  scheduleHearing(@Param("id") id: string, @Body() dto: ScheduleHearingDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.discipline.scheduleHearing(id, dto, user.id);
+  }
+
+  @Patch("hearings/:hearingId")
+  @RequirePermissions("discipline.investigate")
+  updateHearing(@Param("hearingId") hearingId: string, @Body() dto: UpdateHearingDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.discipline.updateHearing(hearingId, dto, user.id);
   }
 
   @Post("cases/:id/decision")

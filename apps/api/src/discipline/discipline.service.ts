@@ -38,6 +38,7 @@ export class DisciplineService {
         events: { orderBy: { createdAt: "asc" }, include: { actor: { select: { id: true, robloxUsername: true, displayName: true } } } },
         evidence: { select: { id: true, label: true, mimeType: true, sizeBytes: true, description: true, createdAt: true } },
         decision: true, appeals: true,
+        hearings: { include: { createdBy: { select: { id: true, displayName: true } } }, orderBy: { scheduledAt: "asc" } },
       },
     });
     if (!record) throw new NotFoundException("Discipline case not found.");
@@ -98,6 +99,11 @@ export class DisciplineService {
         closedAt: record.closedAt,
         createdAt: record.createdAt,
         updatedAt: record.updatedAt,
+        hearings: (record.hearings ?? []).map((hearing) => ({
+          id: hearing.id, scheduledAt: hearing.scheduledAt, location: hearing.location,
+          agenda: hearing.agenda, status: hearing.status, outcome: hearing.outcome,
+          completedAt: hearing.completedAt,
+        })),
         appeals: isSubject
           ? record.appeals.filter((appeal) => appeal.submittedById === userId).map((appeal) => ({
               id: appeal.id,
@@ -111,6 +117,91 @@ export class DisciplineService {
       };
     }
     return record;
+  }
+
+  private async assertHearingAuthority(caseId: string, actorId: string) {
+    const [record, keys] = await Promise.all([
+      this.prisma.disciplineCase.findUnique({ where: { id: caseId }, select: { assignedToId: true, subjectId: true, reporterId: true } }),
+      this.permissions(actorId),
+    ]);
+    if (!record) throw new NotFoundException("Discipline case not found.");
+    if (record.subjectId === actorId || record.reporterId === actorId) {
+      throw new ForbiddenException("The subject and reporting party cannot administer a hearing.");
+    }
+    if (record.assignedToId !== actorId && !keys.has("discipline.command.review") && !keys.has("discipline.oversight")) {
+      throw new ForbiddenException("Only the assigned case officer or authorized School Command/ODPA oversight may administer hearings.");
+    }
+  }
+
+  async scheduleHearing(caseId: string, dto: { scheduledAt: string; location?: string; agenda: string }, actorId: string) {
+    await this.assertHearingAuthority(caseId, actorId);
+    const record = await this.prisma.disciplineCase.findUnique({ where: { id: caseId }, select: { id: true, caseNumber: true, subjectId: true, status: true } });
+    if (!record) throw new NotFoundException("Discipline case not found.");
+    if (["CLOSED", "DISMISSED", "RESOLVED", "DECIDED"].includes(record.status)) {
+      throw new ConflictException("A hearing cannot be scheduled for a closed or decided case.");
+    }
+    const scheduledAt = new Date(dto.scheduledAt);
+    if (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now()) {
+      throw new BadRequestException("Hearing date must be a valid future date.");
+    }
+    if (dto.agenda.trim().length < 10) throw new BadRequestException("Hearing agenda must contain at least 10 characters.");
+    const hearing = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.disciplineHearing.create({
+        data: { caseId, scheduledAt, location: dto.location?.trim() || null, agenda: dto.agenda.trim(), createdById: actorId },
+      });
+      await tx.disciplineCaseEvent.create({
+        data: { caseId, actorId, action: "HEARING_SCHEDULED", notes: "A conduct hearing was scheduled.", metadata: { hearingId: created.id, scheduledAt: scheduledAt.toISOString() } },
+      });
+      await tx.auditEvent.create({
+        data: { actorId, action: "DISCIPLINE_HEARING_SCHEDULED", targetType: "DisciplineHearing", targetId: created.id, metadata: { caseId, scheduledAt: scheduledAt.toISOString() } },
+      });
+      return created;
+    });
+    await this.notifications?.notify({
+      userId: record.subjectId, type: NotificationType.DISCIPLINE_UPDATE,
+      title: "Conduct hearing scheduled",
+      message: "A conduct hearing has been scheduled for case " + record.caseNumber + ". Sign in to review the notice.",
+      href: "/candidate/discipline",
+      metadata: { caseId, hearingId: hearing.id },
+    });
+    return hearing;
+  }
+
+  async updateHearing(hearingId: string, dto: { status: "COMPLETED" | "ADJOURNED" | "CANCELLED"; outcome?: string; notes?: string }, actorId: string) {
+    const hearing = await this.prisma.disciplineHearing.findUnique({
+      where: { id: hearingId },
+      include: { disciplineCase: { select: { id: true, caseNumber: true, subjectId: true, status: true } } },
+    });
+    if (!hearing) throw new NotFoundException("Discipline hearing not found.");
+    await this.assertHearingAuthority(hearing.caseId, actorId);
+    if (hearing.status !== "SCHEDULED") throw new ConflictException("Only scheduled hearings may be updated.");
+    if (dto.status === "COMPLETED" && (dto.outcome?.trim().length ?? 0) < 10) {
+      throw new BadRequestException("A completed hearing requires an outcome of at least 10 characters.");
+    }
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.disciplineHearing.update({
+        where: { id: hearingId },
+        data: {
+          status: dto.status, outcome: dto.outcome?.trim() || null, notes: dto.notes?.trim() || null,
+          completedAt: dto.status === "COMPLETED" ? new Date() : null,
+        },
+      });
+      await tx.disciplineCaseEvent.create({
+        data: { caseId: hearing.caseId, actorId, action: "HEARING_" + dto.status, notes: dto.notes?.trim() || null, metadata: { hearingId, outcome: dto.outcome?.trim() || null } },
+      });
+      await tx.auditEvent.create({
+        data: { actorId, action: "DISCIPLINE_HEARING_UPDATED", targetType: "DisciplineHearing", targetId: hearingId, metadata: { caseId: hearing.caseId, status: dto.status } },
+      });
+      return saved;
+    });
+    await this.notifications?.notify({
+      userId: hearing.disciplineCase.subjectId, type: NotificationType.DISCIPLINE_UPDATE,
+      title: "Conduct hearing updated",
+      message: "The hearing for case " + hearing.disciplineCase.caseNumber + " has been updated. Sign in to review the notice.",
+      href: "/candidate/discipline",
+      metadata: { caseId: hearing.caseId, hearingId, status: dto.status },
+    });
+    return updated;
   }
 
   async report(dto: CreateDisciplineCaseDto, reporterId: string) {
