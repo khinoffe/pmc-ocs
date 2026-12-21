@@ -348,3 +348,16 @@ The Phase 19 branch now:
 - Adds a direct candidate degree-applications link and registrar degree-review link in the authenticated workspace where the corresponding roles are present.
 
 The route change is included in the latest Phase 19 development branch. Quality CI and browser/mobile acceptance are required before this behavior can be accepted. This does not change the production homepage or deployment.
+
+
+## 2L. Candidate transcript viewer (2026-12-21)
+
+The canonical Phase 19 branch now includes a candidate self-service transcript page at `/candidate/transcript`.
+
+- Loads only the authenticated candidate's enrollments from `GET /degree/enrollments/mine`.
+- Retrieves the selected enrollment transcript through the owner-scoped `GET /degree/enrollments/:id/transcript` endpoint.
+- Displays phases, subjects, units, assessment scores, remarks, and descriptive percentage summaries.
+- Offers browser print / Save as PDF; this is not a signed server-generated official transcript PDF.
+- Preserves the API's explicit statement that no GPA, pass/fail decision, or official grading interpretation is applied without an approved grading policy.
+
+The page is included in the Phase 19 development branch. Browser/mobile acceptance and a dedicated web UI test remain outstanding. The latest candidate transcript page commit is awaiting its own CI run. No production changes were made.
