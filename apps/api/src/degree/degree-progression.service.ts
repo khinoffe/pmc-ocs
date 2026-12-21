@@ -55,8 +55,15 @@ export class DegreeProgressionService {
     return this.prisma.degreeApplication.findMany({
       where: { userId }, orderBy: { createdAt: "desc" },
       include: { targetProgram: true, previousEnrollment: { include: { program: true } },
-        submissions: { include: { requirement: true }, orderBy: { createdAt: "asc" } },
-        enrollment: { include: { cor: true } } },
+        submissions: {
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true, requirementId: true, fileName: true, mimeType: true, sizeBytes: true,
+            status: true, reviewedAt: true, reviewNotes: true, createdAt: true,
+            requirement: { select: { id: true, code: true, title: true, description: true, isRequired: true } },
+          },
+        },
+        enrollment: { include: { cor: { select: { corNumber: true, verificationCode: true, status: true, issuedAt: true } } } } },
     });
   }
 
