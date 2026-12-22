@@ -59,6 +59,7 @@ export default function CandidateDashboardPage() {
         <div className="staff-nav" aria-label="Candidate portal navigation">
           <a href="/candidate">Overview</a>
           <a href="/candidate/degree-applications">Applications</a>
+          <a href="/candidate/cor">COR</a>
           <a href="/candidate/transcript">Transcript</a>
           <a href="/notifications">Notifications</a>
           <a href="/">Public portal ↗</a>
