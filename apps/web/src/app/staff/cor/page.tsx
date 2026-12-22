@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "../../../components/icon";
+import { PortalNav } from "../../../components/portal-nav";
 
 import { useEffect, useState } from "react";
 import { BrandMarks } from "../../../components/brand";
@@ -35,7 +37,7 @@ export default function StaffCorPage() {
 
   return (
     <main className="site-shell staff-page">
-      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>REGISTRAR WORKSPACE</small></span></a><div className="staff-nav"><a href="/staff/degree-applications">Degree admissions</a><a href="/staff/degree-transcripts">Transcripts</a><a href="/verify">Verify a COR</a><a href="/">Public portal ↗</a></div></nav>
+      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>REGISTRAR WORKSPACE</small></span></a><PortalNav area="staff" /></nav>
       <section className="page-head"><h1>Certificates of Registration</h1><p>Generate, download and revoke CORs for enrolled students.</p></section>
       {error && <p className="form-error" role="alert">{error}</p>}
       {!ready ? <p className="form-subtitle">Loading enrollments…</p> : rows.length === 0 ? <p className="form-subtitle">{error ? "Sign in with a registrar account." : "No enrollments yet. Approve a degree application first."}</p> : (
@@ -56,7 +58,7 @@ export default function StaffCorPage() {
                   <button className="secondary-button" disabled={busy === row.id || (reasons[row.id] ?? "").trim().length < 3} onClick={() => { if (window.confirm(`Revoke ${row.cor!.corNumber}?`)) void run(row.id, () => post(`/degree/registrar/cor/${row.id}/revoke`, { reason: reasons[row.id] })); }}>Revoke COR</button></div>
               ) : blocker ? <p className="form-subtitle">{blocker}</p> : (
                 <div className="review-actions"><div><label htmlFor={`phase-${row.id}`}>TRAINING PHASE</label><select id={`phase-${row.id}`} value={selected} onChange={(event) => setPhases({ ...phases, [row.id]: event.target.value })}>{usable.map((phase) => <option key={phase.id} value={phase.id}>{phase.code} · {phase.name} ({phase.subjectCount} subjects, {phase.units} units)</option>)}</select></div>
-                  <button className="submit-button" disabled={busy === row.id} onClick={() => void run(row.id, () => post(`/degree/registrar/cor/${row.id}`, { phaseId: selected }))}>{row.cor ? "Reissue COR" : "Generate COR"} <span>→</span></button></div>
+                  <button className="submit-button" disabled={busy === row.id} onClick={() => void run(row.id, () => post(`/degree/registrar/cor/${row.id}`, { phaseId: selected }))}>{row.cor ? "Reissue COR" : "Generate COR"} <Icon name="arrow" /></button></div>
               )}
             </article>
           );

@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "../../components/icon";
 
 import { FormEvent, useState } from "react";
 import { BrandMarks } from "../../components/brand";
@@ -33,11 +34,11 @@ export default function RegisterPage() {
 
   return (
     <main className="site-shell">
-      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a><a className="nav-link" href="/">Return to portal <span>↗</span></a></nav>
+      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a><a className="nav-link" href="/">Return to portal <Icon name="out" /></a></nav>
       <section className="form-page">
         <div className="form-page-intro"><div className="eyebrow"><span className="eyebrow-line" /> APPLICANT REGISTRATION</div><h1>Begin your<br /><em>application.</em></h1><p className="hero-description">Create your candidate portal account using your Roblox identity. Your email will be used for account verification and application notifications.</p><p className="privacy-note">This is an unofficial Roblox roleplay community platform. Do not enter real-world legal identity or sensitive personal information.</p></div>
         <section className="login-card form-page-card">
-          <div className="card-topline"><span>CREATE APPLICANT ACCOUNT</span><span className="lock-icon">◆</span></div>
+          <div className="card-topline"><span>CREATE APPLICANT ACCOUNT</span><span className="lock-icon"><Icon name="shield" /></span></div>
           <p className="form-kicker">CANDIDATE PROFILE</p><h2>Register your account.</h2><p className="form-subtitle">All fields are required to create your applicant profile.</p>
           <form onSubmit={submit}>
             <label htmlFor="displayName">ROBLOX DISPLAY NAME</label><input id="displayName" value={form.displayName} onChange={(e) => update("displayName", e.target.value)} required minLength={2} maxLength={80} placeholder="Your in-game display name" />
@@ -47,7 +48,7 @@ export default function RegisterPage() {
             {error && <p className="form-error" role="alert">{error}</p>}
             {message && <p className="form-success" role="status">{message}</p>}
             {verificationUrl && <p className="dev-link">Development verification link: <a href={verificationUrl}>Verify applicant email</a></p>}
-            <button className="submit-button" type="submit" disabled={busy}>{busy ? "Creating account…" : "Create applicant account"} <span>→</span></button>
+            <button className="submit-button" type="submit" disabled={busy}>{busy ? "Creating account…" : "Create applicant account"} <Icon name="arrow" /></button>
           </form>
           <div className="card-foot"><span>EMAIL VERIFICATION REQUIRED</span><span>NO PUBLIC STAFF REGISTRATION</span></div>
         </section>

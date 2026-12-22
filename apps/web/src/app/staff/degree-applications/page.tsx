@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "../../../components/icon";
+import { PortalNav } from "../../../components/portal-nav";
 
 import { useEffect, useState } from "react";
 import { BrandMarks } from "../../../components/brand";
@@ -94,10 +96,10 @@ export default function StaffDegreeApplicationsPage() {
   }
   return (
     <main className="site-shell staff-page">
-      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ACADEMIC REGISTRATION</small></span></a><div className="staff-nav"><a href="/staff/applications">Recruitment applications</a><a href="/staff/degree-applications">Degree admissions</a><a href="/staff/personnel">Personnel</a><a href="/">Public portal ↗</a></div></nav>
+      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ACADEMIC REGISTRATION</small></span></a><PortalNav area="staff" /></nav>
       <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> REGISTRAR WORKSPACE</div><h1>Degree application<br /><em>document review.</em></h1><p className="hero-description">Inspect submitted admission requirements, record document decisions, and finalize eligible degree applications.</p></div><div className="queue-count"><span>OPEN APPLICATIONS</span><strong>{items.length.toString().padStart(2, "0")}</strong><small>Maximum 100 queue records</small></div></section>
       {error && <p className="form-error" role="alert">{error}</p>}
-      {!ready ? <p className="form-subtitle">Loading registrar queue…</p> : !authorized ? <section className="login-card queue-empty"><h2>Registrar sign-in required.</h2><p className="form-subtitle">{error || "Please sign in with an authorized account."}</p><a className="submit-button button-link" href="/">Return to portal <span>→</span></a></section> : items.length === 0 ? <section className="login-card queue-empty"><h2>No degree applications awaiting review.</h2><p className="form-subtitle">New submitted applications will appear here.</p></section> : <section className="application-queue">{items.map((application) => {
+      {!ready ? <p className="form-subtitle">Loading registrar queue…</p> : !authorized ? <section className="login-card queue-empty"><h2>Registrar sign-in required.</h2><p className="form-subtitle">{error || "Please sign in with an authorized account."}</p><a className="submit-button button-link" href="/">Return to portal <Icon name="arrow" /></a></section> : items.length === 0 ? <section className="login-card queue-empty"><h2>No degree applications awaiting review.</h2><p className="form-subtitle">New submitted applications will appear here.</p></section> : <section className="application-queue">{items.map((application) => {
         const required = application.targetProgram.admissionRequirements.filter((requirement) => requirement.isRequired && requirement.isActive);
         const allRequiredAccepted = required.every((requirement) => application.submissions.some((submission) => submission.requirementId === requirement.id && submission.status === "ACCEPTED"));
         return <article className="application-review-card" key={application.id}>
@@ -114,7 +116,7 @@ export default function StaffDegreeApplicationsPage() {
             </div>
           </div>)}{required.filter((requirement) => !application.submissions.some((submission) => submission.requirementId === requirement.id)).map((requirement) => <div className="review-history-entry" key={requirement.id}><strong>{requirement.code} · {requirement.title} (Required)</strong><span>Not yet uploaded by candidate.</span></div>)}</div>
           <div className="review-actions"><div><label htmlFor={`decision-${application.id}`}>APPLICATION DECISION NOTE</label><input id={`decision-${application.id}`} value={decisionNotes[application.id] ?? ""} maxLength={2000} onChange={(event) => setDecisionNotes((current) => ({ ...current, [application.id]: event.target.value }))} placeholder="Optional registrar decision note" /></div>
-            <button className="submit-button" disabled={busy === application.id || !allRequiredAccepted} onClick={() => void decideApplication(application, "APPROVED")}>Approve & enroll <span>→</span></button>
+            <button className="submit-button" disabled={busy === application.id || !allRequiredAccepted} onClick={() => void decideApplication(application, "APPROVED")}>Approve & enroll <Icon name="arrow" /></button>
             <button className="secondary-button" disabled={busy === application.id} onClick={() => void decideApplication(application, "FOR_CORRECTION")}>Return for correction</button>
             <button className="secondary-button" disabled={busy === application.id} onClick={() => void decideApplication(application, "REJECTED")}>Reject application</button>
           </div>

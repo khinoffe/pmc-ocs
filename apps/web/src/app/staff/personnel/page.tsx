@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "../../../components/icon";
+import { PortalNav } from "../../../components/portal-nav";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { BrandMarks } from "../../../components/brand";
@@ -78,7 +80,7 @@ export default function PersonnelPage() {
   }
 
   return <main className="site-shell staff-page">
-    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>PERSONNEL MANAGEMENT</small></span></a><div className="staff-nav" aria-label="Staff workspace navigation"><a href="/staff">Overview</a><a href="/staff/applications">Applications</a><a href="/staff/personnel">Personnel</a><a href="/staff/academics">Academics</a><a href="/staff/announcements">Announcements</a><a href="/staff/screening">Screening</a><a href="/">Public portal ↗</a></div></nav>
+    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>PERSONNEL MANAGEMENT</small></span></a><PortalNav area="staff" /></nav>
     <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> PERSONNEL ADMINISTRATION</div><h1>Personnel<br/><em>directory.</em></h1><p className="hero-description">Manage roleplay personnel records, ranks, appointments, and organizational assignments.</p></div><div className="queue-count"><span>REGISTERED PERSONNEL</span><strong>{people.length.toString().padStart(2,"0")}</strong><small>Records returned by directory search</small></div></section>
     {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="form-success" role="status">{notice}</p>}
     <section className="personnel-panel">
@@ -93,7 +95,7 @@ export default function PersonnelPage() {
         <label>RANK<select required value={form.rankId} onChange={(e)=>setForm({...form,rankId:e.target.value})}><option value="">Select rank</option>{ranks.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
         <label>ORGANIZATIONAL UNIT<select value={form.organizationUnitId} onChange={(e)=>setForm({...form,organizationUnitId:e.target.value})}><option value="">Unassigned</option>{units.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
         <label>POSITION<select value={form.positionId} onChange={(e)=>setForm({...form,positionId:e.target.value})}><option value="">No position</option>{positions.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
-        <button className="submit-button" disabled={busy || !ranks.length}>{busy ? "Saving…" : "Create personnel record"} <span>→</span></button>
+        <button className="submit-button" disabled={busy || !ranks.length}>{busy ? "Saving…" : "Create personnel record"} <Icon name="arrow" /></button>
       </form>
     </section>
     <footer><span>PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span>© {new Date().getFullYear()} OCS</span></footer>

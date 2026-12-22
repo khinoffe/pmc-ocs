@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "../../../components/icon";
+import { PortalNav } from "../../../components/portal-nav";
 
 import { useCallback, useEffect, useState } from "react";
 import { BrandMarks } from "../../../components/brand";
@@ -41,7 +43,7 @@ export default function GraduationManagementPage(){
   finally{setBusy(false);}
  }
  return <main className="site-shell staff-page">
-  <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>GRADUATION & COMMISSIONING</small></span></a><div className="staff-nav"><a href="/staff/academics">Academics</a><a href="/staff/attendance">Attendance</a><a href="/staff/discipline">Conduct</a><a href="/notifications">Notifications</a></div></nav>
+  <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>GRADUATION & COMMISSIONING</small></span></a><PortalNav area="staff" /></nav>
   <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> ACADEMIC & PERSONNEL ADMINISTRATION</div><h1>Completion &<br/><em>graduation.</em></h1><p className="hero-description">Review each cadet's required clearances, issue graduation records, and record commissioning details.</p></div><div className="queue-count"><span>CADET RECORDS</span><strong>{rows.length.toString().padStart(2,"0")}</strong><small>Matching cadets</small></div></section>
   {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="form-success" role="status">{notice}</p>}
   <section className="personnel-panel">
@@ -58,14 +60,14 @@ export default function GraduationManagementPage(){
     <label>DEPARTMENT / AREA<select value={area} onChange={e=>setArea(e.target.value as typeof area)}>{areas.map(a=><option key={a} value={a}>{a.replaceAll("_"," ")}</option>)}</select></label>
     <label>DECISION<select value={clearanceStatus} onChange={e=>setClearanceStatus(e.target.value)}><option value="CLEARED">Cleared</option><option value="NOT_CLEARED">Not cleared</option></select></label>
     <label>REVIEW NOTES<textarea required minLength={5} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Record the basis for this clearance decision."/></label>
-    <button className="submit-button" disabled={busy||selected.status!=="ACTIVE"}>Save clearance <span>→</span></button>
+    <button className="submit-button" disabled={busy||selected.status!=="ACTIVE"}>Save clearance <Icon name="arrow" /></button>
    </form>
    <form onSubmit={e=>{e.preventDefault();void act("/graduation/cadets/"+selected.id+"/graduate",{graduationDate:new Date(graduationDate).toISOString(),honors:honors||undefined},"Graduation record issued.");}}>
     <span className="form-kicker">GRADUATION APPROVAL</span><h2>Issue graduation</h2>
     <p className="form-subtitle">All five clearance areas must be marked CLEARED before the system permits issuance.</p>
     <label>GRADUATION DATE<input required type="date" value={graduationDate} onChange={e=>setGraduationDate(e.target.value)}/></label>
     <label>HONORS / DISTINCTION<input maxLength={120} value={honors} onChange={e=>setHonors(e.target.value)} placeholder="Optional; do not enter unless approved"/></label>
-    <button className="submit-button" disabled={busy||selected.status!=="ACTIVE"||selected.completionClearances.filter(x=>x.status==="CLEARED").length!==areas.length}>Issue graduation record <span>→</span></button>
+    <button className="submit-button" disabled={busy||selected.status!=="ACTIVE"||selected.completionClearances.filter(x=>x.status==="CLEARED").length!==areas.length}>Issue graduation record <Icon name="arrow" /></button>
    </form>
    <form onSubmit={e=>{e.preventDefault();void act("/graduation/cadets/"+selected.id+"/commission",{rankName,unitName,positionName,commissionedAt:new Date(commissionedAt).toISOString()},"Commissioning record issued.");}}>
     <span className="form-kicker">COMMISSIONING</span><h2>Record commissioning</h2>
@@ -74,7 +76,7 @@ export default function GraduationManagementPage(){
     <label>UNIT / DIVISION<input required value={unitName} onChange={e=>setUnitName(e.target.value)} maxLength={120}/></label>
     <label>POSITION<input required value={positionName} onChange={e=>setPositionName(e.target.value)} maxLength={120}/></label>
     <label>COMMISSIONING DATE<input required type="date" value={commissionedAt} onChange={e=>setCommissionedAt(e.target.value)}/></label>
-    <button className="submit-button" disabled={busy||!selected.graduationRecord||selected.graduationRecord.status!=="ISSUED"||!!selected.graduationRecord.commissioning}>Issue commissioning record <span>→</span></button>
+    <button className="submit-button" disabled={busy||!selected.graduationRecord||selected.graduationRecord.status!=="ISSUED"||!!selected.graduationRecord.commissioning}>Issue commissioning record <Icon name="arrow" /></button>
    </form>
   </section>}
  </main>;

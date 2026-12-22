@@ -1,10 +1,12 @@
-import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { EmailContent, renderEmail } from "./email-template";
 
 type MailMessage = { email: string; subject: string; content: EmailContent };
 
 @Injectable()
 export class MailerService {
+  private readonly logger = new Logger(MailerService.name);
+
   isConfigured(): boolean {
     return Boolean(
       process.env.GMAIL_CLIENT_ID &&
@@ -34,6 +36,14 @@ export class MailerService {
   private encodeSubject(value: string): string {
     const clean = this.safeHeader(value);
     return /^[\x20-\x7e]*$/.test(clean) ? clean : "=?UTF-8?B?" + Buffer.from(clean, "utf8").toString("base64") + "?=";
+  }
+
+  // Google's error body names the cause (API disabled, missing scope). It holds no credentials.
+  private async failureReason(response: Response): Promise<string> {
+    const body = await response.json().catch(() => null) as { error?: { message?: string; errors?: { reason?: string }[] } } | null;
+    const reason = body?.error?.errors?.[0]?.reason?.replace(/[^\w.-]/g, "").slice(0, 60) ?? "";
+    this.logger.error("Gmail send failed: " + response.status + " " + reason + " " + (body?.error?.message ?? "").slice(0, 300));
+    return reason;
   }
 
   private async accessToken(): Promise<string> {
@@ -93,7 +103,8 @@ export class MailerService {
       body: JSON.stringify({ raw }),
     });
     if (!response.ok) {
-      throw new ServiceUnavailableException("Gmail API message delivery failed (" + response.status + "). Check Gmail API access, sender authorization, and quota.");
+      const reason = await this.failureReason(response);
+      throw new ServiceUnavailableException("Gmail API message delivery failed (" + response.status + (reason ? " " + reason : "") + "). Please contact the portal administrator.");
     }
     return true;
   }

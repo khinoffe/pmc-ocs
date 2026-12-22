@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "../../../components/icon";
+import { PortalNav } from "../../../components/portal-nav";
 
 import { FormEvent, useEffect, useState } from "react";
 import { BrandMarks } from "../../../components/brand";
@@ -87,15 +89,15 @@ export default function StaffAnnouncementsPage() {
     <main className="site-shell staff-page">
       <nav className="topbar">
         <a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>RECRUITMENT OPERATIONS</small></span></a>
-        <div className="staff-nav" aria-label="Staff workspace navigation"><a href="/staff">Overview</a><a href="/staff/applications">Applications</a><a href="/staff/personnel">Personnel</a><a href="/staff/academics">Academics</a><a href="/staff/announcements">Announcements</a><a href="/staff/screening">Screening</a><a href="/">Public portal ↗</a></div>
+        <PortalNav area="staff" />
       </nav>
       <section className="staff-heading">
         <div><div className="eyebrow"><span className="eyebrow-line" /> STAFF WORKSPACE</div><h1>Public notices.<br /><em>Managed here.</em></h1><p className="hero-description">Create, edit, publish, and schedule the announcements displayed on the public recruitment homepage.</p></div>
         <div className="queue-count"><span>ANNOUNCEMENTS</span><strong>{items.length.toString().padStart(2, "0")}</strong><small>Latest 100 records</small></div>
       </section>
-      {!ready ? <p className="form-subtitle">Loading announcement workspace…</p> : error && items.length === 0 ? <section className="login-card queue-empty"><h2>Staff access required.</h2><p className="form-subtitle">{error}</p><a className="submit-button button-link" href="/">Return to portal <span>→</span></a></section> : <>
+      {!ready ? <p className="form-subtitle">Loading announcement workspace…</p> : error && items.length === 0 ? <section className="login-card queue-empty"><h2>Staff access required.</h2><p className="form-subtitle">{error}</p><a className="submit-button button-link" href="/">Return to portal <Icon name="arrow" /></a></section> : <>
         <section className="login-card announcement-editor">
-          <div className="card-topline"><span>{editingId ? "EDIT ANNOUNCEMENT" : "NEW ANNOUNCEMENT"}</span><span className="lock-icon">◆</span></div>
+          <div className="card-topline"><span>{editingId ? "EDIT ANNOUNCEMENT" : "NEW ANNOUNCEMENT"}</span><span className="lock-icon"><Icon name="shield" /></span></div>
           <p className="form-kicker">PUBLIC COMMUNICATIONS</p><h2>{editingId ? "Update notice." : "Create a notice."}</h2>
           <p className="form-subtitle">Drafts stay private. Published notices appear on the public homepage only during their schedule window.</p>
           <form onSubmit={save}>
@@ -112,7 +114,7 @@ export default function StaffAnnouncementsPage() {
             <label className="announcement-publish-toggle"><input type="checkbox" checked={draft.isPublished} onChange={(e) => setDraft({ ...draft, isPublished: e.target.checked })} /> Publish this announcement (subject to schedule)</label>
             {error && <p className="form-error" role="alert">{error}</p>}
             {notice && <p className="form-success" role="status">{notice}</p>}
-            <div className="announcement-editor-actions"><button className="submit-button" type="submit" disabled={busy}>{busy ? "Saving…" : editingId ? "Save changes" : "Create announcement"} <span>→</span></button>{editingId && <button className="secondary-button" type="button" onClick={reset}>Cancel editing</button>}</div>
+            <div className="announcement-editor-actions"><button className="submit-button" type="submit" disabled={busy}>{busy ? "Saving…" : editingId ? "Save changes" : "Create announcement"} <Icon name="arrow" /></button>{editingId && <button className="secondary-button" type="button" onClick={reset}>Cancel editing</button>}</div>
           </form>
         </section>
         <section className="announcement-management-list">

@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "../../../components/icon";
+import { PortalNav } from "../../../components/portal-nav";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { BrandMarks } from "../../../components/brand";
@@ -73,7 +75,7 @@ export default function AcademicsPage() {
   }
 
   return <main className="site-shell staff-page">
-    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ACADEMIC MANAGEMENT</small></span></a><div className="staff-nav" aria-label="Staff workspace navigation"><a href="/staff">Overview</a><a href="/staff/applications">Applications</a><a href="/staff/personnel">Personnel</a><a href="/staff/academics">Academics</a><a href="/staff/announcements">Announcements</a><a href="/staff/screening">Screening</a><a href="/">Public portal ↗</a></div></nav>
+    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ACADEMIC MANAGEMENT</small></span></a><PortalNav area="staff" /></nav>
     <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> ACADEMIC ADMINISTRATION</div><h1>Academic<br/><em>programs.</em></h1><p className="hero-description">Organize OCS programs into training phases and subjects, then assign eligible instructors.</p></div><div className="queue-count"><span>ACTIVE PROGRAMS</span><strong>{programs.length.toString().padStart(2, "0")}</strong><small>Programs in the academic catalog</small></div></section>
     {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="form-success" role="status">{notice}</p>}
     <section className="personnel-panel">
@@ -88,21 +90,21 @@ export default function AcademicsPage() {
         <label>PROGRAM CODE<input required maxLength={80} value={programForm.code} onChange={e => setProgramForm({ ...programForm, code: e.target.value })} placeholder="e.g. OCS-BASIC"/></label>
         <label>PROGRAM NAME<input required maxLength={160} value={programForm.name} onChange={e => setProgramForm({ ...programForm, name: e.target.value })} placeholder="Officer Candidate Basic Course"/></label>
         <label>DESCRIPTION<input value={programForm.description} onChange={e => setProgramForm({ ...programForm, description: e.target.value })} placeholder="Optional description"/></label>
-        <button className="submit-button" disabled={busy}>{busy ? "Saving…" : "Create program"} <span>→</span></button>
+        <button className="submit-button" disabled={busy}>{busy ? "Saving…" : "Create program"} <Icon name="arrow" /></button>
       </form>
       <form onSubmit={e => void submit(e, `/academics/programs/${programId}/phases`, { ...phaseForm, sequence: Number(phaseForm.sequence) }, () => { setPhaseForm({ code: "", name: "", sequence: "1", description: "" }); void refreshPhases(); })}>
         <label>PROGRAM<select required value={programId} onChange={e => setProgramId(e.target.value)}><option value="">Select program</option>{programs.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <label>PHASE CODE<input required value={phaseForm.code} onChange={e => setPhaseForm({ ...phaseForm, code: e.target.value })} placeholder="PHASE-01"/></label>
         <label>PHASE NAME<input required value={phaseForm.name} onChange={e => setPhaseForm({ ...phaseForm, name: e.target.value })} placeholder="Foundational Training"/></label>
         <label>SEQUENCE<input required type="number" min="1" value={phaseForm.sequence} onChange={e => setPhaseForm({ ...phaseForm, sequence: e.target.value })}/></label>
-        <button className="submit-button" disabled={busy || !programId}>{busy ? "Saving…" : "Add phase"} <span>→</span></button>
+        <button className="submit-button" disabled={busy || !programId}>{busy ? "Saving…" : "Add phase"} <Icon name="arrow" /></button>
       </form>
       <form onSubmit={e => void submit(e, `/academics/phases/${phaseId}/subjects`, { ...subjectForm, units: Number(subjectForm.units) }, () => { setSubjectForm({ code: "", title: "", units: "1", description: "" }); void refreshSubjects(); })}>
         <label>PHASE<select required value={phaseId} onChange={e => setPhaseId(e.target.value)}><option value="">Select phase</option>{phases.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <label>SUBJECT CODE<input required value={subjectForm.code} onChange={e => setSubjectForm({ ...subjectForm, code: e.target.value })} placeholder="e.g. OCS-101"/></label>
         <label>SUBJECT TITLE<input required value={subjectForm.title} onChange={e => setSubjectForm({ ...subjectForm, title: e.target.value })} placeholder="Leadership Fundamentals"/></label>
         <label>UNITS<input required type="number" min="1" value={subjectForm.units} onChange={e => setSubjectForm({ ...subjectForm, units: e.target.value })}/></label>
-        <button className="submit-button" disabled={busy || !phaseId}>{busy ? "Saving…" : "Add subject"} <span>→</span></button>
+        <button className="submit-button" disabled={busy || !phaseId}>{busy ? "Saving…" : "Add subject"} <Icon name="arrow" /></button>
       </form>
     </section>
   </main>;

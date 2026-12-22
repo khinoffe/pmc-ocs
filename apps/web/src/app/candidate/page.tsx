@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "../../components/icon";
+import { PortalNav } from "../../components/portal-nav";
 
 import { useEffect, useState } from "react";
 import { BrandMarks } from "../../components/brand";
@@ -56,14 +58,7 @@ export default function CandidateDashboardPage() {
     <main className="site-shell staff-page candidate-dashboard">
       <nav className="topbar">
         <a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>CANDIDATE PORTAL</small></span></a>
-        <div className="staff-nav" aria-label="Candidate portal navigation">
-          <a href="/candidate">Overview</a>
-          <a href="/candidate/degree-applications">Applications</a>
-          <a href="/candidate/cor">COR</a>
-          <a href="/candidate/transcript">Transcript</a>
-          <a href="/notifications">Notifications</a>
-          <a href="/">Public portal ↗</a>
-        </div>
+        <PortalNav area="candidate" />
       </nav>
 
       <section className="candidate-welcome">
@@ -81,7 +76,7 @@ export default function CandidateDashboardPage() {
           </> : <>
             <strong>Sign-in required</strong>
             <span>Access your private records securely.</span>
-            <a className="submit-button button-link" href="/login">Go to sign in <span>→</span></a>
+            <a className="submit-button button-link" href="/login">Go to sign in <Icon name="arrow" /></a>
           </>}
         </aside>
       </section>
@@ -97,7 +92,7 @@ export default function CandidateDashboardPage() {
             <span className="staff-workspace-number">SERVICE {service.number}</span>
             <h2>{service.title}</h2>
             <p>{service.description}</p>
-            <a href={service.href}>{service.label}<span>→</span></a>
+            <a href={service.href}>{service.label}<Icon name="arrow" /></a>
           </article>
         ))}
       </section>
