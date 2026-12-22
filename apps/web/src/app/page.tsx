@@ -26,7 +26,7 @@ export default function HomePage() {
           <a className="nav-link" href="/academy">The Academy</a>
           <a className="nav-link" href="/organization">Organization</a>
           <a className="nav-link" href="/recruitment">Recruitment</a>
-          <a className="nav-link" href="#updates">News & announcements</a>
+          <a className="nav-link" href="/announcements">Announcements</a>
           <a className="nav-link" href="/track">Track application</a>
           <a className="nav-link nav-signin" href="/login">Portal sign in <span>↗</span></a>
         </div>
@@ -90,7 +90,7 @@ export default function HomePage() {
         <div className="announcement-grid">{announcements.map((item) => <article className="announcement-card" key={item.slug}><span className="announcement-date">{item.publishedAt ? new Date(item.publishedAt).toLocaleDateString() : "ACADEMY UPDATE"}</span><h3>{item.title}</h3><p>{item.excerpt}</p></article>)}</div>
       </section>
 
-      <footer><span className="footer-brand"><img {...IMAGES.pmcEmblem} />PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span>© {new Date().getFullYear()} OCS</span></footer>
+      <footer><span className="footer-brand"><img {...IMAGES.pmcEmblem} />PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span className="footer-links"><a href="/about">About</a><a href="/contact">Contact</a></span><span>© {new Date().getFullYear()} OCS</span></footer>
     </main>
   );
 }

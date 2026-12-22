@@ -14,11 +14,12 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           <a className="nav-link" href="/academy">The Academy</a>
           <a className="nav-link" href="/organization">Organization</a>
           <a className="nav-link" href="/recruitment">Recruitment</a>
+          <a className="nav-link" href="/announcements">Announcements</a>
           <a className="nav-link nav-signin" href="/login">Portal sign in <span>↗</span></a>
         </div>
       </nav>
       {children}
-      <footer><span className="footer-brand"><img {...IMAGES.pmcEmblem} />PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span>© {new Date().getFullYear()} OCS</span></footer>
+      <footer><span className="footer-brand"><img {...IMAGES.pmcEmblem} />PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span className="footer-links"><a href="/about">About</a><a href="/contact">Contact</a></span><span>© {new Date().getFullYear()} OCS</span></footer>
     </main>
   );
 }
