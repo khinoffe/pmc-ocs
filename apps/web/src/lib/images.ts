@@ -3,7 +3,7 @@ const image = (file: string, width: number, height: number, alt: string) => ({ s
 
 export const IMAGES = {
   pmcEmblem: image("pmc-ocs-philippine-marine-corps-emblem.png", 1200, 874, "Philippine Marine Corps emblem"),
-  ocsCrest: image("pmc-ocs-official-ocs-crest.webp", 1536, 1536, "Officer Candidate School crest"),
+  ocsCrest: image("pmc-ocs-crest-transparent.png", 640, 640, "Officer Candidate School crest"),
   buildingWide: image("pmc-ocs-academy-building-wide.png", 1920, 851, "Wide view of the academy building and grounds"),
   interiorHall: image("pmc-ocs-academy-interior-hall.png", 1891, 697, "Academy interior hall"),
   paradeGround: image("pmc-ocs-academy-parade-ground.png", 1914, 944, "Academy parade ground and ceremonial area"),

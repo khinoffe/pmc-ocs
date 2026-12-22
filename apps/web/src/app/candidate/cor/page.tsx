@@ -1,4 +1,5 @@
 "use client";
+import { PortalNav } from "../../../components/portal-nav";
 
 import { useEffect, useState } from "react";
 import { BrandMarks } from "../../../components/brand";
@@ -21,7 +22,7 @@ export default function CandidateCorPage() {
 
   return (
     <main className="site-shell staff-page">
-      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>CADET SELF-SERVICE</small></span></a><div className="staff-nav"><a href="/candidate">Overview</a><a href="/candidate/transcript">Transcript</a><a href="/">Public portal ↗</a></div></nav>
+      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>CADET SELF-SERVICE</small></span></a><PortalNav area="candidate" /></nav>
       <section className="page-head"><h1>Certificate of Registration</h1></section>
       {error && <p className="form-error" role="alert">{error}</p>}
       {!ready ? <p className="form-subtitle">Loading…</p> : !error && items.length === 0 ? <p className="form-subtitle">You have no enrollment yet.</p> : (

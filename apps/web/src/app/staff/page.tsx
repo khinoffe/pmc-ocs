@@ -1,47 +1,57 @@
 "use client";
 import { BrandMarks } from "../../components/brand";
+import { Icon } from "../../components/icon";
+import { PortalNav, STAFF_LINKS } from "../../components/portal-nav";
 
-const workspaces = [
-  { number: "01", title: "Applications", description: "Review candidate submissions, record recruitment decisions, and inspect review history.", href: "/staff/applications", label: "Open application queue" },
-  { number: "02", title: "Personnel", description: "Maintain personnel records, ranks, organizational units, and appointments.", href: "/staff/personnel", label: "Manage personnel" },
-  { number: "03", title: "Academics", description: "Organize degree programs, training phases, subjects, and instructor assignments.", href: "/staff/academics", label: "Open academic catalog" },
-  { number: "04", title: "Announcements", description: "Prepare public notices and manage their publication schedules.", href: "/staff/announcements", label: "Manage announcements" },
-  { number: "05", title: "Screening", description: "Access recruitment screening tools and candidate assessment workflows.", href: "/staff/screening", label: "Open screening" },
-];
+const DESCRIPTIONS: Record<string, string> = {
+  "/staff/departments": "Offices, organizational units, and command structure.",
+  "/staff/personnel": "Personnel records, ranks, units, and appointments.",
+  "/staff/announcements": "Write public notices and schedule their publication.",
+  "/staff/recruitment": "Open, schedule, and close recruitment cycles.",
+  "/staff/applications": "Review candidate submissions and record decisions.",
+  "/staff/screening": "Criteria, scores, interviews, and examinations.",
+  "/staff/academics": "Degree programs, training phases, and subjects.",
+  "/staff/degree-applications": "Review admissions and enroll approved candidates.",
+  "/staff/cor": "Generate, reissue, and revoke Certificates of Registration.",
+  "/staff/degree-transcripts": "Academic records by cadet enrollment.",
+  "/staff/attendance": "Sessions, attendance, and performance records.",
+  "/staff/discipline": "Incident reports, hearings, and decisions.",
+  "/staff/logistics": "Inventory items and stock movements.",
+  "/staff/graduation": "Clearances, graduation, and commissioning.",
+  "/staff/alumni": "Alumni registry and commissioning history.",
+};
+
+const groups = STAFF_LINKS.map((group) => ({ ...group, links: group.links.filter((link) => link.href !== "/staff") }));
 
 export default function StaffDashboardPage() {
   return (
     <main className="site-shell staff-page">
       <nav className="topbar">
         <a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>STAFF COMMAND WORKSPACE</small></span></a>
-        <div className="staff-nav" aria-label="Staff workspace navigation">
-          <a href="/staff">Overview</a><a href="/staff/applications">Applications</a><a href="/staff/personnel">Personnel</a><a href="/staff/academics">Academics</a><a href="/staff/announcements">Announcements</a><a href="/staff/screening">Screening</a><a href="/">Public portal ↗</a>
-        </div>
+        <PortalNav area="staff" />
       </nav>
 
-      <section className="staff-heading">
-        <div>
-          <div className="eyebrow"><span className="eyebrow-line" /> STAFF COMMAND WORKSPACE</div>
-          <h1>Institutional<br /><em>operations.</em></h1>
-          <p className="hero-description">A central starting point for authorized staff to manage recruitment, personnel, academic programs, and public communications across the Officer Candidate School roleplay platform.</p>
-        </div>
-        <div className="queue-count"><span>WORKSPACE MODULES</span><strong>{String(workspaces.length).padStart(2, "0")}</strong><small>Available management areas</small></div>
+      <section className="command-banner">
+        <div className="eyebrow"><span className="eyebrow-line" /> STAFF COMMAND WORKSPACE</div>
+        <h1>Institutional <em>operations.</em></h1>
+        <p>Recruitment, academics, personnel, and cadet operations in one place. What you can open and change depends on your account permissions.</p>
       </section>
 
-      <section className="staff-dashboard-intro">
-        <div><span className="form-kicker">OPERATIONS DIRECTORY</span><h2>Choose a workspace.</h2><p className="form-subtitle">Open the management area required for your assigned duties. Access to records and actions remains controlled by your account permissions.</p></div>
-      </section>
-
-      <section className="staff-workspace-grid" aria-label="Staff management modules">
-        {workspaces.map((item) => (
-          <article className="staff-workspace-card" key={item.number}>
-            <span className="staff-workspace-number">{item.number} / WORKSPACE</span>
-            <h2>{item.title}</h2>
-            <p>{item.description}</p>
-            <a href={item.href}>{item.label} <span aria-hidden="true">→</span></a>
-          </article>
-        ))}
-      </section>
+      {groups.map((group) => (
+        <section className="module-section" key={group.group} aria-label={group.group}>
+          <h2>{group.group}</h2>
+          <div className="module-grid">
+            {group.links.map((link) => (
+              <a className="module-card" key={link.href} href={link.href}>
+                <span className="module-icon"><Icon name={link.icon} /></span>
+                <strong>{link.label}</strong>
+                <p>{DESCRIPTIONS[link.href]}</p>
+                <span className="module-open">Open <Icon name="arrow" /></span>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
 
       <footer><span>PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span>© {new Date().getFullYear()} OCS</span></footer>
     </main>

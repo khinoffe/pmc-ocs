@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "../../../components/icon";
+import { PortalNav } from "../../../components/portal-nav";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { BrandMarks } from "../../../components/brand";
@@ -66,7 +68,7 @@ export default function LogisticsPage() {
   const active = items.filter((x) => x.isActive).length;
 
   return <main className="site-shell staff-page">
-    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LOGISTICS COMMAND</small></span></a><div className="staff-nav"><a href="/staff/departments">Departments</a><a href="/">Public portal ↗</a></div></nav>
+    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LOGISTICS COMMAND</small></span></a><PortalNav area="staff" /></nav>
     <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> SUPPLY & EQUIPMENT CONTROL</div><h1>Logistics<br/><em>inventory.</em></h1><p className="hero-description">Track equipment and supplies, monitor stock levels, and maintain an auditable issue and return history.</p></div><div className="queue-count"><span>ACTIVE STOCK ITEMS</span><strong>{active.toString().padStart(2,"0")}</strong><small>{lowStock} items at or below reorder level</small></div></section>
     {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="form-success" role="status">{notice}</p>}
     <section className="personnel-panel"><div className="personnel-panel-head"><div><span className="form-kicker">STOCK REGISTER</span><h2>Equipment and supplies</h2></div></div>
@@ -80,7 +82,7 @@ export default function LogisticsPage() {
         <label>UNIT<input value={form.unit} onChange={(e)=>setForm({...form,unit:e.target.value})}/></label>
         <label>REORDER LEVEL<input type="number" min="0" value={form.reorderLevel} onChange={(e)=>setForm({...form,reorderLevel:e.target.value})}/></label>
         <label>STORAGE LOCATION<input value={form.location} onChange={(e)=>setForm({...form,location:e.target.value})} placeholder="Supply room / shelf"/></label>
-        <button className="submit-button" disabled={busy}>{busy ? "Saving…" : "Create inventory item"} <span>→</span></button>
+        <button className="submit-button" disabled={busy}>{busy ? "Saving…" : "Create inventory item"} <Icon name="arrow" /></button>
       </form>
     </section>
     {selected && <section className="personnel-create"><div><span className="form-kicker">STOCK TRANSACTION</span><h2>Receive, issue, or return</h2><p className="form-subtitle">Issuing stock requires an active recipient account. The system prevents issuing more than the available quantity.</p>
@@ -93,7 +95,7 @@ export default function LogisticsPage() {
         {movement.type === "ISSUED" && <label>RECIPIENT ACCOUNT ID<input required value={movement.recipientId} onChange={(e)=>setMovement({...movement,recipientId:e.target.value})} placeholder="Existing active account ID"/></label>}
         <label>REFERENCE<input value={movement.reference} onChange={(e)=>setMovement({...movement,reference:e.target.value})} placeholder="Requisition / issue slip number"/></label>
         <label>NOTES<input value={movement.notes} onChange={(e)=>setMovement({...movement,notes:e.target.value})} placeholder="Purpose or condition"/></label>
-        <button className="submit-button" disabled={busy}>{busy ? "Saving…" : "Record stock movement"} <span>→</span></button>
+        <button className="submit-button" disabled={busy}>{busy ? "Saving…" : "Record stock movement"} <Icon name="arrow" /></button>
       </form>
     </section>}
     <footer><span>PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span>© {new Date().getFullYear()} OCS</span></footer>

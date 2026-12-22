@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "../../components/icon";
+import { PortalNav } from "../../components/portal-nav";
 import { useCallback, useEffect, useState } from "react";
 import { BrandMarks } from "../../components/brand";
 
@@ -46,14 +48,14 @@ export default function NotificationsPage(){
     finally{setBusy(false);}
   }
   return <main className="site-shell staff-page">
-    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>NOTIFICATION CENTER</small></span></a><div className="staff-nav"><a href="/">Portal ↗</a></div></nav>
+    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>NOTIFICATION CENTER</small></span></a><PortalNav area="shared" /></nav>
     <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> PERSONAL INBOX</div><h1>Notifications<br/><em>& updates.</em></h1><p className="hero-description">Application, screening, academic, staff, and system updates for your account.</p></div><div className="queue-count"><span>UNREAD</span><strong>{unread.toString().padStart(2,"0")}</strong><small>For this account only</small></div></section>
     {error&&<p className="form-error" role="alert">{error}</p>}
     <section className="personnel-panel"><div className="personnel-panel-head"><div><span className="form-kicker">YOUR INBOX</span><h2>Recent notifications</h2></div><button className="submit-button" disabled={busy||unread===0} onClick={()=>void markAllRead()}>Mark all read</button></div>
       {items.length===0?<p className="form-subtitle">You have no notifications yet.</p>:<div className="notification-list">{items.map(item=><article key={item.id} className="notification-item" aria-label={item.readAt?"Read notification":"Unread notification"}>
         <div className="notification-item-head"><span className="form-kicker">{item.type.replaceAll("_"," ")}</span><time>{new Date(item.createdAt).toLocaleString()}</time></div>
         <h3>{item.title}</h3><p>{item.message}</p>
-        <div className="notification-actions">{item.href&&<a href={item.href}>Open update ↗</a>}{!item.readAt&&<button className="submit-button" disabled={busy} onClick={()=>void markRead(item.id)}>Mark as read</button>}</div>
+        <div className="notification-actions">{item.href&&<a href={item.href}>Open update <Icon name="out" /></a>}{!item.readAt&&<button className="submit-button" disabled={busy} onClick={()=>void markRead(item.id)}>Mark as read</button>}</div>
       </article>)}</div>}
     </section>
     <section className="personnel-panel"><div className="personnel-panel-head"><div><span className="form-kicker">DELIVERY SETTINGS</span><h2>Notification preferences</h2><p className="form-subtitle">In-app alerts are enabled by default. Email is opt-in and requires a verified email address.</p></div></div>

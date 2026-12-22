@@ -1,4 +1,5 @@
 "use client";
+import { PortalNav } from "../../../components/portal-nav";
 
 import { useEffect, useState } from "react";
 import { BrandMarks } from "../../../components/brand";
@@ -8,7 +9,7 @@ export default function CandidateGraduationPage(){
  const [record,setRecord]=useState<RecordData|null>(null);const [error,setError]=useState("");const [loading,setLoading]=useState(true);
  useEffect(()=>{fetch(API+"/graduation/me",{credentials:"include"}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message??"Unable to retrieve graduation record.");return d as RecordData;}).then(setRecord).catch(e=>setError(e instanceof Error?e.message:"Unable to retrieve record.")).finally(()=>setLoading(false));},[]);
  return <main className="site-shell staff-page">
-  <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>CADET SELF-SERVICE</small></span></a><div className="staff-nav"><a href="/candidate/transcript">Transcript</a><a href="/candidate/attendance">Attendance</a><a href="/notifications">Notifications</a></div></nav>
+  <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>CADET SELF-SERVICE</small></span></a><PortalNav area="candidate" /></nav>
   <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> ACADEMIC SERVICES</div><h1>Graduation &<br/><em>commissioning.</em></h1><p className="hero-description">View your completion clearance status and official graduation or commissioning records.</p></div><div className="queue-count"><span>CADET STATUS</span><strong>{record?.status??"—"}</strong><small>{record?.cadetNumber??"Cadet record"}</small></div></section>
   {loading&&<p className="form-subtitle">Loading your record…</p>}{error&&<p className="form-error" role="alert">{error}</p>}
   {record&&<>

@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "../../../components/icon";
+import { PortalNav } from "../../../components/portal-nav";
 
 import { FormEvent, useEffect, useState } from "react";
 import { BrandMarks } from "../../../components/brand";
@@ -61,18 +63,18 @@ export default function StaffRecruitmentPage() {
   }
   return (
     <main className="site-shell staff-page">
-      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>RECRUITMENT OPERATIONS</small></span></a><div className="staff-nav"><a href="/staff/applications">Application queue</a><a href="/staff/announcements">Announcements</a><a href="/">Public portal ↗</a></div></nav>
+      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>RECRUITMENT OPERATIONS</small></span></a><PortalNav area="staff" /></nav>
       <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> STAFF WORKSPACE</div><h1>Recruitment<br /><em>cycle control.</em></h1><p className="hero-description">Create intake periods, set opening and closing dates, and control which recruitment cycle accepts candidate applications.</p></div><div className="queue-count"><span>RECRUITMENT CYCLES</span><strong>{cycles.length.toString().padStart(2, "0")}</strong><small>Latest 100 records</small></div></section>
-      {!ready ? <p className="form-subtitle">Loading recruitment cycles…</p> : error && cycles.length === 0 ? <section className="login-card queue-empty"><h2>Staff access required.</h2><p className="form-subtitle">{error}</p><a className="submit-button button-link" href="/">Return to portal <span>→</span></a></section> : <>
+      {!ready ? <p className="form-subtitle">Loading recruitment cycles…</p> : error && cycles.length === 0 ? <section className="login-card queue-empty"><h2>Staff access required.</h2><p className="form-subtitle">{error}</p><a className="submit-button button-link" href="/">Return to portal <Icon name="arrow" /></a></section> : <>
         <section className="login-card announcement-editor">
-          <div className="card-topline"><span>NEW RECRUITMENT CYCLE</span><span className="lock-icon">◆</span></div><p className="form-kicker">CANDIDATE INTAKE</p><h2>Create an intake period.</h2><p className="form-subtitle">New cycles begin as drafts. Opening a cycle automatically closes any other currently open cycle.</p>
+          <div className="card-topline"><span>NEW RECRUITMENT CYCLE</span><span className="lock-icon"><Icon name="shield" /></span></div><p className="form-kicker">CANDIDATE INTAKE</p><h2>Create an intake period.</h2><p className="form-subtitle">New cycles begin as drafts. Opening a cycle automatically closes any other currently open cycle.</p>
           <form onSubmit={create}>
             <label htmlFor="cycle-title">CYCLE TITLE</label><input id="cycle-title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value, slug: draft.slug || slugify(e.target.value) })} minLength={4} maxLength={120} required placeholder="e.g. Officer Candidate Class 2027-A" />
             <label htmlFor="cycle-slug">PUBLIC SLUG</label><input id="cycle-slug" value={draft.slug} onChange={(e) => setDraft({ ...draft, slug: slugify(e.target.value) })} minLength={3} maxLength={160} required placeholder="officer-candidate-class-2027-a" />
             <label htmlFor="cycle-description">DESCRIPTION (OPTIONAL)</label><textarea id="cycle-description" rows={3} maxLength={2000} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="Describe the recruitment intake…" />
             <div className="form-two-col"><div><label htmlFor="cycle-open">OPENS AT (OPTIONAL)</label><input id="cycle-open" type="datetime-local" value={draft.opensAt} onChange={(e) => setDraft({ ...draft, opensAt: e.target.value })} /></div><div><label htmlFor="cycle-close">CLOSES AT (OPTIONAL)</label><input id="cycle-close" type="datetime-local" value={draft.closesAt} onChange={(e) => setDraft({ ...draft, closesAt: e.target.value })} /></div></div>
             {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="form-success" role="status">{notice}</p>}
-            <button className="submit-button" type="submit" disabled={busy}>{busy ? "Creating…" : "Create draft cycle"} <span>→</span></button>
+            <button className="submit-button" type="submit" disabled={busy}>{busy ? "Creating…" : "Create draft cycle"} <Icon name="arrow" /></button>
           </form>
         </section>
         <section className="announcement-management-list"><div className="updates-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> INTAKE REGISTER</div><h2>Recruitment cycles.</h2></div></div>
