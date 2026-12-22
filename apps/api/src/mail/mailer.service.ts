@@ -1,6 +1,7 @@
 import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { EmailContent, renderEmail } from "./email-template";
 
-type MailMessage = { email: string; subject: string; text: string; html?: string };
+type MailMessage = { email: string; subject: string; content: EmailContent };
 
 @Injectable()
 export class MailerService {
@@ -21,14 +22,18 @@ export class MailerService {
     }
   }
 
-  private escapeHtml(value: string): string {
-    return value.replace(/[&<>"']/g, (character) => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-    })[character] ?? character);
+  private webOrigin(): string {
+    return (process.env.WEB_ORIGIN ?? "http://localhost:3000").replace(/\/$/, "");
   }
 
   private safeHeader(value: string): string {
     return value.replace(/[\r\n]+/g, " ").trim();
+  }
+
+  // Headers must be ASCII, so other text is sent as an RFC 2047 encoded word.
+  private encodeSubject(value: string): string {
+    const clean = this.safeHeader(value);
+    return /^[\x20-\x7e]*$/.test(clean) ? clean : "=?UTF-8?B?" + Buffer.from(clean, "utf8").toString("base64") + "?=";
   }
 
   private async accessToken(): Promise<string> {
@@ -55,10 +60,11 @@ export class MailerService {
     if (!this.isConfigured()) return false;
 
     const sender = this.safeHeader(process.env.GMAIL_SENDER_EMAIL ?? "");
-    const subject = this.safeHeader(input.subject);
+    const subject = this.encodeSubject(input.subject);
     const boundary = "pmc-ocs-" + Date.now().toString(36);
-    const text = input.text.replace(/\r?\n/g, "\r\n");
-    const html = input.html ?? "<div style=\"font-family:Arial,sans-serif;white-space:pre-wrap\">" + this.escapeHtml(input.text) + "</div>";
+    const rendered = renderEmail(input.content, this.webOrigin());
+    const text = rendered.text.replace(/\r?\n/g, "\r\n");
+    const html = rendered.html.replace(/\r?\n/g, "\r\n");
     const mime = [
       "From: " + sender,
       "To: " + this.safeHeader(input.email),
@@ -96,8 +102,12 @@ export class MailerService {
     return this.send({
       email: input.email,
       subject: "Your PMC OCS staff invitation",
-      text: "You have been invited to the PMC OCS portal as " + input.roleName + ". Accept within 72 hours: " + input.invitationUrl,
-      html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#172a22"><p style="letter-spacing:2px;color:#9b834c;font-size:11px">OFFICER CANDIDATE SCHOOL</p><h1 style="font-size:28px">Your staff invitation</h1><p>You have been invited to access the PMC OCS management portal as <strong>' + this.escapeHtml(input.roleName) + '</strong>.</p><p><a href="' + this.escapeHtml(input.invitationUrl) + '" style="display:inline-block;background:#172a22;color:#fff;padding:14px 22px;text-decoration:none">Accept invitation</a></p><p>This one-time invitation expires in 72 hours.</p><p style="font-size:12px;color:#68746d">If you were not expecting this email, you can ignore it.</p></div>',
+      content: {
+        title: "Your staff invitation",
+        paragraphs: ["You have been invited to the PMC OCS management portal as " + input.roleName + "."],
+        action: { label: "Accept invitation", url: input.invitationUrl },
+        note: "This one-time invitation expires in 72 hours. If you were not expecting it, you can ignore this email.",
+      },
     });
   }
 
@@ -105,8 +115,12 @@ export class MailerService {
     return this.send({
       email: input.email,
       subject: "Verify your PMC OCS applicant account",
-      text: "Verify your email address to activate your applicant account: " + input.verificationUrl,
-      html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#172a22"><p style="letter-spacing:2px;color:#9b834c;font-size:11px">OFFICER CANDIDATE SCHOOL</p><h1>Verify your email</h1><p>Confirm this email address to activate your applicant portal account.</p><p><a href="' + this.escapeHtml(input.verificationUrl) + '" style="display:inline-block;background:#172a22;color:#fff;padding:14px 22px;text-decoration:none">Verify email address</a></p><p style="font-size:12px;color:#68746d">This verification link expires in 24 hours.</p></div>',
+      content: {
+        title: "Verify your email",
+        paragraphs: ["Confirm this email address to activate your applicant portal account."],
+        action: { label: "Verify email address", url: input.verificationUrl },
+        note: "This link expires in 24 hours. If you did not register, you can ignore this email.",
+      },
     });
   }
 
@@ -114,14 +128,22 @@ export class MailerService {
     return this.send({
       email: input.email,
       subject: "Reset your PMC OCS portal password",
-      text: "Use this one-time link to reset your password within one hour: " + input.resetUrl,
-      html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#172a22"><p style="letter-spacing:2px;color:#9b834c;font-size:11px">OFFICER CANDIDATE SCHOOL</p><h1>Reset your password</h1><p>We received a request to reset your portal password.</p><p><a href="' + this.escapeHtml(input.resetUrl) + '" style="display:inline-block;background:#172a22;color:#fff;padding:14px 22px;text-decoration:none">Reset password</a></p><p style="font-size:12px;color:#68746d">This one-time link expires in one hour. If you did not request this, ignore this email.</p></div>',
+      content: {
+        title: "Reset your password",
+        paragraphs: ["We received a request to reset your portal password."],
+        action: { label: "Reset password", url: input.resetUrl },
+        note: "This one-time link expires in one hour. If you did not request it, ignore this email.",
+      },
     });
   }
 
   async sendNotificationEmail(input: { email: string; title: string; message: string; href?: string | null }): Promise<boolean> {
-    const text = input.message + (input.href ? "\n\nOpen in PMC OCS: " + input.href : "");
-    const html = '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#172a22"><p style="letter-spacing:2px;color:#9b834c;font-size:11px">OFFICER CANDIDATE SCHOOL</p><h1>' + this.escapeHtml(input.title) + '</h1><p>' + this.escapeHtml(input.message) + '</p>' + (input.href ? '<p><a href="' + this.escapeHtml(input.href) + '">Open in PMC OCS</a></p>' : "") + '</div>';
-    return this.send({ email: input.email, subject: input.title.slice(0, 120), text, html });
+    // In-app links are relative paths, which do not work inside an email.
+    const url = input.href?.startsWith("/") ? this.webOrigin() + input.href : input.href;
+    return this.send({
+      email: input.email,
+      subject: input.title.slice(0, 120),
+      content: { title: input.title, paragraphs: [input.message], ...(url ? { action: { label: "Open in PMC OCS", url } } : {}) },
+    });
   }
 }

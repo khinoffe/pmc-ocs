@@ -421,3 +421,4 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #c6a4
 @media(max-width:760px){.nav-actions .nav-link:first-child{display:inline}}
 .org-block{padding-bottom:45px}.org-block h2{font-family:'Playfair Display',serif;font-size:30px;font-weight:500;color:var(--deep);margin:0 0 18px}
 .org-list{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-width:760px}.org-list li{background:#fffdf8;border:1px solid var(--line);border-left:3px solid var(--gold);padding:14px 18px;font-size:13px;color:var(--deep)}
+.footer-links{display:flex;gap:14px}.footer-links a{color:inherit}footer{flex-wrap:wrap;gap:10px}
