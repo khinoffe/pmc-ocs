@@ -125,7 +125,7 @@ export function renderCorPdf(data: CorPdfData): Buffer {
     let x = LEFT;
     values.forEach((value, i) => {
       page.rect(x, y, columns[i]!, height, options.header ? MAROON : options.total ? CREAM : undefined, LINE);
-      page.text(value, x + 6, y + 15, { size: 7, bold: options.header || options.total, color: options.header ? "#ffffff" : INK, width: columns[i]! - 12 });
+      page.text(value, x + 6, y + 15, { size: 7, bold: Boolean(options.header || options.total), color: options.header ? "#ffffff" : INK, width: columns[i]! - 12 });
       x += columns[i]!;
     });
     y += height;
