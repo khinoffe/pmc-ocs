@@ -1,4 +1,5 @@
 "use client";
+import { BrandMarks } from "../../components/brand";
 
 const workspaces = [
   { number: "01", title: "Applications", description: "Review candidate submissions, record recruitment decisions, and inspect review history.", href: "/staff/applications", label: "Open application queue" },
@@ -12,7 +13,7 @@ export default function StaffDashboardPage() {
   return (
     <main className="site-shell staff-page">
       <nav className="topbar">
-        <a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>STAFF COMMAND WORKSPACE</small></span></a>
+        <a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>STAFF COMMAND WORKSPACE</small></span></a>
         <div className="staff-nav" aria-label="Staff workspace navigation">
           <a href="/staff">Overview</a><a href="/staff/applications">Applications</a><a href="/staff/personnel">Personnel</a><a href="/staff/academics">Academics</a><a href="/staff/announcements">Announcements</a><a href="/staff/screening">Screening</a><a href="/">Public portal ↗</a>
         </div>

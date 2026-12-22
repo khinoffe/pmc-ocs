@@ -5,6 +5,7 @@ import { CurrentUser, AuthenticatedUser } from "../auth/decorators/current-user.
 import { RequirePermissions } from "../auth/decorators/require-permissions.decorator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { PermissionGuard } from "../auth/guards/permission.guard";
+import { CorService } from "./cor.service";
 import { DegreeProgressionService, UploadedDocument } from "./degree-progression.service";
 
 class CreateDegreeApplicationDto { @IsString() targetProgramId!: string; }
@@ -130,4 +131,32 @@ export class DegreeProgressionController {
 export class CorVerificationController {
   constructor(private readonly degrees: DegreeProgressionService) {}
   @Get("verify/:code") verify(@Param("code") code: string) { return this.degrees.verifyCor(code); }
+}
+
+class GenerateCorDto { @IsString() phaseId!: string; }
+class RevokeCorDto { @IsString() @MinLength(3) @MaxLength(500) reason!: string; }
+
+@Controller("degree/registrar/cor")
+@UseGuards(JwtAuthGuard, PermissionGuard)
+@RequirePermissions("cor.manage")
+export class CorRegistrarController {
+  constructor(private readonly cors: CorService) {}
+
+  @Get() candidates() { return this.cors.candidates(); }
+
+  @Post(":enrollmentId")
+  generate(@Param("enrollmentId") id: string, @Body() dto: GenerateCorDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.cors.generate(user.id, id, dto.phaseId);
+  }
+
+  @Get(":enrollmentId/download")
+  async download(@Param("enrollmentId") id: string) {
+    const cor = await this.cors.download(id);
+    return new StreamableFile(cor.content, { type: "application/pdf", disposition: `attachment; filename="${cor.corNumber}.pdf"` });
+  }
+
+  @Post(":enrollmentId/revoke")
+  revoke(@Param("enrollmentId") id: string, @Body() dto: RevokeCorDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.cors.revoke(user.id, id, dto.reason);
+  }
 }

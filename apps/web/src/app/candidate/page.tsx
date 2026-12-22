@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BrandMarks } from "../../components/brand";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 
@@ -54,10 +55,11 @@ export default function CandidateDashboardPage() {
   return (
     <main className="site-shell staff-page candidate-dashboard">
       <nav className="topbar">
-        <a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>CANDIDATE PORTAL</small></span></a>
+        <a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>CANDIDATE PORTAL</small></span></a>
         <div className="staff-nav" aria-label="Candidate portal navigation">
           <a href="/candidate">Overview</a>
           <a href="/candidate/degree-applications">Applications</a>
+          <a href="/candidate/cor">COR</a>
           <a href="/candidate/transcript">Transcript</a>
           <a href="/notifications">Notifications</a>
           <a href="/">Public portal ↗</a>

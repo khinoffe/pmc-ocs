@@ -1,0 +1,24 @@
+import { IMAGES } from "../lib/images";
+import { BrandMarks } from "./brand";
+
+export function Photo({ image, eager = false }: { image: (typeof IMAGES)[keyof typeof IMAGES]; eager?: boolean }) {
+  return <img {...image} loading={eager ? "eager" : "lazy"} decoding="async" />;
+}
+
+export function PublicShell({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="site-shell">
+      <nav className="topbar">
+        <a className="brand" href="/" aria-label="Officer Candidate School home"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a>
+        <div className="nav-actions">
+          <a className="nav-link" href="/academy">The Academy</a>
+          <a className="nav-link" href="/organization">Organization</a>
+          <a className="nav-link" href="/recruitment">Recruitment</a>
+          <a className="nav-link nav-signin" href="/login">Portal sign in <span>↗</span></a>
+        </div>
+      </nav>
+      {children}
+      <footer><span className="footer-brand"><img {...IMAGES.pmcEmblem} />PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span>© {new Date().getFullYear()} OCS</span></footer>
+    </main>
+  );
+}

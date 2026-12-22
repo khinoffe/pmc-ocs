@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { BrandMarks } from "../../../components/brand";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Announcement = {
@@ -85,7 +86,7 @@ export default function StaffAnnouncementsPage() {
   return (
     <main className="site-shell staff-page">
       <nav className="topbar">
-        <a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>RECRUITMENT OPERATIONS</small></span></a>
+        <a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>RECRUITMENT OPERATIONS</small></span></a>
         <div className="staff-nav" aria-label="Staff workspace navigation"><a href="/staff">Overview</a><a href="/staff/applications">Applications</a><a href="/staff/personnel">Personnel</a><a href="/staff/academics">Academics</a><a href="/staff/announcements">Announcements</a><a href="/staff/screening">Screening</a><a href="/">Public portal ↗</a></div>
       </nav>
       <section className="staff-heading">

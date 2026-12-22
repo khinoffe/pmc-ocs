@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { IMAGES } from "../lib/images";
+import { BrandMarks } from "../components/brand";
 
 type Announcement = { slug: string; title: string; excerpt: string; publishedAt: string | null };
 type RecruitmentCycle = { slug: string; title: string; description: string | null; closesAt: string | null };
@@ -17,18 +19,21 @@ export default function HomePage() {
     <main className="site-shell">
       <nav className="topbar">
         <a className="brand" href="/" aria-label="Officer Candidate School home">
-          <span className="brand-mark">OCS</span>
+          <BrandMarks />
           <span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span>
         </a>
         <div className="nav-actions">
-          <a className="nav-link" href="#about">The Academy</a>
+          <a className="nav-link" href="/academy">The Academy</a>
+          <a className="nav-link" href="/organization">Organization</a>
+          <a className="nav-link" href="/recruitment">Recruitment</a>
           <a className="nav-link" href="#updates">News & announcements</a>
           <a className="nav-link" href="/track">Track application</a>
           <a className="nav-link nav-signin" href="/login">Portal sign in <span>↗</span></a>
         </div>
       </nav>
 
-      <section className="hero">
+      <section className="hero hero-photo">
+        <img className="hero-backdrop" {...IMAGES.campusEntrance} alt="" fetchPriority="high" />
         <div className="hero-copy">
           <div className="eyebrow"><span className="eyebrow-line" /> THE OFFICER CANDIDATE SCHOOL</div>
           <h1>Leadership is<br /><em>earned through service.</em></h1>
@@ -42,7 +47,7 @@ export default function HomePage() {
         </div>
         <aside className="login-card public-intro-card">
           <div className="card-topline"><span>OUR STANDARD</span><span className="lock-icon">✦</span></div>
-          <div className="hero-emblem" aria-hidden="true"><span className="emblem-stars">✦　✦　✦</span><span className="emblem-initials">PMC</span><span className="emblem-caption">OFFICER CANDIDATE SCHOOL</span></div>
+          <div className="hero-emblem"><img {...IMAGES.pmcEmblem} /></div>
           <p className="form-kicker">A COMMITMENT TO EXCELLENCE</p>
           <h2>Prepare to lead. Learn to serve.</h2>
           <p className="form-subtitle">A community built around professional standards, accountable leadership, and purposeful development.</p>
@@ -73,13 +78,19 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="photo-grid home-photos" aria-label="Campus">
+        <figure><img {...IMAGES.buildingWide} loading="lazy" /><figcaption>Academy building and grounds</figcaption></figure>
+        <figure><img {...IMAGES.headquarters} loading="lazy" /><figcaption>Headquarters</figcaption></figure>
+        <figure><img {...IMAGES.paradeGround} loading="lazy" /><figcaption>Parade ground</figcaption></figure>
+      </section>
+
       <section className="public-updates" id="updates">
         <div className="updates-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> OFFICIAL ACADEMY BULLETIN</div><h2>News from the academy.</h2></div><a href="/register">Begin your journey <span>→</span></a></div>
         {cycles.length > 0 ? <div className="cycle-grid">{cycles.map((cycle) => <article className="cycle-card" key={cycle.slug}><span className="cycle-status">APPLICATIONS OPEN</span><h3>{cycle.title}</h3><p>{cycle.description || "The Officer Candidate School is accepting applications for this recruitment cycle."}</p>{cycle.closesAt && <small>Closes {new Date(cycle.closesAt).toLocaleDateString()}</small>}<a href="/register">Apply for this cycle →</a></article>)}</div> : <p className="empty-updates">No recruitment cycle is currently published. Please check this bulletin for the next official announcement.</p>}
         <div className="announcement-grid">{announcements.map((item) => <article className="announcement-card" key={item.slug}><span className="announcement-date">{item.publishedAt ? new Date(item.publishedAt).toLocaleDateString() : "ACADEMY UPDATE"}</span><h3>{item.title}</h3><p>{item.excerpt}</p></article>)}</div>
       </section>
 
-      <footer><span>PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span>© {new Date().getFullYear()} OCS</span></footer>
+      <footer><span className="footer-brand"><img {...IMAGES.pmcEmblem} />PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span>© {new Date().getFullYear()} OCS</span></footer>
     </main>
   );
 }

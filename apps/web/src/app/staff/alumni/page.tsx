@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { BrandMarks } from "../../../components/brand";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Alumni = {
@@ -26,7 +27,7 @@ export default function AlumniManagementPage(){
  async function activate(id:string){setBusy(true);setError("");setNotice("");try{await api("/alumni/cadets/"+id+"/activate",{method:"POST"});setNotice("Graduate registered in the alumni directory.");await load();await searchGraduates();}catch(e){setError(e instanceof Error?e.message:"Unable to activate alumni record.");}finally{setBusy(false);}}
  async function update(){if(!selected)return;setBusy(true);setError("");setNotice("");try{await api("/alumni/"+selected.id,{method:"PATCH",body:JSON.stringify({status:selected.status,currentRank:selected.currentRank??"",currentUnit:selected.currentUnit??"",currentPosition:selected.currentPosition??"",bio:selected.bio??""})});setNotice("Alumni profile updated and audit logged.");await load();}catch(e){setError(e instanceof Error?e.message:"Unable to update profile.");}finally{setBusy(false);}}
  return <main className="site-shell staff-page">
-  <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ALUMNI & POST-GRADUATION</small></span></a><div className="staff-nav"><a href="/staff/academics">Academics</a><a href="/staff/graduation">Graduation</a><a href="/staff/attendance">Attendance</a><a href="/notifications">Notifications</a></div></nav>
+  <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ALUMNI & POST-GRADUATION</small></span></a><div className="staff-nav"><a href="/staff/academics">Academics</a><a href="/staff/graduation">Graduation</a><a href="/staff/attendance">Attendance</a><a href="/notifications">Notifications</a></div></nav>
   <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> PERSONNEL & ALUMNI RELATIONS</div><h1>Alumni<br/><em>directory.</em></h1><p className="hero-description">Maintain the academy's post-graduation registry and commissioning history.</p></div><div className="queue-count"><span>ALUMNI RECORDS</span><strong>{rows.length.toString().padStart(2,"0")}</strong><small>Matching records · max 200</small></div></section>
   {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="form-success" role="status">{notice}</p>}
   <section className="personnel-panel">

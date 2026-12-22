@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { BrandMarks } from "../../components/brand";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 
 export default function ApplyPage() {
@@ -39,7 +40,7 @@ export default function ApplyPage() {
 
   return (
     <main className="site-shell">
-      <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a><a className="nav-link" href="/track">Track application <span>↗</span></a></nav>
+      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a><a className="nav-link" href="/track">Track application <span>↗</span></a></nav>
       <section className="form-page">
         <div className="form-page-intro"><div className="eyebrow"><span className="eyebrow-line" /> INITIAL APPLICATION</div><h1>Take the first<br /><em>step forward.</em></h1><p className="hero-description">Submit your initial OCS application. Recruitment staff will review your roleplay profile and application details.</p><p className="privacy-note">The age field refers to your roleplay character, not your real-world age. Do not submit real-world sensitive information.</p></div>
         <section className="login-card form-page-card">

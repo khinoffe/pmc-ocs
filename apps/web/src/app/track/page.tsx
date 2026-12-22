@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { BrandMarks } from "../../components/brand";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 
 type TrackingResult = { trackingCode: string; status: string; submittedAt: string; updatedAt: string };
@@ -30,7 +31,7 @@ export default function TrackPage() {
 
   return (
     <main className="site-shell">
-      <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a><a className="nav-link" href="/apply">Apply to OCS <span>↗</span></a></nav>
+      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a><a className="nav-link" href="/apply">Apply to OCS <span>↗</span></a></nav>
       <section className="verification-panel login-card tracking-panel">
         <div className="card-topline"><span>APPLICATION STATUS PORTAL</span><span className="lock-icon">◆</span></div>
         <p className="form-kicker">CANDIDATE SELF-SERVICE</p><h2>Track your application.</h2><p className="form-subtitle">Enter the tracking code issued after you submitted your application.</p>

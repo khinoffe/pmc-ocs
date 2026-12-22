@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { BrandMarks } from "../../../components/brand";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Cadet = { id: string; cadetNumber: string; status: string; user: { id: string; displayName: string; robloxUsername: string | null }; application: { program: string; course: string } };
@@ -73,7 +74,7 @@ export default function AttendanceManagementPage() {
   }
 
   return <main className="site-shell staff-page">
-    <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ACADEMY OPERATIONS</small></span></a><div className="staff-nav"><a href="/staff">Staff dashboard</a><a href="/registrar/transcripts">Transcripts</a><a href="/notifications">Notifications</a></div></nav>
+    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ACADEMY OPERATIONS</small></span></a><div className="staff-nav"><a href="/staff">Staff dashboard</a><a href="/registrar/transcripts">Transcripts</a><a href="/notifications">Notifications</a></div></nav>
     <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> CADET DEVELOPMENT / PHASE 16</div><h1>Attendance &<br/><em>performance.</em></h1><p className="hero-description">Record daily attendance, formation and parade participation, then maintain structured cadet performance observations.</p></div><div className="queue-count"><span>RECORDED SESSIONS</span><strong>{sessions.length}</strong><small>Latest 100 attendance sessions</small></div></section>
     {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="form-success" role="status">{notice}</p>}
     <section className="personnel-panel">
