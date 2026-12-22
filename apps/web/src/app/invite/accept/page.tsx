@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { BrandMarks } from "../../../components/brand";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 
 export default function AcceptInvitationPage() {
@@ -39,7 +40,7 @@ export default function AcceptInvitationPage() {
   return (
     <main className="site-shell invite-shell">
       <nav className="topbar">
-        <a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a>
+        <a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a>
         <a className="nav-link" href="/">Return to portal <span>↗</span></a>
       </nav>
       <section className="invite-wrap">

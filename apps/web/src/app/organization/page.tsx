@@ -1,0 +1,14 @@
+import type { Metadata } from "next";
+import { Photo, PublicShell } from "../../components/public-shell";
+import { DEPARTMENTS } from "../../lib/departments";
+
+export const metadata: Metadata = { title: "Organization | Officer Candidate School" };
+
+export default function OrganizationPage() {
+  return (
+    <PublicShell>
+      <section className="page-head"><div className="eyebrow"><span className="eyebrow-line" /> ORGANIZATION</div><h1>Our offices.</h1></section>
+      <section className="seal-grid">{DEPARTMENTS.map((d) => <a key={d.slug} href={`/organization/${d.slug}`}><Photo image={d.seal} /><span>{d.code}</span><h2>{d.name}</h2></a>)}</section>
+    </PublicShell>
+  );
+}

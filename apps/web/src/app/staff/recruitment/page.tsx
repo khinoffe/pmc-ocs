@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { BrandMarks } from "../../../components/brand";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Cycle = { id: string; slug: string; title: string; description: string | null; status: "DRAFT" | "OPEN" | "CLOSED" | "ARCHIVED"; opensAt: string | null; closesAt: string | null; createdAt: string; _count?: { applications: number } };
 type Draft = { title: string; slug: string; description: string; opensAt: string; closesAt: string };
@@ -60,7 +61,7 @@ export default function StaffRecruitmentPage() {
   }
   return (
     <main className="site-shell staff-page">
-      <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>RECRUITMENT OPERATIONS</small></span></a><div className="staff-nav"><a href="/staff/applications">Application queue</a><a href="/staff/announcements">Announcements</a><a href="/">Public portal ↗</a></div></nav>
+      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>RECRUITMENT OPERATIONS</small></span></a><div className="staff-nav"><a href="/staff/applications">Application queue</a><a href="/staff/announcements">Announcements</a><a href="/">Public portal ↗</a></div></nav>
       <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> STAFF WORKSPACE</div><h1>Recruitment<br /><em>cycle control.</em></h1><p className="hero-description">Create intake periods, set opening and closing dates, and control which recruitment cycle accepts candidate applications.</p></div><div className="queue-count"><span>RECRUITMENT CYCLES</span><strong>{cycles.length.toString().padStart(2, "0")}</strong><small>Latest 100 records</small></div></section>
       {!ready ? <p className="form-subtitle">Loading recruitment cycles…</p> : error && cycles.length === 0 ? <section className="login-card queue-empty"><h2>Staff access required.</h2><p className="form-subtitle">{error}</p><a className="submit-button button-link" href="/">Return to portal <span>→</span></a></section> : <>
         <section className="login-card announcement-editor">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BrandMarks } from "../../../components/brand";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Department = {
@@ -29,7 +30,7 @@ export default function DepartmentsPage() {
   }, []);
 
   return <main className="site-shell staff-page">
-    <nav className="topbar"><a className="brand" href="/"><span className="brand-mark">OCS</span><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>COMMAND ADMINISTRATION</small></span></a><div className="staff-nav"><a href="/staff/personnel">Personnel</a><a href="/">Public portal ↗</a></div></nav>
+    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>COMMAND ADMINISTRATION</small></span></a><div className="staff-nav"><a href="/staff/personnel">Personnel</a><a href="/">Public portal ↗</a></div></nav>
     <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> ORGANIZATIONAL STRUCTURE</div><h1>Departments<br/><em>and command.</em></h1><p className="hero-description">Manage the four core OCS departments and their leadership through the organizational directory.</p></div><div className="queue-count"><span>ACTIVE DEPARTMENTS</span><strong>{departments.filter((d) => d.isActive).length.toString().padStart(2, "0")}</strong><small>Organizational units</small></div></section>
     {error && <p className="form-error" role="alert">{error}</p>}
     <section className="personnel-panel">
