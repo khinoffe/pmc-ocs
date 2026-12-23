@@ -57,16 +57,25 @@ const SHARED_LINKS: { group: string; links: Link[] }[] = [
   ] },
 ];
 
+const GRADUATE_ONLY = ["/candidate/graduation", "/candidate/alumni"];
+
 export function PortalNav({ area }: { area: "staff" | "candidate" | "shared" }) {
   const path = (usePathname() ?? "").replace(/\/$/, "");
-  const [isStaff, setIsStaff] = useState(false);
+  const [access, setAccess] = useState({ staff: false, candidate: false, graduate: false });
   useEffect(() => {
-    if (area !== "shared") return;
-    void loadSession().then((session) => setIsStaff(session.state === "signed-in" && session.isStaff));
-  }, [area]);
-  // Staff links are only offered to staff accounts.
-  const shared = SHARED_LINKS.map((group) => ({ ...group, links: group.links.filter((link) => isStaff || !link.href.startsWith("/staff")) }));
-  const groups = area === "staff" ? STAFF_LINKS : area === "candidate" ? CANDIDATE_LINKS : shared;
+    void loadSession().then((session) => {
+      if (session.state === "signed-in") setAccess({ staff: session.isStaff, candidate: session.isCandidate, graduate: session.isGraduate });
+    });
+  }, []);
+  // Each account is offered only the portals its roles allow; graduate pages wait for a recorded graduation.
+  const allowed = (link: Link) => {
+    if (area === "shared" && link.href === "/staff") return access.staff;
+    if (area === "shared" && link.href === "/candidate") return access.candidate;
+    if (area === "candidate" && GRADUATE_ONLY.includes(link.href)) return access.graduate;
+    return true;
+  };
+  const source = area === "staff" ? STAFF_LINKS : area === "candidate" ? CANDIDATE_LINKS : SHARED_LINKS;
+  const groups = source.map((group) => ({ ...group, links: group.links.filter(allowed) }));
   const end: Link[] = [
     ...(area === "shared" ? [] : [{ href: "/notifications", label: "Notifications", icon: "bell" as const }]),
     { href: "/login", label: "Account & sign out", icon: "shield" },

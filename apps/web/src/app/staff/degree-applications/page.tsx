@@ -19,6 +19,55 @@ type DegreeApplication = {
   submissions: Submission[];
 };
 const formatSize = (bytes: number) => bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+type CatalogProgram = { id: string; code: string; name: string; requirements: { id: string; code: string; title: string; isRequired: boolean }[] };
+
+function RequirementManager() {
+  const [programs, setPrograms] = useState<CatalogProgram[]>([]);
+  const [programId, setProgramId] = useState("");
+  const [draft, setDraft] = useState({ code: "", title: "", description: "", isRequired: true });
+  const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function load() {
+    const response = await fetch(`${API_URL}/degree/catalog`, { credentials: "include" });
+    const result = await response.json();
+    if (response.ok && Array.isArray(result)) setPrograms(result);
+  }
+  useEffect(() => { void load().catch(() => setMessage("Unable to load programs.")); }, []);
+
+  async function add(event: React.FormEvent) {
+    event.preventDefault();
+    setSaving(true); setMessage("");
+    try {
+      const response = await fetch(`${API_URL}/degree/registrar/programs/${programId}/requirements`, {
+        method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(draft),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(Array.isArray(result.message) ? result.message.join(", ") : result.message ?? "Unable to add the requirement.");
+      setDraft({ code: "", title: "", description: "", isRequired: true });
+      setMessage("Requirement added.");
+      await load();
+    } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Unable to add the requirement."); }
+    finally { setSaving(false); }
+  }
+  const current = programs.find((program) => program.id === programId);
+
+  return <section className="personnel-panel">
+    <span className="form-kicker">ADMISSION REQUIREMENTS</span><h2>Required documents per program</h2>
+    <form className="form-grid" onSubmit={(event) => void add(event)}>
+      <label className="form-field"><span>PROGRAM</span><select required value={programId} onChange={(e) => setProgramId(e.target.value)}><option value="">Select a program</option>{programs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+      <label className="form-field"><span>REQUIREMENT CODE</span><input required value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value })} /></label>
+      <label className="form-field"><span>DOCUMENT NAME</span><input required value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
+      <label className="form-field"><span>INSTRUCTIONS (OPTIONAL)</span><input value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>
+      <label className="check-field"><input type="checkbox" checked={draft.isRequired} onChange={(e) => setDraft({ ...draft, isRequired: e.target.checked })} /> Required before submission</label>
+      <button className="submit-button" type="submit" disabled={saving}>{saving ? "Saving…" : "Add requirement"}</button>
+    </form>
+    {message && <p className="form-subtitle" role="status">{message}</p>}
+    {current && (current.requirements.length === 0 ? <p className="form-subtitle">No documents are required for this program yet.</p> : <ul>{current.requirements.map((r) => <li key={r.id}>{r.code} · {r.title} ({r.isRequired ? "Required" : "Optional"})</li>)}</ul>)}
+  </section>;
+}
+
 export default function StaffDegreeApplicationsPage() {
   const [items, setItems] = useState<DegreeApplication[]>([]);
   const [authorized, setAuthorized] = useState(false);
@@ -99,6 +148,7 @@ export default function StaffDegreeApplicationsPage() {
       <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ACADEMIC REGISTRATION</small></span></a><PortalNav area="staff" /></nav>
       <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> REGISTRAR WORKSPACE</div><h1>Degree application<br /><em>document review.</em></h1><p className="hero-description">Inspect submitted admission requirements, record document decisions, and finalize eligible degree applications.</p></div><div className="queue-count"><span>OPEN APPLICATIONS</span><strong>{items.length.toString().padStart(2, "0")}</strong><small>Maximum 100 queue records</small></div></section>
       {error && <p className="form-error" role="alert">{error}</p>}
+      {authorized && <RequirementManager />}
       {!ready ? <p className="form-subtitle">Loading registrar queue…</p> : !authorized ? <section className="login-card queue-empty"><h2>Registrar sign-in required.</h2><p className="form-subtitle">{error || "Please sign in with an authorized account."}</p><a className="submit-button button-link" href="/">Return to portal <Icon name="arrow" /></a></section> : items.length === 0 ? <section className="login-card queue-empty"><h2>No degree applications awaiting review.</h2><p className="form-subtitle">New submitted applications will appear here.</p></section> : <section className="application-queue">{items.map((application) => {
         const required = application.targetProgram.admissionRequirements.filter((requirement) => requirement.isRequired && requirement.isActive);
         const allRequiredAccepted = required.every((requirement) => application.submissions.some((submission) => submission.requirementId === requirement.id && submission.status === "ACCEPTED"));

@@ -2,7 +2,7 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 const NON_STAFF_ROLES = ["OFFICER_CANDIDATE", "APPLICANT", "CADET"];
 
 export type Session =
-  | { state: "signed-in"; isStaff: boolean }
+  | { state: "signed-in"; isStaff: boolean; isCandidate: boolean; isGraduate: boolean }
   | { state: "signed-out" }
   | { state: "unreachable" };
 
@@ -20,8 +20,14 @@ export async function loadSession(): Promise<Session> {
     }
     if (response.status === 401) return { state: "signed-out" };
     if (!response.ok) return { state: "unreachable" };
-    const user = (await response.json()) as { roles?: { key: string }[] };
-    return { state: "signed-in", isStaff: (user.roles ?? []).some((role) => !NON_STAFF_ROLES.includes(role.key)) };
+    const user = (await response.json()) as { roles?: { key: string }[]; isGraduate?: boolean };
+    const roles = user.roles ?? [];
+    return {
+      state: "signed-in",
+      isStaff: roles.some((role) => !NON_STAFF_ROLES.includes(role.key)),
+      isCandidate: roles.some((role) => NON_STAFF_ROLES.includes(role.key)),
+      isGraduate: user.isGraduate === true,
+    };
   } catch {
     return { state: "unreachable" };
   }

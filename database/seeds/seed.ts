@@ -99,6 +99,28 @@ async function main() {
     await prisma.organizationUnit.upsert({ where: { code }, update: { name, description }, create: { code, name, description } });
   }
 
+  const ranks = [
+    ["PVT", "Private"], ["PFC", "Private First Class"], ["CPL", "Corporal"], ["SGT", "Sergeant"],
+    ["SSGT", "Staff Sergeant"], ["TSGT", "Technical Sergeant"], ["MSGT", "Master Sergeant"], ["SMS", "Senior Master Sergeant"],
+    ["CMS", "Chief Master Sergeant"], ["FCMS", "First Chief Master Sergeant"], ["2LT", "Second Lieutenant"], ["1LT", "First Lieutenant"],
+    ["CPT", "Captain"], ["MAJ", "Major"], ["LTCOL", "Lieutenant Colonel"], ["COL", "Colonel"],
+    ["BGEN", "Brigadier General"], ["MGEN", "Major General"], ["LTGEN", "Lieutenant General"], ["GEN", "General"],
+  ] as const;
+  for (const [index, [code, name]] of ranks.entries()) {
+    await prisma.rank.upsert({ where: { code }, update: { name, isActive: true }, create: { code, name, level: index + 1 } });
+  }
+
+  const positions = [
+    ["SCHOOL_COMMANDANT", "School Commandant"], ["DEPUTY_SCHOOL_COMMANDANT", "Deputy School Commandant"],
+    ["SCHOOL_CHIEF_OF_STAFF", "School Chief of Staff"], ["COMMANDANT_OF_CADETS", "Commandant of Cadets"],
+    ["FACULTY_DIRECTOR", "Faculty Director"], ["DEPUTY_FACULTY_DIRECTOR", "Deputy Faculty Director"],
+    ["FACULTY_CHIEF_OF_STAFF", "Faculty Chief of Staff"], ["HEAD_FACULTY", "Head Faculty"],
+    ["SENIOR_FACULTY", "Senior Faculty"], ["JUNIOR_FACULTY", "Junior Faculty"],
+  ] as const;
+  for (const [code, title] of positions) {
+    await prisma.position.upsert({ where: { code }, update: { title, isActive: true }, create: { code, title } });
+  }
+
   const degreePrograms = [
     { code: "BMS", name: "BMS — Bachelor's Degree Program", level: "BACHELORS" },
     { code: "BML", name: "BML — Bachelor's Degree Program", level: "BACHELORS" },
@@ -115,10 +137,10 @@ async function main() {
     const program = await prisma.trainingProgram.upsert({
       where: { code: definition.code },
       update: { name: definition.name, isActive: true },
-      create: { code: definition.code, name: definition.name, description: `Six-phase ${definition.level.toLowerCase()} degree track.` },
+      create: { code: definition.code, name: definition.name, description: `Eight-phase ${definition.level.toLowerCase()} degree track.` },
     });
 
-    for (let sequence = 1; sequence <= 6; sequence += 1) {
+    for (let sequence = 1; sequence <= 8; sequence += 1) {
       const phaseCode = `${definition.code}-P${sequence}`;
       await prisma.trainingPhase.upsert({
         where: { programId_code: { programId: program.id, code: phaseCode } },
@@ -128,7 +150,7 @@ async function main() {
     }
   }
 
-  console.log("PMC OCS roles, permissions, departments, and nine six-phase degree programs seeded.");
+  console.log("PMC OCS roles, permissions, departments, and nine eight-phase degree programs seeded.");
 }
 
 main()
