@@ -116,3 +116,13 @@ test("attendance entry update returns not found for an unknown entry", async () 
     (error: unknown) => error instanceof NotFoundException,
   );
 });
+
+test("a finished session is locked against attendance changes", async () => {
+  const { service } = makeService({
+    attendanceEntry: {
+      findUnique: async () => ({ id: "entry-1", status: "PRESENT", session: { startsAt: new Date("2020-01-01T00:00:00Z"), endsAt: new Date("2020-01-01T01:00:00Z"), cancelledAt: null } }),
+      update: async () => { throw new Error("must not update"); },
+    },
+  });
+  await assert.rejects(service.updateEntry("entry-1", "ABSENT", undefined, "staff-1"), /locked/);
+});

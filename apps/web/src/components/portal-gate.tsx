@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { canOpen } from "../lib/offices";
 import { loadSession, refreshSession, Session } from "../lib/session";
 import { LoadingScreen } from "./loading-screen";
 
@@ -10,6 +12,7 @@ type Need = "any" | "staff" | "candidate" | "graduate";
 
 export function PortalGate({ need = "any", children }: { need?: Need; children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
+  const path = usePathname() ?? "";
 
   useEffect(() => {
     let active = true;
@@ -26,7 +29,7 @@ export function PortalGate({ need = "any", children }: { need?: Need; children: 
   if (!session) return <LoadingScreen message="Verifying account..." />;
   if (session.state === "signed-in") {
     const allowed = { any: true, staff: session.isStaff, candidate: session.isCandidate, graduate: session.isGraduate }[need];
-    if (allowed) return <>{children}</>;
+    if (allowed && (need !== "staff" || canOpen(path, session.permissions))) return <>{children}</>;
   }
 
   const [title, text, href, action] =

@@ -194,6 +194,19 @@ model Session {
   @@map("sessions")
 }
 
+model EmailLog {
+  id        String   @id @default(cuid())
+  recipient String
+  subject   String
+  status    String
+  error     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@map("email_logs")
+}
+
 model StaffInvitation {
   id          String    @id @default(cuid())
   email       String
@@ -202,6 +215,7 @@ model StaffInvitation {
   invitedById String
   expiresAt   DateTime
   acceptedAt  DateTime?
+  revokedAt   DateTime?
   createdAt   DateTime  @default(now())
   issuer      User      @relation("InvitationIssuer", fields: [invitedById], references: [id], onDelete: Restrict)
   role        Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
@@ -598,7 +612,7 @@ model TrainingPhase {
 model AcademicSubject {
   id           String        @id @default(cuid())
   phaseId      String
-  code         String        @unique
+  code         String
   title        String
   description  String?
   units        Int
@@ -612,6 +626,8 @@ model AcademicSubject {
 
   @@index([phaseId, isActive])
   @@map("academic_subjects")
+
+  @@unique([phaseId, code])
 }
 
 
@@ -1066,6 +1082,8 @@ model AttendanceSession {
   sessionType AttendanceSessionType @default(ACADEMIC)
   startsAt    DateTime
   endsAt      DateTime?
+  warningMinutes Int?
+  cancelledAt DateTime?
   location    String?
   notes       String?
   createdById String

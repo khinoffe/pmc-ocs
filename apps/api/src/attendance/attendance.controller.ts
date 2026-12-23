@@ -16,9 +16,17 @@ class AttendanceSessionDto {
   @IsIn(["ACADEMIC", "FORMATION", "PARADE", "PHYSICAL_TRAINING", "OTHER"]) sessionType!: string;
   @IsDateString() startsAt!: string;
   @IsOptional() @IsDateString() endsAt?: string;
+  @IsOptional() @IsInt() @Min(0) @Max(1440) warningMinutes?: number;
   @IsOptional() @IsString() @MaxLength(160) location?: string;
   @IsOptional() @IsString() @MaxLength(2000) notes?: string;
   @IsArray() entries!: AttendanceEntryDto[];
+}
+class ExtendDto {
+  @IsDateString() endsAt!: string;
+  @IsString() @MinLength(5) @MaxLength(500) reason!: string;
+}
+class CancelDto {
+  @IsString() @MinLength(5) @MaxLength(500) reason!: string;
 }
 class UpdateAttendanceDto {
   @IsIn(["PRESENT", "ABSENT", "LATE", "EXCUSED"]) status!: string;
@@ -46,6 +54,18 @@ export class AttendanceController {
   @Get("sessions/:id")
   @RequirePermissions("attendance.read")
   session(@Param("id") id: string) { return this.attendance.session(id); }
+
+  @Get("roster")
+  @RequirePermissions("attendance.manage")
+  roster(@Query("q") q?: string) { return this.attendance.roster(q?.trim() ?? ""); }
+
+  @Post("sessions/:id/extend")
+  @RequirePermissions("attendance.manage")
+  extend(@Param("id") id: string, @Body() dto: ExtendDto, @CurrentUser() user: AuthenticatedUser) { return this.attendance.extendSession(id, dto.endsAt, dto.reason, user.id); }
+
+  @Post("sessions/:id/cancel")
+  @RequirePermissions("attendance.manage")
+  cancel(@Param("id") id: string, @Body() dto: CancelDto, @CurrentUser() user: AuthenticatedUser) { return this.attendance.cancelSession(id, dto.reason, user.id); }
 
   @Post("sessions")
   @RequirePermissions("attendance.manage")

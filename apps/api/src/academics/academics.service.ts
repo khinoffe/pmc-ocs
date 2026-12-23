@@ -70,8 +70,8 @@ export class AcademicsService {
     const phase = await this.prisma.trainingPhase.findUnique({ where: { id: phaseId } });
     if (!phase || !phase.isActive) throw new NotFoundException("Active training phase not found.");
     const code = dto.code.trim().toUpperCase();
-    if (await this.prisma.academicSubject.findUnique({ where: { code } })) {
-      throw new ConflictException("Subject code already exists.");
+    if (await this.prisma.academicSubject.findUnique({ where: { phaseId_code: { phaseId, code } } })) {
+      throw new ConflictException("This phase already has that subject code.");
     }
     const subject = await this.prisma.academicSubject.create({
       data: { phaseId, code, title: dto.title.trim(), units: dto.units, description: dto.description?.trim() || null },

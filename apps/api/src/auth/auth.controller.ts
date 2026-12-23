@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Post, Req, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Param, Post, Req, Res, UseGuards } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { Throttle } from "@nestjs/throttler";
 import { AuthService } from "./auth.service";
@@ -125,6 +125,28 @@ export class AuthController {
   @Post("staff-invitations")
   createInvitation(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateInvitationDto) {
     return this.auth.createStaffInvitation(user.id, dto.email, dto.roleKey);
+  }
+
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @RequirePermissions("roles.manage")
+  @Get("staff-invitations")
+  invitations() {
+    return this.auth.listStaffInvitations();
+  }
+
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @RequirePermissions("roles.manage")
+  @Post("staff-invitations/:id/revoke")
+  revokeInvitation(@CurrentUser() user: AuthenticatedUser, @Param("id") id: string) {
+    return this.auth.revokeStaffInvitation(user.id, id);
+  }
+
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @RequirePermissions("roles.manage")
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @Post("staff-invitations/:id/resend")
+  resendInvitation(@CurrentUser() user: AuthenticatedUser, @Param("id") id: string) {
+    return this.auth.resendStaffInvitation(user.id, id);
   }
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } })

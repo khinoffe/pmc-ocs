@@ -1,0 +1,37 @@
+// Which office owns each staff page, and the permission the API requires for its data.
+export type OfficeCode = "OPAA" | "OTAA" | "ODPA";
+
+export const OFFICES: Record<OfficeCode, string> = {
+  OPAA: "Office of Personnel and Administrative Affairs",
+  OTAA: "Office of Training and Academic Affairs",
+  ODPA: "Office of Discipline and Personnel Accountability",
+};
+
+export const PAGE_ACCESS: Record<string, { office: OfficeCode; permission: string }> = {
+  "/staff/departments": { office: "OPAA", permission: "personnel.read" },
+  "/staff/personnel": { office: "OPAA", permission: "personnel.read" },
+  "/staff/announcements": { office: "OPAA", permission: "announcements.manage" },
+  "/staff/recruitment": { office: "OPAA", permission: "recruitment.manage" },
+  "/staff/applications": { office: "OPAA", permission: "applications.read" },
+  "/staff/screening": { office: "OPAA", permission: "screening.manage" },
+  "/staff/degree-applications": { office: "OPAA", permission: "registration.manage" },
+  "/staff/cor": { office: "OPAA", permission: "cor.manage" },
+  "/staff/logistics": { office: "OPAA", permission: "logistics.read" },
+  "/staff/graduation": { office: "OPAA", permission: "cadets.read" },
+  "/staff/alumni": { office: "OPAA", permission: "cadets.read" },
+  "/staff/email": { office: "OPAA", permission: "settings.manage" },
+  "/staff/academics": { office: "OTAA", permission: "training.manage" },
+  "/staff/degree-transcripts": { office: "OTAA", permission: "grades.read" },
+  "/staff/attendance": { office: "OTAA", permission: "attendance.read" },
+  "/staff/discipline": { office: "ODPA", permission: "discipline.read" },
+};
+
+export function canOpen(path: string, permissions: readonly string[]): boolean {
+  const rule = PAGE_ACCESS[path.replace(/\/$/, "")];
+  return !rule || permissions.includes(rule.permission);
+}
+
+export function officesFor(permissions: readonly string[]): OfficeCode[] {
+  return (Object.keys(OFFICES) as OfficeCode[]).filter((code) =>
+    Object.values(PAGE_ACCESS).some((rule) => rule.office === code && permissions.includes(rule.permission)));
+}

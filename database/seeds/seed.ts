@@ -54,7 +54,7 @@ const roleDefinitions: Record<string, { name: string; description: string; permi
   RECRUITMENT_OFFICER: { name: "Recruitment Officer", description: "Recruitment intake and initial application review.", permissions: ["applications.read","applications.review","screening.manage","announcements.manage","recruitment.manage","reports.read"] },
   ADMISSION_OFFICER: { name: "Admission Officer", description: "Admission screening and candidate processing.", permissions: ["applications.read","applications.review","screening.manage","exams.manage","selection.manage","registration.manage"] },
   EVALUATOR: { name: "Evaluator", description: "Assigned interview and selection evaluations.", permissions: ["applications.read","screening.manage","selection.manage"] },
-  REGISTRAR: { name: "Registrar", description: "Candidate registration and registration documents.", permissions: ["registration.manage","cadets.read","cor.manage","personnel.read","grades.read","attendance.read"] },
+  REGISTRAR: { name: "Registrar", description: "Candidate registration and registration documents.", permissions: ["registration.manage","cadets.read","cor.manage","personnel.read"] },
   TRAINING_OFFICER: { name: "Training Officer", description: "Training structure and instructional assignments.", permissions: ["training.manage","assessments.manage","grades.read","grades.manage","attendance.read","attendance.manage","reports.read"] },
   INSTRUCTOR: { name: "Instructor", description: "Assigned instruction, assessment, grading, and attendance.", permissions: ["training.manage","assessments.manage","grades.read","grades.manage","attendance.read","attendance.manage"] },
   ACADEMIC_OFFICER: { name: "Academic Officer", description: "Academic evaluation and progress oversight.", permissions: ["training.manage","assessments.manage","grades.read","grades.manage","attendance.read","reports.read"] },
@@ -89,15 +89,19 @@ async function main() {
     }
   }
 
-  const departments = [
-    ["ACADEMICS", "Department of Academics", "Academic programs, instruction, assessment, and cadet performance."],
-    ["LOGISTICS", "Department of Logistics", "Equipment, supplies, facilities, and operational support."],
-    ["ADMISSIONS", "Department of Admissions", "Applicant intake, screening coordination, and candidate registration."],
-    ["DISCIPLINE", "Department of Discipline", "Conduct standards, disciplinary records, and corrective processes."],
+  // The registrar belongs to OPAA; grades and attendance are OTAA records.
+  await prisma.rolePermission.deleteMany({ where: { role: { key: "REGISTRAR" }, permission: { key: { in: ["grades.read", "attendance.read"] } } } });
+
+  const offices = [
+    ["OTAA", "Office of Training and Academic Affairs", "Academic programs, instruction, assessment, attendance, and academic records."],
+    ["OPAA", "Office of Personnel and Administrative Affairs", "Admissions, personnel administration, logistics, and records."],
+    ["ODPA", "Office of Discipline and Personnel Accountability", "Conduct standards, disciplinary records, and accountability."],
   ] as const;
-  for (const [code, name, description] of departments) {
-    await prisma.organizationUnit.upsert({ where: { code }, update: { name, description }, create: { code, name, description } });
+  for (const [code, name, description] of offices) {
+    await prisma.organizationUnit.upsert({ where: { code }, update: { name, description, isActive: true }, create: { code, name, description } });
   }
+  // The earlier four departments are kept for history but no longer offered.
+  await prisma.organizationUnit.updateMany({ where: { code: { in: ["ACADEMICS", "LOGISTICS", "ADMISSIONS", "DISCIPLINE"] } }, data: { isActive: false } });
 
   const ranks = [
     ["PVT", "Private"], ["PFC", "Private First Class"], ["CPL", "Corporal"], ["SGT", "Sergeant"],
@@ -150,7 +154,7 @@ async function main() {
     }
   }
 
-  console.log("PMC OCS roles, permissions, departments, and nine eight-phase degree programs seeded.");
+  console.log("PMC OCS roles, permissions, offices, and nine eight-phase degree programs seeded.");
 }
 
 main()
