@@ -504,8 +504,8 @@ footer{font-size:12px;letter-spacing:.8px;color:#6d5f58}
 .module-section>h2{display:flex;align-items:center;gap:16px;font-size:30px;color:var(--deep);margin:0 0 16px}
 .module-section>h2:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,rgba(166,128,56,.55),transparent)}
 .module-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
-.module-card{display:flex;flex-direction:column;gap:8px;padding:22px;text-decoration:none;color:var(--deep);background:rgba(255,253,248,.95);border:1px solid rgba(166,128,56,.24);border-radius:16px;box-shadow:0 14px 34px rgba(56,20,28,.07);transition:transform .18s,box-shadow .18s,border-color .18s}
-.module-card:hover{transform:translateY(-3px);border-color:var(--gold);box-shadow:0 20px 44px rgba(56,20,28,.13)}
+.module-card{display:flex;flex-direction:column;gap:8px;padding:22px;text-decoration:none;color:var(--deep);background:rgba(255,253,248,.95);border:1px solid rgba(166,128,56,.24);border-radius:16px;box-shadow:0 14px 34px rgba(56,20,28,.07);transition:box-shadow .18s,border-color .18s}
+.module-card:hover{border-color:var(--gold);box-shadow:0 20px 44px rgba(56,20,28,.13)}
 .module-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#7a2234,#0b1526);color:#e8cd8b;border:1px solid rgba(197,161,90,.6)}
 .module-icon .icon{width:24px;height:24px}
 .module-card strong{font-family:'Manrope',system-ui,sans-serif;font-size:24px;line-height:1.2;margin-top:6px}
@@ -540,20 +540,20 @@ h1{letter-spacing:-.02em}h1 em,.command-banner h1 em{font-style:normal}
 .auth-page .hero{background:none;margin:0}
 .password-field{position:relative}.login-card .password-field input{padding-right:52px}
 .password-field button{position:absolute;right:4px;top:2px;width:44px;height:44px;border:0;background:none;color:#681c2b;cursor:pointer}
-.loading-screen{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#101d32;color:#f3ead8;animation:enter .2s ease-out}
+.loading-screen{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#101d32;color:#f3ead8}
 .loading-screen img{width:120px;height:120px}
-.loading-bar{width:180px;height:3px;background:linear-gradient(90deg,transparent,#c6a15b,transparent) 0 0/50% 100% no-repeat,rgba(255,255,255,.12);animation:load 1.100s linear infinite}
-@keyframes load{from{background-position:-100% 0,0 0}to{background-position:200% 0,0 0}}
+.loading-bar{display:block;width:180px;height:3px;overflow:hidden;background:rgba(255,255,255,.12)}
+.loading-bar span{display:block;width:50%;height:100%;background:linear-gradient(90deg,transparent,#c6a15b,transparent)}
 @keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .hero-copy,.login-card,.page-head,.command-banner,.staff-heading{animation:enter .45s ease-out backwards}
-.module-card,.step-grid article,.seal-grid a,.photo-grid figure{animation:enter .45s ease-out backwards}
-.module-card:nth-child(2),.step-grid article:nth-child(2),.photo-grid figure:nth-child(2),.seal-grid a:nth-child(2){animation-delay:.06s}
-.module-card:nth-child(n+3),.step-grid article:nth-child(n+3),.photo-grid figure:nth-child(3),.seal-grid a:nth-child(3){animation-delay:.12s}
+.step-grid article,.seal-grid a,.photo-grid:not(.home-photos) figure{animation:enter .45s ease-out backwards}
+.step-grid article:nth-child(2),.photo-grid figure:nth-child(2),.seal-grid a:nth-child(2){animation-delay:.06s}
+.step-grid article:nth-child(n+3),.photo-grid figure:nth-child(3),.seal-grid a:nth-child(3){animation-delay:.12s}
 .menu-toggle{display:none}
 @media(max-width:1099px){
   .menu-toggle{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid rgba(166,128,56,.45);border-radius:9px;background:#fffdf8;color:#101d32;font-weight:600}
   .site-shell.staff-page .staff-nav{display:none}
-  .site-shell.staff-page .staff-nav.is-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-height:65vh;overflow-y:auto;animation:enter .2s ease-out}
+  .site-shell.staff-page .staff-nav.is-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-height:65vh;overflow-y:auto}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .curriculum{padding:10px 0 50px}

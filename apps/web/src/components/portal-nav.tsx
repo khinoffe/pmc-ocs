@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { motion } from "motion/react";
 import { Icon, IconName } from "./icon";
 
 type Link = { href: string; label: string; icon: IconName };
@@ -70,10 +71,10 @@ export function PortalNav({ area }: { area: "staff" | "candidate" | "shared" }) 
   return (
     <>
     <button type="button" className="menu-toggle" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="menu" /> Menu</button>
-    <div className={open ? "staff-nav is-open" : "staff-nav"} aria-label="Portal navigation">
+    <motion.div className={open ? "staff-nav is-open" : "staff-nav"} aria-label="Portal navigation" initial={false} animate={open ? { opacity: [0, 1], y: [-8, 0] } : { opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
       {groups.map((group) => <div className="nav-group" key={group.group}><span>{group.group}</span>{group.links.map(item)}</div>)}
       <div className="nav-group"><span>Account</span>{end.map(item)}</div>
-    </div>
+    </motion.div>
     </>
   );
 }
