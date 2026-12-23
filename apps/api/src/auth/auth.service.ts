@@ -436,9 +436,11 @@ export class AuthService {
       select: {
         id: true, displayName: true, robloxUserId: true, robloxUsername: true,
         email: true, status: true, roles: { select: { role: { select: { key: true, name: true } } } },
+        cadetRecord: { select: { graduationRecord: { select: { status: true } } } },
       },
     });
     if (!user || user.status !== "ACTIVE") throw new UnauthorizedException();
-    return { ...user, roles: user.roles.map((item) => item.role) };
+    const { cadetRecord, ...profile } = user;
+    return { ...profile, roles: user.roles.map((item) => item.role), isGraduate: cadetRecord?.graduationRecord?.status === "ISSUED" };
   }
 }

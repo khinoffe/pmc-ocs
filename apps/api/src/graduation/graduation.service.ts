@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { ForbiddenException, BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomBytes } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { NotificationsService } from "../notifications/notifications.service";
@@ -118,6 +118,7 @@ export class GraduationService {
       },
     });
     if (!cadet) throw new NotFoundException("Cadet record not found.");
+    if (cadet.graduationRecord?.status !== "ISSUED") throw new ForbiddenException("Graduation records open after your graduation has been officially recorded.");
     return cadet;
   }
 }

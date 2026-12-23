@@ -11,7 +11,10 @@ type CandidateAccount = {
   displayName?: string;
   robloxUsername?: string | null;
   roles?: { key: string }[];
+  isGraduate?: boolean;
 };
+
+type DegreeStatus = { id: string; applicationNumber: string; status: string; submittedAt: string | null; targetProgram: { name: string } };
 
 const services = [
   { number: "01", title: "Degree applications", description: "Start an eligible program application, upload requirements, and follow registrar decisions.", href: "/candidate/degree-applications", label: "Manage applications" },
@@ -27,6 +30,7 @@ export default function CandidateDashboardPage() {
   const [account, setAccount] = useState<CandidateAccount | null>(null);
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [applications, setApplications] = useState<DegreeStatus[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -43,6 +47,9 @@ export default function CandidateDashboardPage() {
             setAccount(data);
             setSignedIn(true);
           }
+          const mine = await fetch(`${API}/degree/applications/mine`, { credentials: "include" });
+          const list = mine.ok ? await mine.json() : [];
+          if (active && Array.isArray(list)) setApplications(list);
         }
       } catch {
         // Keep the portal useful when the API is temporarily unavailable.
@@ -81,13 +88,21 @@ export default function CandidateDashboardPage() {
         </aside>
       </section>
 
+      {applications.length > 0 && <section className="candidate-applications" aria-label="My applications">
+        <span className="form-kicker">MY APPLICATIONS</span>
+        {applications.map((item) => <a className="candidate-application" key={item.id} href="/candidate/degree-applications">
+          <span><strong>{item.applicationNumber}</strong><small>{item.targetProgram.name}{item.submittedAt ? ` · Submitted ${new Date(item.submittedAt).toLocaleDateString()}` : ""}</small></span>
+          <span className="status-pill">{item.status.replaceAll("_", " ")}</span>
+        </a>)}
+      </section>}
+
       <section className="candidate-portal-intro">
         <div><span className="form-kicker">CANDIDATE SERVICES</span><h2>Manage your journey.</h2></div>
         <p>Some services become available only after the relevant application, enrollment, or staff approval has been recorded.</p>
       </section>
 
       <section className="candidate-service-grid" aria-label="Candidate services">
-        {services.map((service) => (
+        {services.filter((service) => account?.isGraduate || !["/candidate/graduation", "/candidate/alumni"].includes(service.href)).map((service) => (
           <article className="candidate-service-card" key={service.number}>
             <span className="staff-workspace-number">SERVICE {service.number}</span>
             <h2>{service.title}</h2>

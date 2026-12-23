@@ -564,3 +564,21 @@ h1{letter-spacing:-.02em}h1 em,.command-banner h1 em{font-style:normal}
 .nav-actions .nav-link{white-space:nowrap}.hero.hero-photo+.info-strip{margin-top:22px}
 @media(min-width:761px){.site-shell:not(.staff-page) .topbar{height:auto;min-height:88px;flex-wrap:wrap;gap:8px 20px;padding-top:10px;padding-bottom:10px}.nav-actions{flex-wrap:wrap;gap:8px 18px}}
 @media(max-width:760px){.nav-actions .nav-link:nth-child(2),.nav-actions .nav-link:first-child{display:inline-flex}.nav-actions .nav-link{min-height:32px;align-items:center}.info-strip{grid-template-columns:1fr;padding:22px 18px}}
+
+
+/* Shared form controls: stacked labels and one consistent field style */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;align-items:end;margin:18px 0}
+.form-field{display:grid;gap:7px;min-width:0}
+.form-field>span,.queue-filters label{font-size:12px;font-weight:700;letter-spacing:.9px;color:#56544c}
+.queue-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;align-items:end;margin:22px 0}
+.queue-filters>div{display:grid;gap:7px;min-width:0}
+.queue-filters .submit-button{margin:0;min-height:46px}
+.form-field input,.form-field select,.queue-filters input,.queue-filters select,.personnel-panel select,.candidate-identity select,input[type="search"],.personnel-panel input:not([type="checkbox"]):not([type="radio"]):not([type="file"]){
+  box-sizing:border-box;width:100%;min-width:0;min-height:46px;border:1px solid #ddd2bf;border-radius:8px;background-color:#fffdf8;padding:10px 12px;color:#252a32;font:inherit;font-size:15px
+}
+.personnel-panel-head select{max-width:420px}
+.check-field{display:flex;gap:10px;align-items:center;min-height:46px;font-size:14px;color:#252a32}
+.candidate-applications{display:grid;gap:10px;margin:0 0 30px}
+.candidate-application{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 20px;border:1px solid #e1d4bf;border-radius:10px;background:#fffdf8;color:#252a32;text-decoration:none}
+.candidate-application span:first-child{display:grid;gap:4px}
+.candidate-application small{color:#746965}

@@ -6,7 +6,9 @@ import { LoadingScreen } from "./loading-screen";
 
 // Keeps portal screens hidden until the server confirms who is signed in.
 // The API still checks permissions on every request; this is not the security boundary.
-export function PortalGate({ staffOnly = false, children }: { staffOnly?: boolean; children: React.ReactNode }) {
+type Need = "any" | "staff" | "candidate" | "graduate";
+
+export function PortalGate({ need = "any", children }: { need?: Need; children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
 
   useEffect(() => {
@@ -22,12 +24,16 @@ export function PortalGate({ staffOnly = false, children }: { staffOnly?: boolea
   }, []);
 
   if (!session) return <LoadingScreen message="Verifying account..." />;
-  if (session.state === "signed-in" && (!staffOnly || session.isStaff)) return <>{children}</>;
+  if (session.state === "signed-in") {
+    const allowed = { any: true, staff: session.isStaff, candidate: session.isCandidate, graduate: session.isGraduate }[need];
+    if (allowed) return <>{children}</>;
+  }
 
   const [title, text, href, action] =
     session.state === "signed-out" ? ["Sign in required.", "Sign in to open this page.", "/login", "Go to sign in"]
     : session.state === "unreachable" ? ["Server not reachable.", "Your account could not be checked. Try again in a moment.", "", "Try again"]
-    : ["Access denied.", "Your account does not have access to the staff workspace.", "/candidate", "Go to my portal"];
+    : need === "graduate" ? ["Not available yet.", "This page opens after your graduation has been officially recorded.", "/candidate", "Go to my portal"]
+    : ["Access denied.", "Your account does not have access to this workspace.", session.isStaff ? "/staff" : "/candidate", "Go to my portal"];
 
   return (
     <main className="site-shell">

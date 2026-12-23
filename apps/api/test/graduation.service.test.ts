@@ -106,3 +106,8 @@ test("commissioning requires rank, unit and position", async () => {
   );
   assert.equal(calls.length, 0);
 });
+
+test("a cadet without an issued graduation cannot open graduation records", async () => {
+  const { service } = makeService({ cadet: { id: "cadet-1", graduationRecord: null } });
+  await assert.rejects(service.mine("candidate-1"), /officially recorded/);
+});
