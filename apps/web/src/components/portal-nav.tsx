@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { loadSession } from "../lib/session";
 import { motion } from "motion/react";
 import { Icon, IconName } from "./icon";
 
@@ -58,7 +59,14 @@ const SHARED_LINKS: { group: string; links: Link[] }[] = [
 
 export function PortalNav({ area }: { area: "staff" | "candidate" | "shared" }) {
   const path = (usePathname() ?? "").replace(/\/$/, "");
-  const groups = area === "staff" ? STAFF_LINKS : area === "candidate" ? CANDIDATE_LINKS : SHARED_LINKS;
+  const [isStaff, setIsStaff] = useState(false);
+  useEffect(() => {
+    if (area !== "shared") return;
+    void loadSession().then((session) => setIsStaff(session.state === "signed-in" && session.isStaff));
+  }, [area]);
+  // Staff links are only offered to staff accounts.
+  const shared = SHARED_LINKS.map((group) => ({ ...group, links: group.links.filter((link) => isStaff || !link.href.startsWith("/staff")) }));
+  const groups = area === "staff" ? STAFF_LINKS : area === "candidate" ? CANDIDATE_LINKS : shared;
   const end: Link[] = [
     ...(area === "shared" ? [] : [{ href: "/notifications", label: "Notifications", icon: "bell" as const }]),
     { href: "/login", label: "Account & sign out", icon: "shield" },

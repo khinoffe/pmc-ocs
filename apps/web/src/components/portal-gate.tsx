@@ -1,0 +1,41 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { loadSession, refreshSession, Session } from "../lib/session";
+import { LoadingScreen } from "./loading-screen";
+
+// Keeps portal screens hidden until the server confirms who is signed in.
+// The API still checks permissions on every request; this is not the security boundary.
+export function PortalGate({ staffOnly = false, children }: { staffOnly?: boolean; children: React.ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const check = () => void loadSession().then((next) => { if (active) setSession(next); });
+    check();
+    // The access cookie lasts 15 minutes, so renew it while the page stays open.
+    const timer = window.setInterval(() => void refreshSession(), 10 * 60 * 1000);
+    // A page restored with the browser Back button must be checked again.
+    const restored = (event: PageTransitionEvent) => { if (event.persisted) { setSession(null); check(); } };
+    window.addEventListener("pageshow", restored);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener("pageshow", restored); };
+  }, []);
+
+  if (!session) return <LoadingScreen message="Verifying account..." />;
+  if (session.state === "signed-in" && (!staffOnly || session.isStaff)) return <>{children}</>;
+
+  const [title, text, href, action] =
+    session.state === "signed-out" ? ["Sign in required.", "Sign in to open this page.", "/login", "Go to sign in"]
+    : session.state === "unreachable" ? ["Server not reachable.", "Your account could not be checked. Try again in a moment.", "", "Try again"]
+    : ["Access denied.", "Your account does not have access to the staff workspace.", "/candidate", "Go to my portal"];
+
+  return (
+    <main className="site-shell">
+      <section className="login-card tracking-panel">
+        <h2>{title}</h2>
+        <p className="form-subtitle">{text}</p>
+        <a className="submit-button button-link" href={href}>{action}</a>
+      </section>
+    </main>
+  );
+}

@@ -81,7 +81,7 @@ export class PublicService {
         type: NotificationType.ACADEMIC_ANNOUNCEMENT,
         title: item.title,
         message: item.excerpt,
-        href: "/announcements/" + item.slug,
+        href: "/announcements",
         metadata: { announcementSlug: item.slug },
       });
     }
@@ -114,7 +114,7 @@ export class PublicService {
         type: NotificationType.ACADEMIC_ANNOUNCEMENT,
         title: updated.title,
         message: updated.excerpt,
-        href: "/announcements/" + updated.slug,
+        href: "/announcements",
         metadata: { announcementSlug: updated.slug },
       });
     }

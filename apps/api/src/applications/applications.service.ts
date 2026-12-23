@@ -148,7 +148,7 @@ export class ApplicationsService {
       type: NotificationType.APPLICATION_UPDATE,
       title: "Application status updated",
       message: "Your Officer Candidate School application status has changed. Sign in to review the latest update.",
-      href: "/applications",
+      href: "/candidate",
       metadata: { trackingCode: application.trackingCode, status: dto.status },
     });
     return updated;

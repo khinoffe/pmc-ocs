@@ -42,7 +42,7 @@ export class GradingService {
       type: NotificationType.GRADE_UPDATE,
       title: "Academic grade updated",
       message: "A grade has been recorded or updated for one of your assessments. Sign in to review your academic record.",
-      href: "/academics/grades",
+      href: "/candidate/transcript",
     });
     return { ...grade, percentage: Number(((grade.score / assessment.maxScore) * 100).toFixed(2)) };
   }

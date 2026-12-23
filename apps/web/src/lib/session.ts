@@ -1,0 +1,28 @@
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
+const NON_STAFF_ROLES = ["OFFICER_CANDIDATE", "APPLICANT", "CADET"];
+
+export type Session =
+  | { state: "signed-in"; isStaff: boolean }
+  | { state: "signed-out" }
+  | { state: "unreachable" };
+
+export async function refreshSession(): Promise<void> {
+  await fetch(`${API}/auth/refresh`, { method: "POST", credentials: "include" }).catch(() => undefined);
+}
+
+// Asks the server who is signed in, renewing an expired access cookie once.
+export async function loadSession(): Promise<Session> {
+  try {
+    let response = await fetch(`${API}/auth/me`, { credentials: "include", cache: "no-store" });
+    if (response.status === 401) {
+      await refreshSession();
+      response = await fetch(`${API}/auth/me`, { credentials: "include", cache: "no-store" });
+    }
+    if (response.status === 401) return { state: "signed-out" };
+    if (!response.ok) return { state: "unreachable" };
+    const user = (await response.json()) as { roles?: { key: string }[] };
+    return { state: "signed-in", isStaff: (user.roles ?? []).some((role) => !NON_STAFF_ROLES.includes(role.key)) };
+  } catch {
+    return { state: "unreachable" };
+  }
+}
