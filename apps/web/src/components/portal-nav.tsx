@@ -2,37 +2,37 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { canOpen, OFFICES } from "../lib/offices";
 import { loadSession } from "../lib/session";
 import { motion } from "motion/react";
 import { Icon, IconName } from "./icon";
 
 type Link = { href: string; label: string; icon: IconName };
 
+const link = (href: string, label: string, icon: IconName): Link => ({ href, label, icon });
+
+// One group per office; accounts only see the groups their permissions reach.
 export const STAFF_LINKS: { group: string; links: Link[] }[] = [
-  { group: "Command", links: [
-    { href: "/staff", label: "Dashboard", icon: "home" },
-    { href: "/staff/departments", label: "Departments", icon: "building" },
-    { href: "/staff/personnel", label: "Personnel", icon: "people" },
-    { href: "/staff/announcements", label: "Announcements", icon: "megaphone" },
+  { group: "Command", links: [link("/staff", "Dashboard", "home")] },
+  { group: OFFICES.OPAA, links: [
+    link("/staff/applications", "Applications", "file"),
+    link("/staff/screening", "Screening", "target"),
+    link("/staff/recruitment", "Recruitment cycles", "calendar"),
+    link("/staff/degree-applications", "Degree admissions", "cap"),
+    link("/staff/cor", "Registration (COR)", "shield"),
+    link("/staff/personnel", "Personnel", "people"),
+    link("/staff/departments", "Offices", "building"),
+    link("/staff/announcements", "Announcements", "megaphone"),
+    link("/staff/logistics", "Logistics", "box"),
+    link("/staff/graduation", "Graduation", "award"),
+    link("/staff/alumni", "Alumni", "people"),
   ] },
-  { group: "Recruitment", links: [
-    { href: "/staff/recruitment", label: "Recruitment cycles", icon: "calendar" },
-    { href: "/staff/applications", label: "Applications", icon: "file" },
-    { href: "/staff/screening", label: "Screening", icon: "target" },
+  { group: OFFICES.OTAA, links: [
+    link("/staff/academics", "Academic catalog", "book"),
+    link("/staff/degree-transcripts", "Transcripts", "file"),
+    link("/staff/attendance", "Attendance", "check"),
   ] },
-  { group: "Academics", links: [
-    { href: "/staff/academics", label: "Academic catalog", icon: "book" },
-    { href: "/staff/degree-applications", label: "Degree admissions", icon: "cap" },
-    { href: "/staff/cor", label: "Registration (COR)", icon: "shield" },
-    { href: "/staff/degree-transcripts", label: "Transcripts", icon: "file" },
-  ] },
-  { group: "Operations", links: [
-    { href: "/staff/attendance", label: "Attendance", icon: "check" },
-    { href: "/staff/discipline", label: "Discipline", icon: "scale" },
-    { href: "/staff/logistics", label: "Logistics", icon: "box" },
-    { href: "/staff/graduation", label: "Graduation", icon: "award" },
-    { href: "/staff/alumni", label: "Alumni", icon: "people" },
-  ] },
+  { group: OFFICES.ODPA, links: [link("/staff/discipline", "Discipline", "scale")] },
 ];
 
 const CANDIDATE_LINKS: { group: string; links: Link[] }[] = [
@@ -61,10 +61,10 @@ const GRADUATE_ONLY = ["/candidate/graduation", "/candidate/alumni"];
 
 export function PortalNav({ area }: { area: "staff" | "candidate" | "shared" }) {
   const path = (usePathname() ?? "").replace(/\/$/, "");
-  const [access, setAccess] = useState({ staff: false, candidate: false, graduate: false });
+  const [access, setAccess] = useState({ staff: false, candidate: false, graduate: false, permissions: [] as string[] });
   useEffect(() => {
     void loadSession().then((session) => {
-      if (session.state === "signed-in") setAccess({ staff: session.isStaff, candidate: session.isCandidate, graduate: session.isGraduate });
+      if (session.state === "signed-in") setAccess({ staff: session.isStaff, candidate: session.isCandidate, graduate: session.isGraduate, permissions: session.permissions });
     });
   }, []);
   // Each account is offered only the portals its roles allow; graduate pages wait for a recorded graduation.
@@ -72,10 +72,11 @@ export function PortalNav({ area }: { area: "staff" | "candidate" | "shared" }) 
     if (area === "shared" && link.href === "/staff") return access.staff;
     if (area === "shared" && link.href === "/candidate") return access.candidate;
     if (area === "candidate" && GRADUATE_ONLY.includes(link.href)) return access.graduate;
+    if (area === "staff") return canOpen(link.href, access.permissions);
     return true;
   };
   const source = area === "staff" ? STAFF_LINKS : area === "candidate" ? CANDIDATE_LINKS : SHARED_LINKS;
-  const groups = source.map((group) => ({ ...group, links: group.links.filter(allowed) }));
+  const groups = source.map((group) => ({ ...group, links: group.links.filter(allowed) })).filter((group) => group.links.length > 0);
   const end: Link[] = [
     ...(area === "shared" ? [] : [{ href: "/notifications", label: "Notifications", icon: "bell" as const }]),
     { href: "/login", label: "Account & sign out", icon: "shield" },

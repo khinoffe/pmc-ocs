@@ -103,12 +103,12 @@ test(
       }
 
       const departments = await prisma.organizationUnit.findMany({
-        where: { code: { in: ["ACADEMICS", "LOGISTICS", "ADMISSIONS", "DISCIPLINE"] } },
+        where: { code: { in: ["OTAA", "OPAA", "ODPA"] } },
         select: { code: true },
       });
       assert.deepEqual(
         new Set(departments.map((department) => department.code)),
-        new Set(["ACADEMICS", "LOGISTICS", "ADMISSIONS", "DISCIPLINE"]),
+        new Set(["OTAA", "OPAA", "ODPA"]),
         "the four OCS departments must be seeded",
       );
     } finally {

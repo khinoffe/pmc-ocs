@@ -39,7 +39,7 @@ export default function PersonnelPage() {
       request<Person[]>(`/personnel${term.trim() ? `?q=${encodeURIComponent(term.trim())}` : ""}`),
       request<Rank[]>("/organization/ranks"), request<Unit[]>("/organization/units"), request<Position[]>("/organization/positions"),
     ]);
-    setPeople(p); setRanks(r); setUnits(u); setPositions(pos);
+    setPeople(p); setRanks(r); setUnits(u.filter((unit) => (unit as { isActive?: boolean }).isActive !== false)); setPositions(pos);
     setForm((current) => ({ ...current, rankId: current.rankId || r[0]?.id || "" }));
   }, [query]);
 
@@ -50,7 +50,7 @@ export default function PersonnelPage() {
       request<Unit[]>("/organization/units"), request<Position[]>("/organization/positions"),
     ]).then(([p, r, u, pos]) => {
       if (!live) return;
-      setPeople(p); setRanks(r); setUnits(u); setPositions(pos);
+      setPeople(p); setRanks(r); setUnits(u.filter((unit) => (unit as { isActive?: boolean }).isActive !== false)); setPositions(pos);
       setForm((current) => ({ ...current, rankId: r[0]?.id ?? "" }));
     }).catch((e: unknown) => { if (live) setError(e instanceof Error ? e.message : "Unable to load personnel."); })
       .finally(() => { if (live) setReady(true); });

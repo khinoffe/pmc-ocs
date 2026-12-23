@@ -1,11 +1,15 @@
 "use client";
 import { BrandMarks } from "../../components/brand";
 import { motion } from "motion/react";
+import { useEffect, useState } from "react";
+import { canOpen, OFFICES, officesFor } from "../../lib/offices";
+import { loadSession } from "../../lib/session";
+import { StaffInvite } from "../../components/staff-invite";
 import { Icon } from "../../components/icon";
 import { PortalNav, STAFF_LINKS } from "../../components/portal-nav";
 
 const DESCRIPTIONS: Record<string, string> = {
-  "/staff/departments": "Offices, organizational units, and command structure.",
+  "/staff/departments": "The three OCS offices and their leadership.",
   "/staff/personnel": "Personnel records, ranks, units, and appointments.",
   "/staff/announcements": "Write public notices and schedule their publication.",
   "/staff/recruitment": "Open, schedule, and close recruitment cycles.",
@@ -25,6 +29,17 @@ const DESCRIPTIONS: Record<string, string> = {
 const groups = STAFF_LINKS.map((group) => ({ ...group, links: group.links.filter((link) => link.href !== "/staff") }));
 
 export default function StaffDashboardPage() {
+  const [permissions, setPermissions] = useState<string[]>([]);
+  useEffect(() => {
+    void loadSession().then((session) => { if (session.state === "signed-in") setPermissions(session.permissions); });
+  }, []);
+  const offices = officesFor(permissions);
+  const [only] = offices;
+  const title = offices.length === 1 && only ? OFFICES[only] : "Institutional operations";
+  const visible = groups
+    .map((group) => ({ ...group, links: group.links.filter((link) => canOpen(link.href, permissions)) }))
+    .filter((group) => group.links.length > 0);
+
   return (
     <main className="site-shell staff-page">
       <nav className="topbar">
@@ -34,11 +49,11 @@ export default function StaffDashboardPage() {
 
       <section className="command-banner">
         <div className="eyebrow"><span className="eyebrow-line" /> STAFF COMMAND WORKSPACE</div>
-        <h1>Institutional <em>operations.</em></h1>
+        <h1><em>{title}.</em></h1>
         <p>Recruitment, academics, personnel, and cadet operations in one place. What you can open and change depends on your account permissions.</p>
       </section>
 
-      {groups.map((group) => (
+      {visible.map((group) => (
         <section className="module-section" key={group.group} aria-label={group.group}>
           <h2>{group.group}</h2>
           <div className="module-grid">
@@ -53,6 +68,8 @@ export default function StaffDashboardPage() {
           </div>
         </section>
       ))}
+
+      {permissions.includes("roles.manage") && <StaffInvite />}
 
       <footer><span>PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span>© {new Date().getFullYear()} OCS</span></footer>
     </main>

@@ -337,7 +337,7 @@ export class AuthService {
     const normalizedRole = roleKey.trim().toUpperCase();
     const assignableRoles = new Set([
       "RECRUITMENT_OFFICER", "ADMISSION_OFFICER", "EVALUATOR", "REGISTRAR",
-      "TRAINING_OFFICER", "INSTRUCTOR", "ACADEMIC_OFFICER", "DISCIPLINARY_OFFICER",
+      "TRAINING_OFFICER", "INSTRUCTOR", "ACADEMIC_OFFICER", "DISCIPLINARY_OFFICER", "LOGISTICS_OFFICER",
     ]);
     if (!assignableRoles.has(normalizedRole)) {
       throw new UnauthorizedException("This role cannot be assigned through staff invitations.");
@@ -435,12 +435,16 @@ export class AuthService {
       where: { id: userId },
       select: {
         id: true, displayName: true, robloxUserId: true, robloxUsername: true,
-        email: true, status: true, roles: { select: { role: { select: { key: true, name: true } } } },
+        email: true, status: true, roles: { select: { role: { select: { key: true, name: true, permissions: { select: { permission: { select: { key: true } } } } } } } },
         cadetRecord: { select: { graduationRecord: { select: { status: true } } } },
       },
     });
     if (!user || user.status !== "ACTIVE") throw new UnauthorizedException();
     const { cadetRecord, ...profile } = user;
-    return { ...profile, roles: user.roles.map((item) => item.role), isGraduate: cadetRecord?.graduationRecord?.status === "ISSUED" };
+    // Candidate self-service grants are left out: they must not open staff pages.
+    const permissions = [...new Set(user.roles
+      .filter((item) => item.role.key !== "OFFICER_CANDIDATE")
+      .flatMap((item) => (item.role.permissions ?? []).map((grant) => grant.permission.key)))];
+    return { ...profile, roles: user.roles.map((item) => ({ key: item.role.key, name: item.role.name })), permissions, isGraduate: cadetRecord?.graduationRecord?.status === "ISSUED" };
   }
 }
