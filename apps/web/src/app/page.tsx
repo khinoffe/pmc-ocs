@@ -2,6 +2,7 @@
 import { Icon } from "../components/icon";
 
 import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { IMAGES } from "../lib/images";
 import { PublicShell } from "../components/public-shell";
 
@@ -48,17 +49,17 @@ export default function HomePage() {
           <a href="/track" className="academy-text-link">Follow your application <Icon name="arrow" /></a>
         </div>
         <div className="principle-grid">
-          <article><span>01 / PURPOSE</span><h3>Service</h3><p>Put the mission and the community before personal recognition.</p></article>
-          <article><span>02 / CHARACTER</span><h3>Integrity</h3><p>Act with honesty, accountability, and respect at every stage.</p></article>
-          <article><span>03 / STANDARD</span><h3>Discipline</h3><p>Build consistent habits through responsibility and preparation.</p></article>
-          <article><span>04 / IMPACT</span><h3>Leadership</h3><p>Earn trust through sound judgment and example.</p></article>
+          <motion.article initial={{ y: 18 }} whileInView={{ y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4, delay: 0.00 }}><span>01 / PURPOSE</span><h3>Service</h3><p>Put the mission and the community before personal recognition.</p></motion.article>
+          <motion.article initial={{ y: 18 }} whileInView={{ y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4, delay: 0.06 }}><span>02 / CHARACTER</span><h3>Integrity</h3><p>Act with honesty, accountability, and respect at every stage.</p></motion.article>
+          <motion.article initial={{ y: 18 }} whileInView={{ y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4, delay: 0.12 }}><span>03 / STANDARD</span><h3>Discipline</h3><p>Build consistent habits through responsibility and preparation.</p></motion.article>
+          <motion.article initial={{ y: 18 }} whileInView={{ y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4, delay: 0.18 }}><span>04 / IMPACT</span><h3>Leadership</h3><p>Earn trust through sound judgment and example.</p></motion.article>
         </div>
       </section>
 
       <section className="photo-grid home-photos" aria-label="Campus">
-        <figure><img {...IMAGES.buildingWide} loading="lazy" /><figcaption>Academy building and grounds</figcaption></figure>
-        <figure><img {...IMAGES.headquarters} loading="lazy" /><figcaption>Headquarters</figcaption></figure>
-        <figure><img {...IMAGES.paradeGround} loading="lazy" /><figcaption>Parade ground</figcaption></figure>
+        <motion.figure initial={{ y: 18 }} whileInView={{ y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4, delay: 0.00 }}><img {...IMAGES.buildingWide} loading="lazy" /><figcaption>Academy building and grounds</figcaption></motion.figure>
+        <motion.figure initial={{ y: 18 }} whileInView={{ y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4, delay: 0.06 }}><img {...IMAGES.headquarters} loading="lazy" /><figcaption>Headquarters</figcaption></motion.figure>
+        <motion.figure initial={{ y: 18 }} whileInView={{ y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4, delay: 0.12 }}><img {...IMAGES.paradeGround} loading="lazy" /><figcaption>Parade ground</figcaption></motion.figure>
       </section>
 
       <section className="public-updates" id="updates">

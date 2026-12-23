@@ -1,5 +1,6 @@
 "use client";
 import { BrandMarks } from "../../components/brand";
+import { motion } from "motion/react";
 import { Icon } from "../../components/icon";
 import { PortalNav, STAFF_LINKS } from "../../components/portal-nav";
 
@@ -41,13 +42,13 @@ export default function StaffDashboardPage() {
         <section className="module-section" key={group.group} aria-label={group.group}>
           <h2>{group.group}</h2>
           <div className="module-grid">
-            {group.links.map((link) => (
-              <a className="module-card" key={link.href} href={link.href}>
+            {group.links.map((link, index) => (
+              <motion.a className="module-card" key={link.href} href={link.href} initial={{ y: 14 }} animate={{ y: 0 }} transition={{ duration: 0.35, delay: index * 0.05 }} whileHover={{ y: -4, transition: { duration: 0.18 } }} whileTap={{ scale: 0.98 }}>
                 <span className="module-icon"><Icon name={link.icon} /></span>
                 <strong>{link.label}</strong>
                 <p>{DESCRIPTIONS[link.href]}</p>
                 <span className="module-open">Open <Icon name="arrow" /></span>
-              </a>
+              </motion.a>
             ))}
           </div>
         </section>
