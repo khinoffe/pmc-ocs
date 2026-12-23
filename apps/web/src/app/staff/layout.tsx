@@ -1,5 +1,5 @@
 import { PortalGate } from "../../components/portal-gate";
 
 export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <PortalGate need="staff">{children}</PortalGate>;
+  return <PortalGate need="staff" area="staff">{children}</PortalGate>;
 }

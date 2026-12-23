@@ -1,9 +1,7 @@
 "use client";
 import { Icon } from "../../../components/icon";
-import { PortalNav } from "../../../components/portal-nav";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { BrandMarks } from "../../../components/brand";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Rank = { id: string; code: string; name: string; level: number };
@@ -80,7 +78,6 @@ export default function PersonnelPage() {
   }
 
   return <main className="site-shell staff-page">
-    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>PERSONNEL MANAGEMENT</small></span></a><PortalNav area="staff" /></nav>
     <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> PERSONNEL ADMINISTRATION</div><h1>Personnel<br/><em>directory.</em></h1><p className="hero-description">Manage roleplay personnel records, ranks, appointments, and organizational assignments.</p></div><div className="queue-count"><span>REGISTERED PERSONNEL</span><strong>{people.length.toString().padStart(2,"0")}</strong><small>Records returned by directory search</small></div></section>
     {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="form-success" role="status">{notice}</p>}
     <section className="personnel-panel">

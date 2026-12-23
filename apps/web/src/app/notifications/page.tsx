@@ -1,8 +1,6 @@
 "use client";
 import { Icon } from "../../components/icon";
-import { PortalNav } from "../../components/portal-nav";
 import { useCallback, useEffect, useState } from "react";
-import { BrandMarks } from "../../components/brand";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type NotificationItem = { id:string; type:string; title:string; message:string; href:string|null; readAt:string|null; createdAt:string };
@@ -48,7 +46,6 @@ export default function NotificationsPage(){
     finally{setBusy(false);}
   }
   return <main className="site-shell staff-page">
-    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>NOTIFICATION CENTER</small></span></a><PortalNav area="shared" /></nav>
     <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> PERSONAL INBOX</div><h1>Notifications<br/><em>& updates.</em></h1><p className="hero-description">Application, screening, academic, staff, and system updates for your account.</p></div><div className="queue-count"><span>UNREAD</span><strong>{unread.toString().padStart(2,"0")}</strong><small>For this account only</small></div></section>
     {error&&<p className="form-error" role="alert">{error}</p>}
     <section className="personnel-panel"><div className="personnel-panel-head"><div><span className="form-kicker">YOUR INBOX</span><h2>Recent notifications</h2></div><button className="submit-button" disabled={busy||unread===0} onClick={()=>void markAllRead()}>Mark all read</button></div>

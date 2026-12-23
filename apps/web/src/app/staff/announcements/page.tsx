@@ -1,9 +1,7 @@
 "use client";
 import { Icon } from "../../../components/icon";
-import { PortalNav } from "../../../components/portal-nav";
 
 import { FormEvent, useEffect, useState } from "react";
-import { BrandMarks } from "../../../components/brand";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Announcement = {
@@ -87,10 +85,6 @@ export default function StaffAnnouncementsPage() {
 
   return (
     <main className="site-shell staff-page">
-      <nav className="topbar">
-        <a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>RECRUITMENT OPERATIONS</small></span></a>
-        <PortalNav area="staff" />
-      </nav>
       <section className="staff-heading">
         <div><div className="eyebrow"><span className="eyebrow-line" /> STAFF WORKSPACE</div><h1>Public notices.<br /><em>Managed here.</em></h1><p className="hero-description">Create, edit, publish, and schedule the announcements displayed on the public recruitment homepage.</p></div>
         <div className="queue-count"><span>ANNOUNCEMENTS</span><strong>{items.length.toString().padStart(2, "0")}</strong><small>Latest 100 records</small></div>

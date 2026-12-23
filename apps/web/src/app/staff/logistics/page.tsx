@@ -1,9 +1,7 @@
 "use client";
 import { Icon } from "../../../components/icon";
-import { PortalNav } from "../../../components/portal-nav";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { BrandMarks } from "../../../components/brand";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Item = { id: string; sku: string; name: string; category: string; unit: string; quantity: number; reorderLevel: number; location: string | null; isActive: boolean; _count: { movements: number } };
@@ -68,7 +66,6 @@ export default function LogisticsPage() {
   const active = items.filter((x) => x.isActive).length;
 
   return <main className="site-shell staff-page">
-    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LOGISTICS COMMAND</small></span></a><PortalNav area="staff" /></nav>
     <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> SUPPLY & EQUIPMENT CONTROL</div><h1>Logistics<br/><em>inventory.</em></h1><p className="hero-description">Track equipment and supplies, monitor stock levels, and maintain an auditable issue and return history.</p></div><div className="queue-count"><span>ACTIVE STOCK ITEMS</span><strong>{active.toString().padStart(2,"0")}</strong><small>{lowStock} items at or below reorder level</small></div></section>
     {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="form-success" role="status">{notice}</p>}
     <section className="personnel-panel"><div className="personnel-panel-head"><div><span className="form-kicker">STOCK REGISTER</span><h2>Equipment and supplies</h2></div></div>

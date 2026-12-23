@@ -1,9 +1,7 @@
 "use client";
 import { Icon } from "../../../components/icon";
-import { PortalNav } from "../../../components/portal-nav";
 
 import { useCallback, useEffect, useState } from "react";
-import { BrandMarks } from "../../../components/brand";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Enrollment = { id: string; enrollmentNumber: string; status: string; degreeLevel: string; startedAt: string; completedAt: string | null; program: { code: string; name: string } };
@@ -57,7 +55,6 @@ export default function CandidateTranscriptPage() {
 
   return (
     <main className="site-shell staff-page">
-      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ACADEMIC RECORDS</small></span></a><PortalNav area="candidate" /></nav>
       <section className="hero"><div className="hero-copy"><div className="eyebrow"><span className="eyebrow-line" /> CANDIDATE RECORDS</div><h1>Academic<br /><em>transcript.</em></h1><p className="hero-description">Review assessment results and academic progress by enrollment and training phase.</p></div><aside className="login-card"><div className="card-topline"><span>SELECT ENROLLMENT</span><span className="lock-icon"><Icon name="shield" /></span></div><label htmlFor="enrollment">ACADEMIC ENROLLMENT</label><select id="enrollment" className="form-select" value={selected} onChange={(event) => setSelected(event.target.value)} disabled={!enrollments.length}><option value="">Select an enrollment</option>{enrollments.map((item) => <option key={item.id} value={item.id}>{item.enrollmentNumber} · {item.program.code} · {item.status}</option>)}</select><p className="form-subtitle">Only enrollments belonging to your authenticated account are available here.</p></aside></section>
       {error && <p className="form-error" role="alert">{error}</p>}
       {!ready || busy ? <p className="form-subtitle">Loading academic record…</p> : enrollments.length === 0 ? <section className="login-card queue-empty"><h2>No academic enrollment found.</h2><p className="form-subtitle">An approved degree application is required before an academic transcript can be displayed.</p><a className="submit-button button-link" href="/candidate/degree-applications">View degree applications <Icon name="arrow" /></a></section> : transcript && <section className="public-updates">

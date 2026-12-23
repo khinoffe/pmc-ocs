@@ -5,16 +5,21 @@ import { usePathname } from "next/navigation";
 import { canOpen } from "../lib/offices";
 import { loadSession, refreshSession, Session } from "../lib/session";
 import { LoadingScreen } from "./loading-screen";
+import { Area, PortalNav } from "./portal-nav";
+import { SessionContext, useSession } from "./session-context";
 
 // Keeps portal screens hidden until the server confirms who is signed in.
 // The API still checks permissions on every request; this is not the security boundary.
 type Need = "any" | "staff" | "candidate" | "graduate";
 
-export function PortalGate({ need = "any", children }: { need?: Need; children: React.ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
+export function PortalGate({ need = "any", area, children }: { need?: Need; area?: Area; children: React.ReactNode }) {
+  const parent = useSession();
+  const [own, setSession] = useState<Session | null>(null);
+  const session = parent ?? own;
   const path = usePathname() ?? "";
 
   useEffect(() => {
+    if (parent) return;
     let active = true;
     const check = () => void loadSession().then((next) => { if (active) setSession(next); });
     check();
@@ -24,12 +29,12 @@ export function PortalGate({ need = "any", children }: { need?: Need; children: 
     const restored = (event: PageTransitionEvent) => { if (event.persisted) { setSession(null); check(); } };
     window.addEventListener("pageshow", restored);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener("pageshow", restored); };
-  }, []);
+  }, [parent]);
 
   if (!session) return <LoadingScreen message="Verifying account..." />;
   if (session.state === "signed-in") {
     const allowed = { any: true, staff: session.isStaff, candidate: session.isCandidate, graduate: session.isGraduate }[need];
-    if (allowed && (need !== "staff" || canOpen(path, session.permissions))) return <>{children}</>;
+    if (allowed && (need !== "staff" || canOpen(path, session.permissions))) return <SessionContext.Provider value={session}>{area && <PortalNav area={area} />}{children}</SessionContext.Provider>;
   }
 
   const [title, text, href, action] =
