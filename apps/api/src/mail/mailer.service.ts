@@ -1,4 +1,5 @@
-import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
+import { Injectable, Logger, Optional, ServiceUnavailableException } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
 import { EmailContent, renderEmail } from "./email-template";
 
 type MailMessage = { email: string; subject: string; content: EmailContent };
@@ -6,6 +7,20 @@ type MailMessage = { email: string; subject: string; content: EmailContent };
 @Injectable()
 export class MailerService {
   private readonly logger = new Logger(MailerService.name);
+
+  constructor(@Optional() private readonly prisma?: PrismaService) {}
+
+  // History keeps who, what and the outcome. Message bodies hold one-time links, so they are never stored.
+  private async record(id: string | undefined, data: { recipient: string; subject: string; status: string; error?: string }): Promise<string | undefined> {
+    try {
+      if (!this.prisma) return undefined;
+      if (id) { await this.prisma.emailLog.update({ where: { id }, data }); return id; }
+      return (await this.prisma.emailLog.create({ data })).id;
+    } catch {
+      this.logger.warn("Email history could not be saved.");
+      return id;
+    }
+  }
 
   isConfigured(): boolean {
     return Boolean(
@@ -68,7 +83,20 @@ export class MailerService {
   private async send(input: MailMessage): Promise<boolean> {
     this.assertAvailable();
     if (!this.isConfigured()) return false;
+    const entry = { recipient: input.email, subject: input.subject };
+    const id = await this.record(undefined, { ...entry, status: "SENDING" });
+    try {
+      await this.deliver(input);
+    } catch (error) {
+      await this.record(id, { ...entry, status: "FAILED", error: (error instanceof Error ? error.message : "Unknown error").slice(0, 500) });
+      throw error;
+    }
+    // Gmail accepting a message does not prove it reached the inbox.
+    await this.record(id, { ...entry, status: "ACCEPTED_BY_GMAIL" });
+    return true;
+  }
 
+  private async deliver(input: MailMessage): Promise<void> {
     const sender = this.safeHeader(process.env.GMAIL_SENDER_EMAIL ?? "");
     const subject = this.encodeSubject(input.subject);
     const boundary = "pmc-ocs-" + Date.now().toString(36);
@@ -106,7 +134,6 @@ export class MailerService {
       const reason = await this.failureReason(response);
       throw new ServiceUnavailableException("Gmail API message delivery failed (" + response.status + (reason ? " " + reason : "") + "). Please contact the portal administrator.");
     }
-    return true;
   }
 
   async sendStaffInvitation(input: { email: string; roleName: string; invitationUrl: string; expiresAt: Date }): Promise<boolean> {

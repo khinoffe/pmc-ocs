@@ -13,7 +13,7 @@ const link = (href: string, label: string, icon: IconName): Link => ({ href, lab
 
 // One group per office; accounts only see the groups their permissions reach.
 export const STAFF_LINKS: { group: string; links: Link[] }[] = [
-  { group: "Command", links: [link("/staff", "Dashboard", "home")] },
+  { group: "Command", links: [link("/staff", "Dashboard", "home"), link("/staff/search", "Search", "target")] },
   { group: OFFICES.OPAA, links: [
     link("/staff/applications", "Applications", "file"),
     link("/staff/screening", "Screening", "target"),
@@ -26,6 +26,7 @@ export const STAFF_LINKS: { group: string; links: Link[] }[] = [
     link("/staff/logistics", "Logistics", "box"),
     link("/staff/graduation", "Graduation", "award"),
     link("/staff/alumni", "Alumni", "people"),
+    link("/staff/email", "Email", "bell"),
   ] },
   { group: OFFICES.OTAA, links: [
     link("/staff/academics", "Academic catalog", "book"),

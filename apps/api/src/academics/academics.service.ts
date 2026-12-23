@@ -17,7 +17,7 @@ export class AcademicsService {
 
   async createProgram(dto: { code: string; name: string; description?: string }, actorId: string) {
     const code = dto.code.trim().toUpperCase();
-    if (await this.prisma.trainingProgram.findUnique({ where: { code } })) {
+    if (await this.prisma.trainingProgram.findUnique({ where: { phaseId_code: { phaseId, code } } })) {
       throw new ConflictException("Program code already exists.");
     }
     const program = await this.prisma.trainingProgram.create({
@@ -71,7 +71,7 @@ export class AcademicsService {
     if (!phase || !phase.isActive) throw new NotFoundException("Active training phase not found.");
     const code = dto.code.trim().toUpperCase();
     if (await this.prisma.academicSubject.findUnique({ where: { code } })) {
-      throw new ConflictException("Subject code already exists.");
+      throw new ConflictException("This phase already has that subject code.");
     }
     const subject = await this.prisma.academicSubject.create({
       data: { phaseId, code, title: dto.title.trim(), units: dto.units, description: dto.description?.trim() || null },

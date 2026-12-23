@@ -348,6 +348,8 @@ export class AuthService {
     if (!role) throw new UnauthorizedException("Unknown staff role.");
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) throw new UnauthorizedException("An account with this email already exists.");
+    const pending = await this.prisma.staffInvitation.findFirst({ where: { email, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } } });
+    if (pending) throw new ConflictException("An invitation for this email is still pending. Revoke or resend it instead.");
 
     const rawToken = randomBytes(48).toString("base64url");
     const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
@@ -378,6 +380,34 @@ export class AuthService {
     }
   }
 
+  async listStaffInvitations() {
+    const rows = await this.prisma.staffInvitation.findMany({
+      orderBy: { createdAt: "desc" }, take: 200,
+      select: { id: true, email: true, createdAt: true, expiresAt: true, acceptedAt: true, revokedAt: true, role: { select: { key: true, name: true } } },
+    });
+    const now = new Date();
+    return rows.map((row) => ({
+      ...row,
+      status: row.acceptedAt ? "ACCEPTED" : row.revokedAt ? "REVOKED" : row.expiresAt <= now ? "EXPIRED" : "PENDING",
+    }));
+  }
+
+  async revokeStaffInvitation(actorId: string, id: string) {
+    const claimed = await this.prisma.staffInvitation.updateMany({ where: { id, acceptedAt: null, revokedAt: null }, data: { revokedAt: new Date() } });
+    if (claimed.count !== 1) throw new ConflictException("This invitation was already accepted or revoked.");
+    await this.prisma.auditEvent.create({ data: { actorId, action: "STAFF_INVITATION_REVOKED", targetType: "StaffInvitation", targetId: id } });
+    return { success: true };
+  }
+
+  async resendStaffInvitation(actorId: string, id: string) {
+    const invitation = await this.prisma.staffInvitation.findUnique({ where: { id }, include: { role: true } });
+    if (!invitation || invitation.acceptedAt) throw new ConflictException("This invitation cannot be resent.");
+    // Fail before revoking when email is unavailable.
+    this.mailer.assertAvailable();
+    if (!invitation.revokedAt) await this.revokeStaffInvitation(actorId, id);
+    return this.createStaffInvitation(actorId, invitation.email, invitation.role.key);
+  }
+
   async acceptStaffInvitation(token: string, displayNameInput: string, password: string) {
     const tokenHash = hashToken(token);
     const invitation = await this.prisma.staffInvitation.findUnique({
@@ -385,7 +415,7 @@ export class AuthService {
       include: { role: true },
     });
     const now = new Date();
-    if (!invitation || invitation.acceptedAt || invitation.expiresAt <= now) {
+    if (!invitation || invitation.acceptedAt || invitation.revokedAt || invitation.expiresAt <= now) {
       throw new UnauthorizedException("Invitation is invalid, expired, or already used.");
     }
 
@@ -396,7 +426,7 @@ export class AuthService {
     try {
       const user = await this.prisma.$transaction(async (tx) => {
         const claimed = await tx.staffInvitation.updateMany({
-          where: { id: invitation.id, tokenHash, acceptedAt: null, expiresAt: { gt: now } },
+          where: { id: invitation.id, tokenHash, acceptedAt: null, revokedAt: null, expiresAt: { gt: now } },
           data: { acceptedAt: now },
         });
         if (claimed.count !== 1) throw new UnauthorizedException("Invitation has already been used.");

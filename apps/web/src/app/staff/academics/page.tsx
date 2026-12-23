@@ -4,6 +4,7 @@ import { PortalNav } from "../../../components/portal-nav";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { BrandMarks } from "../../../components/brand";
+import { CatalogAssign } from "../../../components/catalog-assign";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Program = { id: string; code: string; name: string; description: string | null; _count: { phases: number } };
@@ -84,6 +85,7 @@ export default function AcademicsPage() {
       <div className="personnel-panel-head"><div><span className="form-kicker">SUBJECTS</span><h2>{phases.find(p => p.id === phaseId)?.name ?? "Select a phase"}</h2></div></div>
       <div className="personnel-table-wrap"><table className="personnel-table"><thead><tr><th>SUBJECT</th><th>UNITS</th><th>INSTRUCTOR</th></tr></thead><tbody>{subjects.map(s => <tr key={s.id}><td><strong>{s.title}</strong><small>{s.code}</small></td><td>{s.units}</td><td>{s.instructor ? s.instructor.displayName : "Unassigned"}</td></tr>)}</tbody></table></div>
     </section>
+    <CatalogAssign programs={programs} api={api} onAssigned={() => { void refreshSubjects(); void loadPrograms(); }} />
     <section className="personnel-create">
       <div><span className="form-kicker">BUILD THE CURRICULUM</span><h2>Create academic records</h2><p className="form-subtitle">Create the program first, add its phases in sequence, then add subjects to each phase.</p></div>
       <form onSubmit={e => void submit(e, "/academics/programs", programForm, () => { setProgramForm({ code: "", name: "", description: "" }); })}>

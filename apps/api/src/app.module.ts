@@ -18,6 +18,8 @@ import { DegreeProgressionModule } from "./degree/degree-progression.module";
 import { AttendanceModule } from "./attendance/attendance.module";
 import { GraduationModule } from "./graduation/graduation.module";
 import { AlumniModule } from "./alumni/alumni.module";
+import { SearchModule } from "./search/search.module";
+import { EmailModule } from "./email/email.module";
 
 @Module({
   imports: [
@@ -38,6 +40,8 @@ import { AlumniModule } from "./alumni/alumni.module";
     AttendanceModule,
     GraduationModule,
     AlumniModule,
+    SearchModule,
+    EmailModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

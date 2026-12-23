@@ -1,5 +1,10 @@
 // Copied from PMC_OCS_Academic_Curriculum_Revised. Units and phase mapping are not defined yet.
 type Subject = { code: string; title: string };
+export const SUBJECT_NOTES: Record<string, string> = {
+  "GEN-MIN-104": "Choose one specialization: Silent Drill Demonstration OR Search and Rescue Operation.",
+  "GEN-MIN-105": "Covers AFP, Philippine Navy, and PMC history; core values, customs, and traditions.",
+};
+
 type Catalog = { code: string; level: string; name: string; minor: Subject[]; major: Subject[] };
 
 export const CATALOGS: Catalog[] = [
