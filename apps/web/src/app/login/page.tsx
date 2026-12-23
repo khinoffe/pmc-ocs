@@ -1,5 +1,6 @@
 "use client";
 import { Icon } from "../../components/icon";
+import { refreshSession } from "../../lib/session";
 import { LoadingScreen } from "../../components/loading-screen";
 
 import { FormEvent, useEffect, useState } from "react";
@@ -55,6 +56,7 @@ export default function LoginPage() {
     
   }
   async function logout() {
+    await refreshSession(); // an expired access cookie would otherwise leave the session open
     await fetch(`${API}/auth/logout`, { method: "POST", credentials: "include" }).catch(() => undefined);
     setAccount(null); setIdentifier("");
   }
