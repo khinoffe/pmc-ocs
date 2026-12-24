@@ -57,7 +57,14 @@ export function PortalGate({ need = "any", area, children }: { need?: Need; area
         <h2>{title}</h2>
         <p className="form-subtitle">{text}</p>
         {session.state === "unreachable"
-          ? <button type="button" className="submit-button" onClick={retry}>{action}</button>
+          ? <>
+            <button type="button" className="submit-button" onClick={retry}>{action}</button>
+            {process.env.NODE_ENV === "development" && (
+              <p className="form-subtitle dev-preview-inline">
+                Want to inspect layouts offline? <a href="/login">Open local UI preview</a>
+              </p>
+            )}
+          </>
           : <a className="submit-button button-link" href={href}>{action}</a>}
       </section>
     </main>

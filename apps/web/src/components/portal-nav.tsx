@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { clearDevPreviewRole, readDevPreviewRole } from "../lib/dev-preview";
 import { canOpen, OFFICES } from "../lib/offices";
 import { BrandMarks } from "./brand";
 import { Icon, IconName } from "./icon";
@@ -87,21 +88,60 @@ export function PortalNav({ area }: { area: Area }) {
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [closed, setClosed] = useState<string[]>([]);
+  const [previewRole, setPreviewRole] = useState<string | null>(null);
   const side = useRef<HTMLElement>(null);
   const topOpener = useRef<HTMLButtonElement>(null);
   const bottomOpener = useRef<HTMLButtonElement>(null);
   const lastOpener = useRef<HTMLButtonElement | null>(null);
   const closer = useRef<HTMLButtonElement>(null);
+  const bottomNav = useRef<HTMLElement>(null);
+  const [bottomPill, setBottomPill] = useState<{ left: number; width: number; ready: boolean }>({ left: 0, width: 0, ready: false });
 
   useEffect(() => {
     setCollapsed(read("portal-nav-collapsed") === "1");
     setClosed((read("portal-nav-closed") ?? "").split("|").filter(Boolean));
+    if (process.env.NODE_ENV === "development") setPreviewRole(readDevPreviewRole());
   }, []);
 
   useEffect(() => {
     setDrawer(false);
     side.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest" });
   }, [path]);
+
+  const measureBottomPill = useCallback(() => {
+    const nav = bottomNav.current;
+    const active = nav?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!nav || !active) {
+      setBottomPill((prev) => (prev.ready ? { left: 0, width: 0, ready: false } : prev));
+      return;
+    }
+    const navRect = nav.getBoundingClientRect();
+    const actRect = active.getBoundingClientRect();
+    if (actRect.width === 0) return;
+    const left = actRect.left - navRect.left;
+    const width = actRect.width;
+    setBottomPill((prev) =>
+      prev.ready && Math.abs(prev.left - left) < 0.5 && Math.abs(prev.width - width) < 0.5
+        ? prev
+        : { left, width, ready: true },
+    );
+  }, []);
+
+  useLayoutEffect(() => {
+    measureBottomPill();
+  }, [measureBottomPill, path, drawer]);
+
+  useEffect(() => {
+    const nav = bottomNav.current;
+    if (!nav) return;
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measureBottomPill);
+      return () => window.removeEventListener("resize", measureBottomPill);
+    }
+    const observer = new ResizeObserver(measureBottomPill);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [measureBottomPill]);
 
   useEffect(() => {
     if (!drawer) return;
@@ -244,11 +284,38 @@ export function PortalNav({ area }: { area: Area }) {
               </div>
             );
           })}
-          <div className="portal-group"><p>Account</p><div>{account.map(item)}</div></div>
+          <div className="portal-group">
+            <p>Account</p>
+            <div>
+              {account.map(item)}
+              {previewRole && (
+                <button
+                  type="button"
+                  className="portal-preview-exit"
+                  title="Exit local UI preview"
+                  onClick={() => {
+                    clearDevPreviewRole();
+                    window.location.assign("/login");
+                  }}
+                >
+                  <Icon name="close" />
+                  <span>Exit preview ({previewRole})</span>
+                </button>
+              )}
+            </div>
+          </div>
         </nav>
       </aside>
 
-      <nav className="portal-bottom" aria-label="Main sections">
+      <nav className="portal-bottom" ref={bottomNav} aria-label="Main sections">
+        <span
+          aria-hidden="true"
+          className={`portal-bottom-pill${bottomPill.ready ? " is-ready" : ""}`}
+          style={{
+            width: `${bottomPill.width}px`,
+            transform: `translate3d(${bottomPill.left}px, 0, 0)`,
+          }}
+        />
         {primary.map(item)}
         <button
           type="button"
