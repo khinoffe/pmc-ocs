@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BrandMarks } from "./brand";
-import { Icon } from "./icon";
 
 const links = [
   { href: "/", label: "Home" },
@@ -62,7 +61,7 @@ export function PublicNav() {
       <aside id="public-navigation-drawer" className={open ? "public-drawer is-open" : "public-drawer"} aria-label="Public navigation" aria-hidden={!open}>
         <div className="public-drawer-head">
           <span>EXPLORE THE ACADEMY</span>
-          <button ref={close} type="button" className="public-drawer-close" onClick={closeMenu} aria-label="Close menu"><Icon name="x" /></button>
+          <button ref={close} type="button" className="public-drawer-close" onClick={closeMenu} aria-label="Close menu"><span aria-hidden="true">×</span></button>
         </div>
         <nav>
           {links.map((item, index) => (
@@ -74,8 +73,8 @@ export function PublicNav() {
           ))}
         </nav>
         <div className="public-drawer-actions">
-          <Link href="/login" onClick={closeMenu}>PORTAL LOGIN <Icon name="out" /></Link>
-          <Link href="/register" onClick={closeMenu}>APPLY TO THE ACADEMY <Icon name="arrow" /></Link>
+          <Link href="/login" onClick={closeMenu}>PORTAL LOGIN <span aria-hidden="true">↗</span></Link>
+          <Link href="/register" onClick={closeMenu}>APPLY TO THE ACADEMY <span aria-hidden="true">→</span></Link>
         </div>
         <p className="public-drawer-note">HONOR. DUTY. SERVICE.</p>
       </aside>
