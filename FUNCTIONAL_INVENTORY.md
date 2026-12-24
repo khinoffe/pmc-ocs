@@ -70,7 +70,7 @@ No page is marked "fully verified": that needs a signed-in browser pass with eac
 
 | Item | State |
 |---|---|
-| High Command dashboard | Not implemented. High Command accounts use the staff workspace. |
+| High Command dashboard | Counts-only overview at `/staff/command`. No exportable reports. Not verified in a browser. |
 | Position classification (Administrator / Manager / Employee), official titles | Not implemented as fields. Roles are function-based. |
 | Disciplinary records restricted to assigned cases | Enforced by assignment and case stage (unit and integration tests). |
 | Interoffice handoff records | Implemented at `/staff/handoffs`, sent manually. Integration tested; not verified in a browser. |

@@ -33,6 +33,7 @@ const HANDOFF_PERMISSIONS = ["applications.review", "registration.manage", "pers
 
 export function canOpen(path: string, permissions: readonly string[]): boolean {
   if (path.replace(/\/$/, "") === "/staff/handoffs") return HANDOFF_PERMISSIONS.some((key) => permissions.includes(key));
+  if (path.replace(/\/$/, "") === "/staff/command") return permissions.includes("discipline.command.review");
   const rule = PAGE_ACCESS[path.replace(/\/$/, "")];
   return !rule || permissions.includes(rule.permission);
 }

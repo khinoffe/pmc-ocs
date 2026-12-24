@@ -14,7 +14,7 @@ const link = (href: string, label: string, icon: IconName): Item => ({ href, lab
 
 // One group per office; accounts only see the groups their permissions reach.
 export const STAFF_LINKS: { group: string; links: Item[] }[] = [
-  { group: "Command", links: [link("/staff", "Dashboard", "home"), link("/staff/search", "Search", "target"), link("/staff/handoffs", "Office handoffs", "out")] },
+  { group: "Command", links: [link("/staff", "Dashboard", "home"), link("/staff/command", "Command overview", "shield"), link("/staff/search", "Search", "target"), link("/staff/handoffs", "Office handoffs", "out")] },
   { group: OFFICES.OPAA, links: [
     link("/staff/applications", "Applications", "file"),
     link("/staff/screening", "Screening", "target"),
