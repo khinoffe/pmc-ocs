@@ -9,6 +9,7 @@
 | 2026-12-23 | Phone 375px: drawer via close button, Escape, outside tap, link | opens and closes; no sideways scroll | Pass |
 | 2026-12-24 | Degree application: draft, blocked submit, upload, submit, staff queue, approve, decided view, applicant view, 403 for applicant (real API and Postgres in CI) | each step as described | Pass |
 | 2026-12-24 | Staging web serves client navigation payload for /staff/personnel | RSC payload | Pass |
+| 2026-12-24 | Recruitment application: submit, applicant view, staff review, exam start, save answers, resume with same deadline, submit, PASSED in both views; rejected saves (real API and Postgres in CI) | each step as described | PENDING |
 
 ## Not tested
 - Signed-in use of each function on staging, per role.

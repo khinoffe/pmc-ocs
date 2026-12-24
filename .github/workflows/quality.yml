@@ -116,6 +116,14 @@ jobs:
           JWT_ACCESS_SECRET: "pmc-ocs-ci-integration-secret-at-least-32-characters"
           NODE_ENV: development
 
+      - name: Run recruitment examination integration checks
+        run: pnpm --filter @pmc-ocs/api test:integration
+        env:
+          RUN_EXAM_INTEGRATION: "true"
+          API_BASE_URL: http://127.0.0.1:4000
+          JWT_ACCESS_SECRET: "pmc-ocs-ci-integration-secret-at-least-32-characters"
+          NODE_ENV: development
+
       - name: Print API logs
         if: always()
         run: cat /tmp/pmc-ocs-api.log || true

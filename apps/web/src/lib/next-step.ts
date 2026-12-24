@@ -10,3 +10,23 @@ export function nextStep(status: string): string {
     default: return "";
   }
 }
+
+// Same for recruitment applications. The portal cannot edit a submitted application.
+export function recruitmentNextStep(status: string): string {
+  switch (status) {
+    case "SUBMITTED": return "Submitted. Waiting for recruitment staff to review it.";
+    case "UNDER_REVIEW": return "Recruitment staff are reviewing it. No action is needed from you.";
+    case "FOR_CORRECTION": return "Marked for correction. Contact recruitment staff. Do not submit a second application.";
+    case "FOR_EXAMINATION": return "Cleared for the entrance examination. Open Entrance examinations when your exam is published.";
+    case "EXAMINATION_COMPLETED": return "Examination received. Waiting for the result to be recorded.";
+    case "PASSED": return "You passed the examination. Wait for staff to open your final application.";
+    case "FAILED": return "You did not pass the examination. You may apply again while recruitment is open.";
+    case "FINAL_APPLICATION": return "In final application review.";
+    case "FOR_INTERVIEW": return "Cleared for interview. Watch your notifications for the schedule.";
+    case "FOR_SELECTION_BOARD": return "Waiting for the selection board.";
+    case "ACCEPTED": return "Accepted. Staff will advise your next step.";
+    case "WAITLISTED": return "Waitlisted. You will be notified if this changes.";
+    case "REJECTED": return "Not approved. You may apply again while recruitment is open.";
+    default: return "";
+  }
+}

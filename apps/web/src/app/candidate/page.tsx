@@ -1,5 +1,5 @@
 "use client";
-import { nextStep } from "../../lib/next-step";
+import { nextStep, recruitmentNextStep } from "../../lib/next-step";
 import { Icon } from "../../components/icon";
 
 import { useEffect, useState } from "react";
@@ -14,6 +14,8 @@ type CandidateAccount = {
 };
 
 type DegreeStatus = { id: string; applicationNumber: string; status: string; submittedAt: string | null; targetProgram: { name: string } };
+
+type Recruitment = { trackingCode: string; status: string; submittedAt: string };
 
 const services = [
   { number: "01", title: "Degree applications", description: "Start an eligible program application, upload requirements, and follow registrar decisions.", href: "/candidate/degree-applications", label: "Manage applications" },
@@ -31,6 +33,7 @@ export default function CandidateDashboardPage() {
   const [signedIn, setSignedIn] = useState(false);
   const [applications, setApplications] = useState<DegreeStatus[]>([]);
   const [listError, setListError] = useState(false);
+  const [recruitment, setRecruitment] = useState<Recruitment[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -51,6 +54,10 @@ export default function CandidateDashboardPage() {
           const list = mine.ok ? await mine.json() : [];
           if (active && !mine.ok) setListError(true);
           if (active && Array.isArray(list)) setApplications(list);
+          const own = await fetch(`${API}/applications/mine`, { credentials: "include" });
+          const ownList = own.ok ? await own.json() : [];
+          if (active && !own.ok) setListError(true);
+          if (active && Array.isArray(ownList)) setRecruitment(ownList);
         }
       } catch {
         // Keep the portal useful when the API is temporarily unavailable.
@@ -86,6 +93,13 @@ export default function CandidateDashboardPage() {
       </section>
 
       {listError && <p className="form-error" role="alert">Your applications could not be loaded. Reload the page to try again.</p>}
+      {recruitment.length > 0 && <section className="candidate-applications" aria-label="My OCS application">
+        <span className="form-kicker">MY OCS APPLICATION</span>
+        {recruitment.map((item) => <a className="candidate-application" key={item.trackingCode} href={item.status === "FOR_EXAMINATION" ? "/candidate/exams" : `/track?code=${item.trackingCode}`}>
+          <span><strong>{item.trackingCode}</strong><small>Submitted {new Date(item.submittedAt).toLocaleDateString()}</small><small>{recruitmentNextStep(item.status)}</small></span>
+          <span className="status-pill">{item.status.replaceAll("_", " ")}</span>
+        </a>)}
+      </section>}
       {applications.length > 0 && <section className="candidate-applications" aria-label="My applications">
         <span className="form-kicker">MY APPLICATIONS</span>
         {applications.map((item) => <a className="candidate-application" key={item.id} href="/candidate/degree-applications">

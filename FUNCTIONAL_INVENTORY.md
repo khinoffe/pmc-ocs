@@ -36,9 +36,9 @@ No page is marked "fully verified": that needs a signed-in browser pass with eac
 | `/candidate/cor` | `/degree/enrollments/mine` | C |
 | `/candidate/degree-applications` | `/auth/me`, `/degree/applications`, `/degree/applications/:id/documents`, `/degree/applications/:id/submit`, `/degree/applications/documents/:id/download`, `/degree/applications/mine`, `/degree/catalog` | C |
 | `/candidate/discipline` | `/discipline/cases` | C |
-| `/candidate/exams` | `/screening/attempts/:id/submit`, `/screening/candidate/exams`, `/screening/exams/:id/applications/:id/start` | C |
+| `/candidate/exams` | `/screening/attempts/:id/answers`, `/screening/attempts/:id/submit`, `/screening/candidate/exams`, `/screening/exams/:id/applications/:id/start` | C |
 | `/candidate/graduation` | `/graduation/me` | C |
-| `/candidate` | `/auth/me`, `/auth/refresh`, `/degree/applications/mine` | C |
+| `/candidate` | `/applications/mine`, `/auth/me`, `/auth/refresh`, `/degree/applications/mine` | C |
 | `/candidate/transcript` | `/auth/me`, `/degree/enrollments/:id/transcript`, `/degree/enrollments/mine` | C |
 
 ## Staff
