@@ -2,6 +2,7 @@
 import { Icon } from "../../../components/icon";
 
 import { useCallback, useEffect, useState } from "react";
+import { nextStep } from "../../../lib/next-step";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Requirement = { id: string; code: string; title: string; description: string | null; isRequired: boolean };
@@ -62,7 +63,7 @@ export default function CandidateDegreeApplicationsPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message ?? "Unable to create degree application.");
-      await load(); setSelectedProgram(""); setNotice(`Application ${result.applicationNumber} created. Upload the required documents before submitting.`);
+      await load(); setSelectedProgram(""); setNotice(`Draft ${result.applicationNumber} saved. It is not submitted yet: press Submit for review below.`);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Application creation failed."); }
     finally { setBusy(""); }
   }
@@ -128,6 +129,7 @@ export default function CandidateDegreeApplicationsPage() {
           const missing = requirements.filter((item) => item.isRequired && !submitted.has(item.id));
           return <article className="application-review-card" key={application.id}>
             <div className="application-card-head"><div><span className="application-code">{application.applicationNumber}</span><h2>{application.targetProgram.code} · {application.targetProgram.name}</h2><p>{application.previousEnrollment ? `Prerequisite: ${application.previousEnrollment.program.code} (${application.previousEnrollment.enrollmentNumber})` : "Bachelor's entry pathway"}</p></div><span className="status-pill">{application.status.replaceAll("_", " ")}</span></div>
+            <p className="next-step"><strong>Next step:</strong> {nextStep(application.status)}</p>
             <div className="candidate-facts"><div><small>CREATED</small><strong>{new Date(application.createdAt).toLocaleDateString()}</strong></div><div><small>DOCUMENTS</small><strong>{requirements.length ? `${application.submissions.length} / ${requirements.length}` : "None required yet"}</strong></div><div><small>ENROLLMENT</small><strong>{application.enrollment?.enrollmentNumber ?? "Not issued"}</strong></div><div><small>COR</small><strong>{application.enrollment?.cor?.corNumber ?? "Not issued"}</strong></div></div>
             {requirements.length > 0 && <div className="review-history"><h3>Admission requirements</h3>{requirements.map((requirement) => {
               const submission = application.submissions.find((item) => item.requirementId === requirement.id);

@@ -15,6 +15,8 @@ type DegreeApplication = {
   targetProgram: { code: string; name: string; description?: string | null; admissionRequirements: { id: string; code: string; title: string; isRequired: boolean; isActive: boolean }[] };
   previousEnrollment: { enrollmentNumber: string; program: { code: string; name: string } } | null;
   submissions: Submission[];
+  reviewedAt: string | null;
+  enrollment: { enrollmentNumber: string } | null;
 };
 const formatSize = (bytes: number) => bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 type CatalogProgram = { id: string; code: string; name: string; requirements: { id: string; code: string; title: string; isRequired: boolean }[] };
@@ -75,8 +77,11 @@ export default function StaffDegreeApplicationsPage() {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [decisionNotes, setDecisionNotes] = useState<Record<string, string>>({});
 
-  async function loadQueue() {
-    const response = await fetch(`${API_URL}/degree/registrar/applications`, { credentials: "include" });
+  const [view, setView] = useState<"open" | "decided">("open");
+  const [notice, setNotice] = useState("");
+
+  async function loadQueue(which: "open" | "decided" = view) {
+    const response = await fetch(`${API_URL}/degree/registrar/applications?view=${which}`, { credentials: "include" });
     const result = await response.json();
     if (!response.ok) throw new Error(result.message ?? "You do not have permission to review degree applications.");
     setItems(Array.isArray(result) ? result : []);
@@ -97,6 +102,12 @@ export default function StaffDegreeApplicationsPage() {
     return () => { active = false; };
   }, []);
 
+  async function showView(which: "open" | "decided") {
+    setView(which); setItems([]); setError(""); setNotice(""); setReady(false);
+    try { await loadQueue(which); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to load degree applications."); }
+    finally { setReady(true); }
+  }
   async function reviewDocument(application: DegreeApplication, submission: Submission, status: "ACCEPTED" | "REJECTED") {
     setBusy(submission.id); setError("");
     try {
@@ -137,16 +148,27 @@ export default function StaffDegreeApplicationsPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message ?? "Application decision failed.");
+      setNotice(decision === "FOR_CORRECTION"
+        ? `${application.applicationNumber} returned to the applicant. It stays in this list until resubmitted or decided.`
+        : `${application.applicationNumber} ${decision === "APPROVED" ? `approved, enrollment ${result.enrollment?.enrollmentNumber ?? ""} created` : "rejected"}. Find it under Decided.`);
       await loadQueue();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Application decision failed."); }
     finally { setBusy(""); }
   }
   return (
     <main className="site-shell staff-page">
-      <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> REGISTRAR WORKSPACE</div><h1>Degree application<br /><em>document review.</em></h1><p className="hero-description">Inspect submitted admission requirements, record document decisions, and finalize eligible degree applications.</p></div><div className="queue-count"><span>OPEN APPLICATIONS</span><strong>{items.length.toString().padStart(2, "0")}</strong><small>Maximum 100 queue records</small></div></section>
+      <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> REGISTRAR WORKSPACE</div><h1>Degree application<br /><em>document review.</em></h1><p className="hero-description">Inspect submitted admission requirements, record document decisions, and finalize eligible degree applications.</p></div><div className="queue-count"><span>{view === "open" ? "OPEN APPLICATIONS" : "DECIDED APPLICATIONS"}</span><strong>{items.length.toString().padStart(2, "0")}</strong><small>Maximum 100 queue records</small></div></section>
       {error && <p className="form-error" role="alert">{error}</p>}
+      {notice && <p className="form-success" role="status">{notice}</p>}
       {authorized && <RequirementManager />}
-      {!ready ? <p className="form-subtitle">Loading registrar queue…</p> : !authorized ? <section className="login-card queue-empty"><h2>Registrar sign-in required.</h2><p className="form-subtitle">{error || "Please sign in with an authorized account."}</p><a className="submit-button button-link" href="/">Return to portal <Icon name="arrow" /></a></section> : items.length === 0 ? <section className="login-card queue-empty"><h2>No degree applications awaiting review.</h2><p className="form-subtitle">New submitted applications will appear here.</p></section> : <section className="application-queue">{items.map((application) => {
+      {authorized && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "0 0 18px" }}>
+        <button type="button" className="secondary-button" aria-pressed={view === "open"} onClick={() => void showView("open")}>{view === "open" ? "● " : ""}Awaiting review</button>
+        <button type="button" className="secondary-button" aria-pressed={view === "decided"} onClick={() => void showView("decided")}>{view === "decided" ? "● " : ""}Decided</button>
+      </div>}
+      {!ready ? <p className="form-subtitle">Loading registrar queue…</p> : !authorized ? <section className="login-card queue-empty"><h2>Registrar sign-in required.</h2><p className="form-subtitle">{error || "Please sign in with an authorized account."}</p><a className="submit-button button-link" href="/">Return to portal <Icon name="arrow" /></a></section> : view === "decided" ? <section className="personnel-panel"><div className="personnel-table-wrap"><table className="personnel-table"><thead><tr><th>APPLICANT</th><th>PROGRAM</th><th>DECISION</th><th>DECIDED</th><th>ENROLLMENT</th></tr></thead><tbody>
+        {items.map((application) => <tr key={application.id}><td><strong>{application.applicant.displayName}</strong><small>{application.applicationNumber}</small></td><td>{application.targetProgram.code}</td><td><span className="status-pill">{application.status}</span></td><td>{application.reviewedAt ? new Date(application.reviewedAt).toLocaleDateString() : "—"}</td><td>{application.enrollment?.enrollmentNumber ?? "—"}</td></tr>)}
+        {items.length === 0 && <tr><td colSpan={5}>No applications have been approved or rejected yet.</td></tr>}
+      </tbody></table></div><p className="form-subtitle">Enrolled applicants continue in Registration (COR).</p></section> : items.length === 0 ? <section className="login-card queue-empty"><h2>No degree applications awaiting review.</h2><p className="form-subtitle">New submitted applications will appear here.</p></section> : <section className="application-queue">{items.map((application) => {
         const required = application.targetProgram.admissionRequirements.filter((requirement) => requirement.isRequired && requirement.isActive);
         const allRequiredAccepted = required.every((requirement) => application.submissions.some((submission) => submission.requirementId === requirement.id && submission.status === "ACCEPTED"));
         return <article className="application-review-card" key={application.id}>

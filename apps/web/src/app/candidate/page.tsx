@@ -1,4 +1,5 @@
 "use client";
+import { nextStep } from "../../lib/next-step";
 import { Icon } from "../../components/icon";
 
 import { useEffect, useState } from "react";
@@ -29,6 +30,7 @@ export default function CandidateDashboardPage() {
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [applications, setApplications] = useState<DegreeStatus[]>([]);
+  const [listError, setListError] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -47,6 +49,7 @@ export default function CandidateDashboardPage() {
           }
           const mine = await fetch(`${API}/degree/applications/mine`, { credentials: "include" });
           const list = mine.ok ? await mine.json() : [];
+          if (active && !mine.ok) setListError(true);
           if (active && Array.isArray(list)) setApplications(list);
         }
       } catch {
@@ -82,10 +85,11 @@ export default function CandidateDashboardPage() {
         </aside>
       </section>
 
+      {listError && <p className="form-error" role="alert">Your applications could not be loaded. Reload the page to try again.</p>}
       {applications.length > 0 && <section className="candidate-applications" aria-label="My applications">
         <span className="form-kicker">MY APPLICATIONS</span>
         {applications.map((item) => <a className="candidate-application" key={item.id} href="/candidate/degree-applications">
-          <span><strong>{item.applicationNumber}</strong><small>{item.targetProgram.name}{item.submittedAt ? ` · Submitted ${new Date(item.submittedAt).toLocaleDateString()}` : ""}</small></span>
+          <span><strong>{item.applicationNumber}</strong><small>{item.targetProgram.name}{item.submittedAt ? ` · Submitted ${new Date(item.submittedAt).toLocaleDateString()}` : ""}</small><small>{nextStep(item.status)}</small></span>
           <span className="status-pill">{item.status.replaceAll("_", " ")}</span>
         </a>)}
       </section>}

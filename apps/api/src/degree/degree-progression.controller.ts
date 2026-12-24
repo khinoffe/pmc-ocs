@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, StreamableFile, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Param, Post, Query, StreamableFile, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { IsBoolean, IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 import { CurrentUser, AuthenticatedUser } from "../auth/decorators/current-user.decorator";
@@ -79,7 +79,7 @@ export class DegreeProgressionController {
   }
   @Get("registrar/applications")
   @RequirePermissions("registration.manage")
-  queue() { return this.degrees.registrarQueue(); }
+  queue(@Query("view") view?: string) { return this.degrees.registrarQueue(view === "decided" ? "decided" : "open"); }
   @Post("registrar/documents/:id/review")
   @RequirePermissions("registration.manage")
   review(@Param("id") id: string, @Body() dto: ReviewDocumentDto, @CurrentUser() user: AuthenticatedUser) {
