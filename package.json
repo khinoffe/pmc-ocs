@@ -3,16 +3,24 @@
   "version": "0.1.0",
   "private": true,
   "description": "Roblox roleplay Officer Candidate School management platform",
-  "packageManager": "pnpm@10.0.0",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
+    "dev": "npm run dev --workspace=apps/web",
+    "build": "npm run build --workspace=apps/web",
+    "start": "npm run start --workspace=apps/web",
+    "lint": "npm run typecheck --workspace=packages/shared && npm run typecheck --workspace=apps/web",
+    "typecheck": "npm run typecheck --workspace=packages/shared && npm run typecheck --workspace=apps/web",
     "check:format": "prettier --check .",
     "format": "prettier --write ."
   },
   "devDependencies": {
     "prettier": "^3.5.0",
     "typescript": "^5.8.0"
-  }
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
 }
