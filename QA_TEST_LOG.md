@@ -23,13 +23,14 @@
 | 2026-12-24 | Command overview: candidate and office staff refused, counts only, audit totals need audit access (real API and Postgres in CI) | each step as described | Pass |
 | 2026-12-24 | Search: results limited by role, candidate gets nothing, signed-out refused (real API and Postgres in CI) | each step as described | Pass |
 | 2026-12-24 | Summary card layout at 360, 768, 1280 px (sample markup with real stylesheet) | no horizontal overflow | Pass |
+| 2026-12-24 | Signed-in browser: every menu page for five roles at 1280 and 390 px, refused pages, phone menu (real browser, API and Postgres in CI, empty data) | loads cleanly, refused where expected | Pass after phone menu focus fix |
 
 ## Not tested
 - Dashboard summary cards with real accounts.
 - Command overview screen in a browser.
 - Handoffs screen in a browser (API tested; web only type-checked and built).
 - Signed-in use of each function on staging, per role.
-- Candidate menu and notifications menu in a browser; real Android or iOS devices; screen readers.
+- Real Android or iOS devices; screen readers.
 - Exam page and dashboard application card in a browser (API tested; web only type-checked and built).
 - Grading and cadet registry screens in a browser (API tested; web only type-checked and built).
 - Invitations and email history have no automated tests.
