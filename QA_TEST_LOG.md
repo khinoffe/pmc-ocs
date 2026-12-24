@@ -22,8 +22,10 @@
 | 2026-12-24 | Staging database: handoff tables created and migration recorded | applied | Pass |
 | 2026-12-24 | Command overview: candidate and office staff refused, counts only, audit totals need audit access (real API and Postgres in CI) | each step as described | Pass |
 | 2026-12-24 | Search: results limited by role, candidate gets nothing, signed-out refused (real API and Postgres in CI) | each step as described | Pass |
+| 2026-12-24 | Summary card layout at 360, 768, 1280 px (sample markup with real stylesheet) | no horizontal overflow | Pass |
 
 ## Not tested
+- Dashboard summary cards with real accounts.
 - Command overview screen in a browser.
 - Handoffs screen in a browser (API tested; web only type-checked and built).
 - Signed-in use of each function on staging, per role.

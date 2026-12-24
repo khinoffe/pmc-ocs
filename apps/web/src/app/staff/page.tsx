@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Bento } from "../../components/bento";
+import { STAFF_TILES } from "../../lib/dashboard-tiles";
 import { canOpen, OFFICES, officesFor } from "../../lib/offices";
 import { useSession } from "../../components/session-context";
 import Link from "next/link";
@@ -60,6 +62,8 @@ export default function StaffDashboardPage() {
         <h1><em>{title}.</em></h1>
         <p>Recruitment, academics, personnel, and cadet operations in one place. What you can open and change depends on your account permissions.</p>
       </section>
+
+      {session?.state === "signed-in" && <Bento label="Waiting for you" tiles={STAFF_TILES.filter((tile) => canOpen(tile.page, permissions))} />}
 
       {visible.map((group) => (
         <section className="module-section" key={group.group} aria-label={group.group}>

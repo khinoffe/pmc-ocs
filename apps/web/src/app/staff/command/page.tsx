@@ -31,12 +31,14 @@ export default function CommandPage() {
       {error && <p className="form-error" role="alert">{error}</p>}
       {!data ? !error && <p className="form-subtitle">Loading the overview…</p> : <>
         <p className="form-subtitle">As of {new Date(data.generatedAt).toLocaleString()} · <Link href="/staff/discipline">{data.awaitingCommandDecision} major case(s) awaiting command decision</Link> · <Link href="/staff/handoffs">Office handoffs</Link> · {data.publishedAnnouncements} published announcement(s)</p>
+        <div className="bento-panels">
         <Panel kicker="OPAA" title="Applications by status" rows={data.applications} />
         <Panel kicker="OPAA" title="Cadets by status" rows={data.cadets} />
         <Panel kicker="OPAA" title="Personnel by status" rows={data.personnel} />
         <Panel kicker="ODPA" title="Discipline cases by status" rows={data.discipline} />
         <Panel kicker="ALL OFFICES" title="Open handoffs" rows={data.openHandoffs} />
         {data.audit && <Panel kicker="LAST 30 DAYS" title="Most frequent audited actions" rows={data.audit} />}
+        </div>
       </>}
       <footer><span>PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span>© {new Date().getFullYear()} OCS</span></footer>
     </main>
