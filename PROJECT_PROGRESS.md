@@ -89,4 +89,4 @@
 - Signed-in testing needs test accounts per role on staging.
 
 ## Next action
-Batch 16 (production readiness). Any production step needs explicit approval.
+Batch 16: the checklist is in `docs/development/production-readiness.md`. Waiting for the owner: click-through of real workflows on staging, then approval for each production step.
