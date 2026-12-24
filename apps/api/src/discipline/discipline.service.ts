@@ -6,6 +6,8 @@ import { CreateDisciplineCaseDto, DecideDisciplineCaseDto, ReviewAppealDto } fro
 import { NotificationType } from "../generated/prisma";
 import { NotificationsService } from "../notifications/notifications.service";
 
+type CaseAccess = { reporterId: string; subjectId: string; assignedToId: string | null; status: DisciplineCaseStatus; severity: DisciplineSeverity };
+
 @Injectable()
 export class DisciplineService {
   constructor(private readonly prisma: PrismaService, @Optional() private readonly notifications?: NotificationsService) {}
@@ -45,21 +47,38 @@ export class DisciplineService {
     return record;
   }
 
-  private async assertAccess(record: { reporterId: string; subjectId: string; assignedToId: string | null; status: DisciplineCaseStatus; severity: DisciplineSeverity }, userId: string) {
+  // Who may read the internal file: the assigned investigator, and others only for the stage that needs them.
+  // The subject and the reporting party never do, whatever roles they hold.
+  private internalAccess(record: CaseAccess, userId: string, keys: Set<string>) {
+    if (record.subjectId === userId || record.reporterId === userId) return false;
+    const major = record.severity === "MAJOR" || record.severity === "CRITICAL";
+    const status: string = record.status;
+    return record.assignedToId === userId
+      || (keys.has("discipline.oversight") && status !== "CLOSED")
+      || (keys.has("discipline.command.review") && major)
+      || (keys.has("discipline.assign") && !record.assignedToId && !["CLOSED", "DISMISSED"].includes(status))
+      || (keys.has("discipline.decide") && !major && ["FOR_DECISION", "ESCALATED"].includes(status))
+      || (keys.has("discipline.close") && ["DECIDED", "RESOLVED", "DISMISSED"].includes(status))
+      || (keys.has("discipline.appeal.review") && status === "APPEALED");
+  }
+
+  private async assertAccess(record: CaseAccess, userId: string) {
     const keys = await this.permissions(userId);
-    if (record.reporterId === userId || record.subjectId === userId || record.assignedToId === userId) return keys;
-    if (keys.has("discipline.command.review") && (record.severity === "MAJOR" || record.severity === "CRITICAL")) return keys;
-    if (keys.has("discipline.assign") && record.status !== "CLOSED" && record.status !== "DISMISSED") return keys;
-    if (keys.has("discipline.oversight") && record.status !== "CLOSED") return keys;
+    if (record.reporterId === userId || record.subjectId === userId || this.internalAccess(record, userId, keys)) return keys;
     throw new ForbiddenException("You are not authorized to access this confidential case.");
   }
 
   async list(userId: string, status?: string) {
     const keys = await this.permissions(userId);
+    // Mirrors internalAccess, plus each account's own cases.
     const where: any = { OR: [{ reporterId: userId }, { subjectId: userId }, { assignedToId: userId }] };
-    if (keys.has("discipline.command.review")) where.OR.push({ severity: { in: ["MAJOR", "CRITICAL"] } });
-    if (keys.has("discipline.assign")) where.OR.push({ status: { notIn: ["CLOSED", "DISMISSED"] } });
+    const majors = { in: ["MAJOR", "CRITICAL"] };
     if (keys.has("discipline.oversight")) where.OR.push({ status: { not: "CLOSED" } });
+    if (keys.has("discipline.command.review")) where.OR.push({ severity: majors });
+    if (keys.has("discipline.assign")) where.OR.push({ assignedToId: null, status: { notIn: ["CLOSED", "DISMISSED"] } });
+    if (keys.has("discipline.decide")) where.OR.push({ severity: { notIn: majors.in }, status: { in: ["FOR_DECISION", "ESCALATED"] } });
+    if (keys.has("discipline.close")) where.OR.push({ status: { in: ["DECIDED", "RESOLVED", "DISMISSED"] } });
+    if (keys.has("discipline.appeal.review")) where.OR.push({ status: "APPEALED" });
     if (status && Object.values(DisciplineCaseStatus).includes(status as DisciplineCaseStatus)) where.status = status;
     return this.prisma.disciplineCase.findMany({
       where, orderBy: { updatedAt: "desc" }, take: 100,
@@ -69,20 +88,42 @@ export class DisciplineService {
     });
   }
 
+  // Name lookups, so nobody has to paste account IDs.
+  accounts(query: string) {
+    if (query.length < 2) return Promise.resolve([]);
+    return this.prisma.user.findMany({
+      where: { status: { not: "DISABLED" }, OR: [{ displayName: { contains: query, mode: "insensitive" } }, { robloxUsername: { contains: query, mode: "insensitive" } }] },
+      select: { id: true, displayName: true, robloxUsername: true }, orderBy: { displayName: "asc" }, take: 20,
+    });
+  }
+
+  investigators() {
+    return this.prisma.user.findMany({
+      where: { status: "ACTIVE", roles: { some: { role: { permissions: { some: { permission: { key: "discipline.investigate" } } } } } } },
+      select: { id: true, displayName: true, robloxUsername: true }, orderBy: { displayName: "asc" }, take: 100,
+    });
+  }
+
+  async submitForDecision(id: string, actorId: string) {
+    const record = await this.getCase(id);
+    const keys = await this.assertAccess(record, actorId);
+    if (record.subjectId === actorId || record.reporterId === actorId || (record.assignedToId !== actorId && !keys.has("discipline.oversight"))) {
+      throw new ForbiddenException("Only the assigned investigator may send a case for decision.");
+    }
+    if (record.status !== "INVESTIGATION") throw new ConflictException("Record an investigation note before sending the case for decision.");
+    await this.prisma.disciplineCase.update({ where: { id }, data: { status: "FOR_DECISION", events: { create: { actorId, action: "SENT_FOR_DECISION", notes: "Investigation completed." } } } });
+    await this.prisma.auditEvent.create({ data: { actorId, action: "DISCIPLINE_CASE_SENT_FOR_DECISION", targetType: "DisciplineCase", targetId: id } });
+    return { id, status: "FOR_DECISION" };
+  }
+
   async detail(id: string, userId: string) {
     const record = await this.getCase(id);
     const keys = await this.assertAccess(record, userId);
     const isSubject = record.subjectId === userId;
     const isReporter = record.reporterId === userId;
-    const hasInternalCaseAccess =
-      record.assignedToId === userId ||
-      keys.has("discipline.oversight") ||
-      (keys.has("discipline.command.review") && (record.severity === "MAJOR" || record.severity === "CRITICAL")) ||
-      (keys.has("discipline.assign") && !isSubject && !isReporter);
-
     // Subjects and referring users receive a limited status view, never internal
     // investigation notes, reporter identity, evidence metadata, or deliberations.
-    if ((isSubject || isReporter) && !hasInternalCaseAccess) {
+    if (isSubject || isReporter) {
       return {
         id: record.id,
         caseNumber: record.caseNumber,
@@ -116,19 +157,39 @@ export class DisciplineService {
           : [],
       };
     }
-    return record;
+    return { ...record, actions: this.actions(record, userId, keys) };
+  }
+
+  // What this viewer can do now, so the screen only offers actions that will work.
+  private actions(record: CaseAccess, userId: string, keys: Set<string>) {
+    const status: string = record.status;
+    const major = record.severity === "MAJOR" || record.severity === "CRITICAL";
+    const assigned = record.assignedToId === userId;
+    const open = !["CLOSED", "DISMISSED"].includes(status);
+    const decidable = ["INVESTIGATION", "FOR_DECISION", "ESCALATED"].includes(status) && !assigned && keys.has(major ? "discipline.command.decide" : "discipline.decide");
+    return {
+      assign: open && keys.has("discipline.assign"),
+      investigate: ["UNDER_REVIEW", "INVESTIGATION"].includes(status) && (assigned || keys.has("discipline.oversight")),
+      sendForDecision: status === "INVESTIGATION" && (assigned || keys.has("discipline.oversight")),
+      evidence: open && (assigned || keys.has("discipline.oversight")),
+      hearing: !["CLOSED", "DISMISSED", "RESOLVED", "DECIDED"].includes(status) && (assigned || keys.has("discipline.oversight") || (major && keys.has("discipline.command.review"))),
+      decide: decidable,
+      reviewAppeal: status === "APPEALED" && keys.has("discipline.appeal.review") && !assigned,
+      close: ["DECIDED", "RESOLVED", "DISMISSED"].includes(status) && keys.has("discipline.close"),
+    };
   }
 
   private async assertHearingAuthority(caseId: string, actorId: string) {
     const [record, keys] = await Promise.all([
-      this.prisma.disciplineCase.findUnique({ where: { id: caseId }, select: { assignedToId: true, subjectId: true, reporterId: true } }),
+      this.prisma.disciplineCase.findUnique({ where: { id: caseId }, select: { assignedToId: true, subjectId: true, reporterId: true, severity: true } }),
       this.permissions(actorId),
     ]);
     if (!record) throw new NotFoundException("Discipline case not found.");
     if (record.subjectId === actorId || record.reporterId === actorId) {
       throw new ForbiddenException("The subject and reporting party cannot administer a hearing.");
     }
-    if (record.assignedToId !== actorId && !keys.has("discipline.command.review") && !keys.has("discipline.oversight")) {
+    const commandMajor = keys.has("discipline.command.review") && (record.severity === "MAJOR" || record.severity === "CRITICAL");
+    if (record.assignedToId !== actorId && !commandMajor && !keys.has("discipline.oversight")) {
       throw new ForbiddenException("Only the assigned case officer or authorized School Command/ODPA oversight may administer hearings.");
     }
   }
@@ -218,6 +279,11 @@ export class DisciplineService {
       },
     });
     await this.prisma.auditEvent.create({ data: { actorId: reporterId, action: "DISCIPLINE_CASE_REPORTED", targetType: "DisciplineCase", targetId: record.id, metadata: { caseNumber, severity: dto.severity } } });
+    // No case detail in the notice; only those with triage access can open it.
+    await this.notifications?.notifyRoles(["DISCIPLINARY_OFFICER"], {
+      type: NotificationType.DISCIPLINE_UPDATE, title: "New incident report",
+      message: "A confidential incident report is waiting for assignment.", href: "/staff/discipline",
+    });
     return record;
   }
 
@@ -385,7 +451,7 @@ export class DisciplineService {
     }
     const record = await this.getCase(id);
     const keys = await this.assertAccess(record, actorId);
-    if (record.assignedToId !== actorId && !keys.has("discipline.oversight")) {
+    if (record.subjectId === actorId || record.reporterId === actorId || (record.assignedToId !== actorId && !keys.has("discipline.oversight"))) {
       throw new ForbiddenException("Only the assigned investigator or authorized ODPA oversight may upload evidence.");
     }
     if (["CLOSED", "DISMISSED"].includes(record.status)) throw new ConflictException("Evidence cannot be added to a closed or dismissed case.");
@@ -415,11 +481,7 @@ export class DisciplineService {
   async downloadEvidence(id: string, evidenceId: string, actorId: string) {
     const record = await this.getCase(id);
     const keys = await this.assertAccess(record, actorId);
-    const isSubjectOrReporter = record.subjectId === actorId || record.reporterId === actorId;
-    const hasInternalAccess = record.assignedToId === actorId || keys.has("discipline.oversight") ||
-      (keys.has("discipline.command.review") && (record.severity === "MAJOR" || record.severity === "CRITICAL")) ||
-      (keys.has("discipline.assign") && !isSubjectOrReporter);
-    if (!hasInternalAccess) throw new ForbiddenException("Evidence is restricted to authorized case personnel.");
+    if (!this.internalAccess(record, actorId, keys)) throw new ForbiddenException("Evidence is restricted to authorized case personnel.");
     const evidence = await this.prisma.disciplineEvidence.findFirst({
       where: { id: evidenceId, caseId: id },
       select: { id: true, label: true, mimeType: true, sizeBytes: true, content: true },

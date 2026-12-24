@@ -17,6 +17,7 @@
 | 2026-12-24 | Staging database: `holdResults` column added and migration recorded | applied | Pass |
 | 2026-12-24 | Personnel: account search excludes candidates, position/office mismatch refused, reassignment history, own identity, access refused (real API and Postgres in CI) | each step as described | Pass |
 | 2026-12-24 | Staging database: position columns, 22 classified positions, 6 retired | as described | Pass |
+| 2026-12-24 | Discipline: non-assigned officer refused case and evidence until sent for decision; subject with elevated permissions sees notice only; full lifecycle (unit tests, and real API and Postgres in CI) | each step as described | Pass |
 
 ## Not tested
 - Signed-in use of each function on staging, per role.

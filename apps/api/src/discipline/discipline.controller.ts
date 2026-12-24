@@ -36,6 +36,18 @@ export class DisciplineController {
     return this.discipline.report(dto, user.id);
   }
 
+  @Get("accounts")
+  @RequirePermissions("discipline.report")
+  accounts(@Query("q") query?: string) { return this.discipline.accounts(query?.trim() ?? ""); }
+
+  @Get("investigators")
+  @RequirePermissions("discipline.assign")
+  investigators() { return this.discipline.investigators(); }
+
+  @Post("cases/:id/send-for-decision")
+  @RequirePermissions("discipline.investigate")
+  sendForDecision(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) { return this.discipline.submitForDecision(id, user.id); }
+
   @Get("cases/:id")
   @RequirePermissions("discipline.read")
   detail(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {

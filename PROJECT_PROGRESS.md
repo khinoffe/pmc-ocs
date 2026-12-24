@@ -38,6 +38,12 @@
 - Classification is recorded only; it grants no permissions. Mapping it to Administrator / Manager / Employee access is not done.
 - Migration `20261224100000_position_identity` (applied to staging only).
 
+## Discipline (ODPA) access (2026-12-24)
+- Fixed: every disciplinary officer could read every active case and its evidence; a subject holding oversight or command permission could read the internal file about themselves. Command-only accounts could manage hearings on minor cases.
+- Access now follows assignment and stage: the investigator; officers for unassigned triage; a separate decider once the case is sent for decision (new step); closers and appeal reviewers at their stage.
+- Account and investigator pickers replace pasted IDs; only usable actions are shown; candidates can appeal a decision; new reports notify disciplinary officers.
+- Limit: once assigned, only an oversight account (currently Super Administrator) can reassign a minor or moderate case.
+
 ## Remaining (roadmap order)
 1. Sign-in-based browser verification of every function, per role (Batches 1–2).
 2. Identity fields: rank, title, position, classification (Batch 3; needs a proposed migration).
@@ -51,4 +57,4 @@
 - Signed-in testing needs test accounts per role on staging.
 
 ## Next action
-Batch 9 (ODPA): audit `/staff/discipline`, its API and case-scoped access.
+Batch 10 (interoffice workflows): connect ODPA referrals and handoffs between offices.
