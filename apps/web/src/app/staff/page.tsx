@@ -9,6 +9,7 @@ import { STAFF_LINKS } from "../../components/portal-nav";
 
 const DESCRIPTIONS: Record<string, string> = {
   "/staff/search": "Find people, applications, and records you may read.",
+  "/staff/handoffs": "Send, receive, and track work between offices.",
   "/staff/email": "Invitations, sending history, and failed messages.",
   "/staff/departments": "The three OCS offices and their leadership.",
   "/staff/personnel": "Personnel records, ranks, units, and appointments.",

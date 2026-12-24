@@ -1266,3 +1266,51 @@ model AlumniRecord {
   @@index([currentRank, status])
   @@map("alumni_records")
 }
+
+enum HandoffStatus {
+  SUBMITTED
+  RECEIVED
+  IN_PROGRESS
+  RETURNED
+  COMPLETED
+  CANCELLED
+}
+
+model OfficeHandoff {
+  id              String               @id @default(cuid())
+  reference       String               @unique
+  fromOffice      String
+  toOffice        String
+  linkedType      String
+  linkedId        String
+  linkedReference String
+  summary         String               @db.Text
+  status          HandoffStatus        @default(SUBMITTED)
+  ownerUserId     String?
+  nextAction      String
+  // Set only while the handoff is open, so the database refuses a second open one.
+  openKey         String?              @unique
+  createdById     String
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  events          OfficeHandoffEvent[]
+
+  @@index([toOffice, status])
+  @@index([fromOffice, status])
+  @@map("office_handoffs")
+}
+
+model OfficeHandoffEvent {
+  id         String         @id @default(cuid())
+  handoffId  String
+  actorId    String
+  action     String
+  fromStatus HandoffStatus?
+  toStatus   HandoffStatus
+  note       String?        @db.Text
+  createdAt  DateTime       @default(now())
+  handoff    OfficeHandoff  @relation(fields: [handoffId], references: [id], onDelete: Cascade)
+
+  @@index([handoffId, createdAt])
+  @@map("office_handoff_events")
+}

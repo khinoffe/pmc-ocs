@@ -28,7 +28,11 @@ export const PAGE_ACCESS: Record<string, { office: OfficeCode; permission: strin
   "/staff/discipline": { office: "ODPA", permission: "discipline.read" },
 };
 
+// The handoff screen is shared by every office; the API decides what each one sees.
+const HANDOFF_PERMISSIONS = ["applications.review", "registration.manage", "personnel.manage", "recruitment.manage", "cor.manage", "training.manage", "grades.manage", "attendance.manage", "discipline.assign", "discipline.investigate", "discipline.command.review"];
+
 export function canOpen(path: string, permissions: readonly string[]): boolean {
+  if (path.replace(/\/$/, "") === "/staff/handoffs") return HANDOFF_PERMISSIONS.some((key) => permissions.includes(key));
   const rule = PAGE_ACCESS[path.replace(/\/$/, "")];
   return !rule || permissions.includes(rule.permission);
 }

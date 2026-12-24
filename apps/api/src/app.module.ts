@@ -20,6 +20,7 @@ import { GraduationModule } from "./graduation/graduation.module";
 import { AlumniModule } from "./alumni/alumni.module";
 import { SearchModule } from "./search/search.module";
 import { EmailModule } from "./email/email.module";
+import { HandoffsModule } from "./handoffs/handoffs.module";
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { EmailModule } from "./email/email.module";
     AlumniModule,
     SearchModule,
     EmailModule,
+    HandoffsModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
