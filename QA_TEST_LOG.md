@@ -15,7 +15,8 @@
 | 2026-12-24 | Cadet registry: create batch, enrol accepted applicant once, refuse candidate accounts and manual graduation, change status (real API and Postgres in CI) | each step as described | Pass |
 | 2026-12-24 | Held exam: time runs out, saved answer graded, late answers ignored, score hidden, release once by staff only, result then visible (real API and Postgres in CI) | each step as described | Pass |
 | 2026-12-24 | Staging database: `holdResults` column added and migration recorded | applied | Pass |
-| 2026-12-24 | Personnel: account search excludes candidates, position/office mismatch refused, reassignment history, own identity, access refused (real API and Postgres in CI) | each step as described | PENDING |
+| 2026-12-24 | Personnel: account search excludes candidates, position/office mismatch refused, reassignment history, own identity, access refused (real API and Postgres in CI) | each step as described | Pass |
+| 2026-12-24 | Staging database: position columns, 22 classified positions, 6 retired | as described | Pass |
 
 ## Not tested
 - Signed-in use of each function on staging, per role.
