@@ -36,11 +36,11 @@ export class SearchService {
     }
     if (granted.has("cadets.read")) {
       const rows = await this.prisma.cadetRecord.findMany({ ...paging, orderBy: { cadetNumber: "asc" }, where: { OR: [{ cadetNumber: like }, { user: person }] }, include: { user: { select: { displayName: true } } } });
-      add("Cadets", rows.map((r) => ({ title: r.user.displayName, detail: `${r.cadetNumber} · ${words(r.status)}`, href: "/staff/graduation" })));
+      add("Cadets", rows.map((r) => ({ title: r.user.displayName, detail: `${r.cadetNumber} · ${words(r.status)}`, href: "/staff/cadets" })));
     }
     if (granted.has("personnel.read")) {
-      const rows = await this.prisma.personnelRecord.findMany({ ...paging, orderBy: { personnelNumber: "asc" }, where: { OR: [{ personnelNumber: like }, { user: person }, { rank: { OR: [{ name: like }, { code: like }] } }, { position: { title: like } }, { organizationUnit: { OR: [{ name: like }, { code: like }] } }] }, include: { user: { select: { displayName: true } }, rank: true, position: true, organizationUnit: true } });
-      add("Personnel", rows.map((r) => ({ title: `${r.rank.code} ${r.user.displayName}`, detail: [r.personnelNumber, r.position?.title, r.organizationUnit?.code].filter(Boolean).join(" · "), href: "/staff/personnel" })));
+      const rows = await this.prisma.personnelRecord.findMany({ ...paging, orderBy: { personnelNumber: "asc" }, where: { OR: [{ personnelNumber: like }, { user: person }, { rank: { OR: [{ name: like }, { code: like }] } }, { position: { OR: [{ title: like }, { officialTitle: like }] } }, { organizationUnit: { OR: [{ name: like }, { code: like }] } }] }, include: { user: { select: { displayName: true } }, rank: true, position: true, organizationUnit: true } });
+      add("Personnel", rows.map((r) => ({ title: `${r.rank.code} ${r.user.displayName}`, detail: [r.personnelNumber, r.position?.officialTitle ?? r.position?.title, r.organizationUnit?.code].filter(Boolean).join(" · "), href: "/staff/personnel" })));
     }
     if (granted.has("accounts.read")) {
       const rows = await this.prisma.user.findMany({ ...paging, orderBy: { displayName: "asc" }, where: person, select: { displayName: true, email: true, status: true } });

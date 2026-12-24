@@ -57,6 +57,11 @@
 - Counts only, no names or case details. Restricted to accounts with command review authority.
 - Not done: printable or exportable reports; per-office performance measures (none are defined).
 
+## Shared services and search (Batches 12–13, 2026-12-24)
+- Checked by reading the code: a failed notification email is recorded and does not fail the action that raised it. Inbox placement was not tested.
+- Search: cadet results now open the cadet registry; personnel can be found by official title; permission limits have an integration test.
+- Not done: search does not cover handoffs or disciplinary cases.
+
 ## Remaining (roadmap order)
 1. Sign-in-based browser verification of every function, per role (Batches 1–2).
 2. Identity fields: rank, title, position, classification (Batch 3; needs a proposed migration).
@@ -70,4 +75,4 @@
 - Signed-in testing needs test accounts per role on staging.
 
 ## Next action
-Batch 12 (shared services): check notifications, email, storage and search behaviour; Batch 13 search and usability.
+Batch 14 (interface) and Batch 15 (QA): both need signed-in browser checks on staging with a test account per role. Batch 16 (production readiness) needs explicit approval before any production step.
