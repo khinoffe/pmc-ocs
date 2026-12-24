@@ -44,6 +44,14 @@
 - Account and investigator pickers replace pasted IDs; only usable actions are shown; candidates can appeal a decision; new reports notify disciplinary officers.
 - Limit: once assigned, only an oversight account (currently Super Administrator) can reassign a minor or moderate case.
 
+## Interoffice handoffs (Batch 10, 2026-12-24)
+- New screen `/staff/handoffs`: unique reference, sending and receiving office, owner, status, next action, linked record and history.
+- One open handoff per receiving office and record, enforced by the database.
+- Applications reach OTAA only from the examination stage. Only ODPA can refer a disciplinary case, and only one the sender may open; the receiver sees the case number and the sender's note.
+- High Command sees every handoff; offices see what they sent or received.
+- Migration `20261224140000_office_handoffs` (applied to staging only).
+- Limit: handoffs are sent by a person; no workflow creates one automatically.
+
 ## Remaining (roadmap order)
 1. Sign-in-based browser verification of every function, per role (Batches 1–2).
 2. Identity fields: rank, title, position, classification (Batch 3; needs a proposed migration).
@@ -57,4 +65,4 @@
 - Signed-in testing needs test accounts per role on staging.
 
 ## Next action
-Batch 10 (interoffice workflows): connect ODPA referrals and handoffs between offices.
+Batch 11 (High Command dashboard and reporting): counts-only oversight across the offices.

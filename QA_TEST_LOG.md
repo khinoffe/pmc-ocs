@@ -18,8 +18,11 @@
 | 2026-12-24 | Personnel: account search excludes candidates, position/office mismatch refused, reassignment history, own identity, access refused (real API and Postgres in CI) | each step as described | Pass |
 | 2026-12-24 | Staging database: position columns, 22 classified positions, 6 retired | as described | Pass |
 | 2026-12-24 | Discipline: non-assigned officer refused case and evidence until sent for decision; subject with elevated permissions sees notice only; full lifecycle (unit tests, and real API and Postgres in CI) | each step as described | Pass |
+| 2026-12-24 | Handoffs: non-office accounts refused, early-stage application refused, duplicate refused, return, resubmit, receive, complete, history, command view (real API and Postgres in CI) | each step as described | Pass |
+| 2026-12-24 | Staging database: handoff tables created and migration recorded | applied | Pass |
 
 ## Not tested
+- Handoffs screen in a browser (API tested; web only type-checked and built).
 - Signed-in use of each function on staging, per role.
 - Candidate menu and notifications menu in a browser; real Android or iOS devices; screen readers.
 - Exam page and dashboard application card in a browser (API tested; web only type-checked and built).
