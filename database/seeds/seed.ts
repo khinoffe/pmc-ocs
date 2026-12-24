@@ -114,16 +114,37 @@ async function main() {
     await prisma.rank.upsert({ where: { code }, update: { name, isActive: true }, create: { code, name, level: index + 1 } });
   }
 
+  // [code, position, official title, classification, office]
   const positions = [
-    ["SCHOOL_COMMANDANT", "School Commandant"], ["DEPUTY_SCHOOL_COMMANDANT", "Deputy School Commandant"],
-    ["SCHOOL_CHIEF_OF_STAFF", "School Chief of Staff"], ["COMMANDANT_OF_CADETS", "Commandant of Cadets"],
-    ["FACULTY_DIRECTOR", "Faculty Director"], ["DEPUTY_FACULTY_DIRECTOR", "Deputy Faculty Director"],
-    ["FACULTY_CHIEF_OF_STAFF", "Faculty Chief of Staff"], ["HEAD_FACULTY", "Head Faculty"],
-    ["SENIOR_FACULTY", "Senior Faculty"], ["JUNIOR_FACULTY", "Junior Faculty"],
+    ["SCHOOL_COMMANDANT", "Office of the School Commandant", "School Commandant", "HIGH_COMMAND", null],
+    ["DEPUTY_SCHOOL_COMMANDANT", "Office of the Deputy School Commandant", "Deputy School Commandant", "HIGH_COMMAND", null],
+    ["SCHOOL_CHIEF_OF_STAFF", "Office of the School Chief of Staff", "School Chief of Staff", "HIGH_COMMAND", null],
+    ["COMMANDANT_OF_CADETS", "Office of the Commandant of Cadets", "Commandant of Cadets", "HIGH_COMMAND", null],
+    ["DEAN_TRAINING_ACADEMIC", "Office of the Dean of Training and Academic Affairs", "Dean of Training and Academic Affairs", "HIGH_RANK", "OTAA"],
+    ["ASSOCIATE_DEAN_TRAINING_ACADEMIC", "Office of the Associate Dean of Training and Academic Affairs", "Associate Dean of Training and Academic Affairs", "HIGH_RANK", "OTAA"],
+    ["CHIEF_OF_STAFF_TRAINING_ACADEMIC", "Office of the Chief of Staff for Training and Academic Affairs", "Chief of Staff for Training and Academic Affairs", "HIGH_RANK", "OTAA"],
+    ["HEAD_INSTRUCTOR", "Head Instructor", "Head Instructor", "LOW_RANK", "OTAA"],
+    ["SENIOR_INSTRUCTOR", "Senior Instructor", "Senior Instructor", "LOW_RANK", "OTAA"],
+    ["JUNIOR_INSTRUCTOR", "Junior Instructor", "Junior Instructor", "LOW_RANK", "OTAA"],
+    ["DIRECTOR_PERSONNEL_ADMIN", "Office of the Director for Personnel and Administrative Affairs", "Director for Personnel and Administrative Affairs", "HIGH_RANK", "OPAA"],
+    ["DEPUTY_DIRECTOR_PERSONNEL_ADMIN", "Office of the Deputy Director for Personnel and Administrative Affairs", "Deputy Director for Personnel and Administrative Affairs", "HIGH_RANK", "OPAA"],
+    ["CHIEF_OF_STAFF_PERSONNEL_ADMIN", "Office of the Chief of Staff for Personnel and Administrative Affairs", "Chief of Staff for Personnel and Administrative Affairs", "HIGH_RANK", "OPAA"],
+    ["HEAD_ADMIN_OFFICER", "Head Administrative Officer", "Head Administrative Officer", "LOW_RANK", "OPAA"],
+    ["SENIOR_ADMIN_OFFICER", "Senior Administrative Officer", "Senior Administrative Officer", "LOW_RANK", "OPAA"],
+    ["JUNIOR_ADMIN_OFFICER", "Junior Administrative Officer", "Junior Administrative Officer", "LOW_RANK", "OPAA"],
+    ["GUIDANCE_COUNSELOR", "Office of the Guidance Counselor", "Guidance Counselor", "HIGH_RANK", "ODPA"],
+    ["DEPUTY_GUIDANCE_COUNSELOR", "Office of the Deputy Guidance Counselor", "Deputy Guidance Counselor", "HIGH_RANK", "ODPA"],
+    ["CHIEF_OF_STAFF_DISCIPLINE", "Office of the Chief of Staff for Discipline and Personnel Accountability", "Chief of Staff for Discipline and Personnel Accountability", "HIGH_RANK", "ODPA"],
+    ["HEAD_DISCIPLINARIAN", "Head Disciplinarian Officer", "Head Disciplinarian Officer", "LOW_RANK", "ODPA"],
+    ["SENIOR_DISCIPLINARIAN", "Senior Disciplinarian Officer", "Senior Disciplinarian Officer", "LOW_RANK", "ODPA"],
+    ["JUNIOR_DISCIPLINARIAN", "Junior Disciplinarian Officer", "Junior Disciplinarian Officer", "LOW_RANK", "ODPA"],
   ] as const;
-  for (const [code, title] of positions) {
-    await prisma.position.upsert({ where: { code }, update: { title, isActive: true }, create: { code, title } });
+  for (const [code, title, officialTitle, classification, officeCode] of positions) {
+    const values = { title, officialTitle, classification, officeCode, isActive: true };
+    await prisma.position.upsert({ where: { code }, update: values, create: { code, ...values } });
   }
+  // Earlier faculty positions are kept for existing records but no longer offered.
+  await prisma.position.updateMany({ where: { code: { in: ["FACULTY_DIRECTOR", "DEPUTY_FACULTY_DIRECTOR", "FACULTY_CHIEF_OF_STAFF", "HEAD_FACULTY", "SENIOR_FACULTY", "JUNIOR_FACULTY"] } }, data: { isActive: false } });
 
   const degreePrograms = [
     { code: "BMS", name: "BMS — Bachelor's Degree Program", level: "BACHELORS" },

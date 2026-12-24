@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import { canOpen, OFFICES, officesFor } from "../../lib/offices";
 import { useSession } from "../../components/session-context";
 import Link from "next/link";
@@ -32,6 +33,14 @@ const groups = STAFF_LINKS.map((group) => ({ ...group, links: group.links.filter
 
 export default function StaffDashboardPage() {
   const session = useSession();
+  const [identity, setIdentity] = useState("");
+  useEffect(() => {
+    // Shows the signed-in person's own rank and title. Accounts without a personnel record show nothing.
+    fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1"}/personnel/me`, { credentials: "include" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => { const record = data?.record; if (record) setIdentity([record.rank?.name, record.position?.officialTitle ?? record.position?.title, record.organizationUnit?.name].filter(Boolean).join(" · ")); })
+      .catch(() => undefined);
+  }, []);
   const permissions = session?.state === "signed-in" ? session.permissions : [];
   const offices = officesFor(permissions);
   const [only] = offices;
@@ -45,6 +54,7 @@ export default function StaffDashboardPage() {
 
       <section className="command-banner">
         <div className="eyebrow"><span className="eyebrow-line" /> STAFF COMMAND WORKSPACE</div>
+        {identity && <p className="form-subtitle">{identity}</p>}
         <h1><em>{title}.</em></h1>
         <p>Recruitment, academics, personnel, and cadet operations in one place. What you can open and change depends on your account permissions.</p>
       </section>

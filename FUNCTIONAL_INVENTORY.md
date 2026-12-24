@@ -59,7 +59,7 @@ No page is marked "fully verified": that needs a signed-in browser pass with eac
 | `/staff/graduation` | `/graduation/cadets` | C |
 | `/staff/logistics` | `/logistics/items`, `/logistics/items/:id/movements` | C |
 | `/staff` | — | S |
-| `/staff/personnel` | `/organization/positions`, `/organization/ranks`, `/organization/units`, `/personnel`, `/personnel${term.trim() `, `/personnel/:id` | C |
+| `/staff/personnel` | `/organization/positions`, `/organization/ranks`, `/organization/units`, `/personnel`, `/personnel${term.trim() `, `/personnel/:id`, `/personnel/accounts`, `/personnel/:id/history`, `/personnel/me` | C |
 | `/staff/recruitment` | — | C |
 | `/staff/screening` | `/applications`, `/public/recruitment-cycles`, `/screening/applications/:id/scores`, `/screening/cycles/:id/criteria`, `/screening/cycles/:id/exams`, `/screening/decisions`, `/screening/exams`, `/screening/exams/:id/publish`, `/screening/exams/:id/release`, `/screening/exams/:id/questions`, `/screening/interviews`, `/screening/interviews/:id/evaluation` | C |
 | `/staff/grading` | `/academics/programs`, `/academics/phases/:id/subjects`, `/academics/subjects/:id/assessments`, `/academics/assessments/:id/roster`, `/academics/assessments/:id/grades` | C |
