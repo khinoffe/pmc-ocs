@@ -33,6 +33,10 @@ export class GradingController {
   @RequirePermissions("grades.read")
   assessments(@Param("subjectId") subjectId: string) { return this.grading.assessments(subjectId); }
 
+  @Get("assessments/:assessmentId/roster")
+  @RequirePermissions("grades.read")
+  roster(@Param("assessmentId") assessmentId: string) { return this.grading.roster(assessmentId); }
+
   @Post("assessments/:assessmentId/grades")
   @RequirePermissions("grades.manage")
   recordGrade(@Param("assessmentId") assessmentId: string, @Body() dto: GradeDto, @CurrentUser() user: AuthenticatedUser) {

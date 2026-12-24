@@ -31,6 +31,7 @@ export const STAFF_LINKS: { group: string; links: Item[] }[] = [
   ] },
   { group: OFFICES.OTAA, links: [
     link("/staff/academics", "Academic catalog", "book"),
+    link("/staff/grading", "Grading", "award"),
     link("/staff/degree-transcripts", "Transcripts", "file"),
     link("/staff/attendance", "Attendance", "check"),
   ] },
