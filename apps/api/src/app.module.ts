@@ -21,6 +21,7 @@ import { AlumniModule } from "./alumni/alumni.module";
 import { SearchModule } from "./search/search.module";
 import { EmailModule } from "./email/email.module";
 import { HandoffsModule } from "./handoffs/handoffs.module";
+import { CommandModule } from "./command/command.module";
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { HandoffsModule } from "./handoffs/handoffs.module";
     SearchModule,
     EmailModule,
     HandoffsModule,
+    CommandModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
