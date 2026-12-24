@@ -17,6 +17,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/staff/screening": "Criteria, scores, interviews, and examinations.",
   "/staff/academics": "Degree programs, training phases, and subjects.",
   "/staff/grading": "Create assessments and record grades.",
+  "/staff/cadets": "Cadet batches, enrollment, and status.",
   "/staff/degree-applications": "Review admissions and enroll approved candidates.",
   "/staff/cor": "Generate, reissue, and revoke Certificates of Registration.",
   "/staff/degree-transcripts": "Academic records by cadet enrollment.",
