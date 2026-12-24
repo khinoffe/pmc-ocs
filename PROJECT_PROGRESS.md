@@ -24,7 +24,7 @@
 - An exam attempt survives a reload: answers are saved as chosen, the same attempt resumes with the original deadline, and the countdown uses server time. No schema change.
 - Staff queue checked: it already lists every status, so decided applications stay findable.
 - Applicants can now correct and resubmit a returned application on the Apply page. They see the note attached to the return (no other staff notes).
-- Open gaps, not changed: results show as soon as the exam is submitted (no release step); an attempt that runs out of time scores nothing and the application stays FOR_EXAMINATION until staff act.
+- Owner decisions (2026-12-24), done: each exam either shows results immediately or holds them until staff release them; a timed-out attempt is graded from its saved answers (on submit, or the next time the exam is looked up). Migration `20261224090000_exam_result_release` (one column, applied to staging only).
 
 ## Academic records, part 1 (2026-12-24)
 - Finding: the assessment and grading API had no staff screen. Added `/staff/grading` (OTAA, `grades.manage`).
@@ -45,4 +45,4 @@
 - Signed-in testing needs test accounts per role on staging.
 
 ## Next action
-Batch 8 (personnel): audit `/staff/personnel` and its API; identity fields need a proposed migration. Waiting on the owner: exam result release and time-out handling.
+Batch 8 (personnel): audit `/staff/personnel` and its API; identity fields need a proposed migration.
