@@ -48,6 +48,13 @@ export class ApplicationsController {
   }
 
   @UseGuards(JwtAuthGuard, PermissionGuard)
+  @RequirePermissions("applications.submit")
+  @Patch("mine/:trackingCode")
+  resubmit(@CurrentUser() user: AuthenticatedUser, @Param("trackingCode") trackingCode: string, @Body() dto: SubmitApplicationDto) {
+    return this.applications.resubmit(user.id, trackingCode, dto);
+  }
+
+  @UseGuards(JwtAuthGuard, PermissionGuard)
   @RequirePermissions("applications.review")
   @Patch(":id/status")
   updateStatus(@CurrentUser() user: AuthenticatedUser, @Param("id") id: string, @Body() dto: UpdateApplicationStatusDto) {

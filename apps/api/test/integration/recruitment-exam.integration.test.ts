@@ -48,6 +48,15 @@ test("an applicant can follow an application and resume the entrance exam", { sk
 
     const queued = (await call(`/applications?search=${code}`, staff)).data.data[0];
     assert.ok(queued, "staff find the application");
+    const corrected = { declaredAge: 19, currentRank: "Private", currentUnit: "CI Unit 2", currentPosition: "Member", course: "CI course", program: "CI program" };
+    const editPath = `/applications/mine/${code}`;
+    assert.equal((await call(editPath, candidate, corrected, "PATCH")).status, 409, "no edit unless returned");
+    assert.equal((await call(`/applications/${queued.id}/status`, staff, { status: "FOR_CORRECTION", notes: "Fix the unit" }, "PATCH")).status, 200);
+    assert.equal((await mine()).correctionNote, "Fix the unit");
+    assert.equal((await call(editPath, staff, corrected, "PATCH")).status, 404, "only the owner can edit");
+    assert.equal((await call(editPath, candidate, corrected, "PATCH")).status, 200);
+    const again = await mine();
+    assert.deepEqual([again.status, again.currentUnit, again.correctionNote], ["SUBMITTED", "CI Unit 2", null]);
     for (const status of ["UNDER_REVIEW", "FOR_EXAMINATION"]) {
       assert.equal((await call(`/applications/${queued.id}/status`, staff, { status }, "PATCH")).status, 200);
     }
