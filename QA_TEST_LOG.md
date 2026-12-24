@@ -7,6 +7,8 @@
 | 2026-12-23 | Menu click (real components, mocked API, Chromium 1366px) | same sidebar element, same position and scroll, one session request | Pass |
 | 2026-12-23 | Collapse, then reload | rail 76px, content adjusts, preference kept | Pass |
 | 2026-12-23 | Phone 375px: drawer via close button, Escape, outside tap, link | opens and closes; no sideways scroll | Pass |
+| 2026-12-24 | Degree application: draft, blocked submit, upload, submit, staff queue, approve, decided view, applicant view, 403 for applicant (real API and Postgres in CI) | each step as described | Pass |
+| 2026-12-24 | Staging web serves client navigation payload for /staff/personnel | RSC payload | Pass |
 
 ## Not tested
 - Signed-in use of each function on staging, per role.

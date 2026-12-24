@@ -170,13 +170,15 @@ export class DegreeProgressionService {
     });
   }
 
-  async registrarQueue() {
+  // Decided applications stay reachable so an approved or rejected record never just disappears.
+  async registrarQueue(view: "open" | "decided" = "open") {
     return this.prisma.degreeApplication.findMany({
-      where: { status: { in: ["SUBMITTED", "UNDER_REVIEW", "FOR_CORRECTION"] } },
-      orderBy: { submittedAt: "asc" },
+      where: { status: { in: view === "decided" ? ["APPROVED", "REJECTED"] : ["SUBMITTED", "UNDER_REVIEW", "FOR_CORRECTION"] } },
+      orderBy: view === "decided" ? { reviewedAt: "desc" } : { submittedAt: "asc" },
       include: { applicant: { select: { id: true, robloxUsername: true, displayName: true, email: true } },
         targetProgram: { include: { admissionRequirements: { where: { isActive: true }, orderBy: { code: "asc" } } } },
         previousEnrollment: { include: { program: true } },
+        enrollment: { select: { enrollmentNumber: true } },
         submissions: {
           orderBy: { createdAt: "asc" },
           select: {
