@@ -21,6 +21,7 @@
 | 2026-12-24 | Handoffs: non-office accounts refused, early-stage application refused, duplicate refused, return, resubmit, receive, complete, history, command view (real API and Postgres in CI) | each step as described | Pass |
 | 2026-12-24 | Staging database: handoff tables created and migration recorded | applied | Pass |
 | 2026-12-24 | Command overview: candidate and office staff refused, counts only, audit totals need audit access (real API and Postgres in CI) | each step as described | Pass |
+| 2026-12-24 | Search: results limited by role, candidate gets nothing, signed-out refused (real API and Postgres in CI) | each step as described | Pass |
 
 ## Not tested
 - Command overview screen in a browser.
@@ -29,4 +30,4 @@
 - Candidate menu and notifications menu in a browser; real Android or iOS devices; screen readers.
 - Exam page and dashboard application card in a browser (API tested; web only type-checked and built).
 - Grading and cadet registry screens in a browser (API tested; web only type-checked and built).
-- Invitations, search and email history have no automated tests.
+- Invitations and email history have no automated tests.
