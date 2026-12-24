@@ -121,7 +121,10 @@ async function main() {
       await open(home);
       await page.setViewportSize({ width: 390, height: 800 });
       await page.click(".portal-bottom button");
-      if (!(await page.isVisible(".portal-close"))) problems.push(`${role}: phone menu did not open`);
+      const opened = await page.waitForSelector(".portal-close", { state: "visible", timeout: 3_000 }).then(() => true, () => false);
+      if (!opened) problems.push(`${role}: phone menu did not open`);
+      // Keyboard and screen-reader users must land inside the menu.
+      else if (!(await page.evaluate(() => (globalThis as any).document.activeElement?.classList.contains("portal-close")))) problems.push(`${role}: focus did not move into the phone menu`);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(400);
       if (await page.locator(".portal-chrome.is-open").count()) problems.push(`${role}: phone menu did not close`);
