@@ -3,6 +3,7 @@ import { Icon } from "../../components/icon";
 
 import { FormEvent, useEffect, useState } from "react";
 import { BrandMarks } from "../../components/brand";
+import { AUTH_NAV_LINKS, PublicMenu } from "../../components/public-menu";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 
 export default function VerifyEmailPage() {
@@ -44,7 +45,7 @@ export default function VerifyEmailPage() {
 
   return (
     <main className="site-shell">
-      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a><a className="nav-link" href="/">Return to portal <Icon name="out" /></a></nav>
+      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a><PublicMenu links={AUTH_NAV_LINKS} showLoginCta={false} /></nav>
       <section className="verification-panel login-card"><div className="card-topline"><span>EMAIL VERIFICATION</span><span className="lock-icon"><Icon name="shield" /></span></div><div className="success-mark">{error ? "!" : <Icon name="check" />}</div><p className="form-kicker">APPLICANT ACCOUNT ACTIVATION</p><h2>{error ? "Verification unsuccessful." : "Confirming your email."}</h2><p className={error ? "form-error" : "form-subtitle"}>{error || message}</p>
         {error && <form className="verification-resend-form" onSubmit={resend}><p className="form-subtitle">If your link expired, request a fresh verification email.</p><label htmlFor="resend-email">REGISTERED EMAIL ADDRESS</label><input id="resend-email" type="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /><button className="submit-button" type="submit" disabled={resendBusy}>{resendBusy ? "Sending request…" : "Resend verification email"} <Icon name="arrow" /></button>{resendMessage && <p className="form-success" role="status">{resendMessage}</p>}</form>}
         <a className="submit-button button-link" href="/">{error ? "Return to portal" : "Continue to sign in"} <Icon name="arrow" /></a></section>

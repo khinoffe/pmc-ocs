@@ -5,6 +5,7 @@ import { LoadingScreen } from "../../components/loading-screen";
 
 import { FormEvent, useEffect, useState } from "react";
 import { BrandMarks } from "../../components/brand";
+import { AUTH_NAV_LINKS, PublicMenu } from "../../components/public-menu";
 
 type Account = { displayName: string; email: string | null; roles: string[] };
 type LoginResponse = { expiresIn: number; user: Account };
@@ -63,7 +64,7 @@ export default function LoginPage() {
   return (
     <main className="site-shell auth-page">
       {step && <LoadingScreen message={step} />}
-      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>SECURE ACCOUNT ACCESS</small></span></a><div className="nav-actions"><a className="nav-link" href="/">Public homepage</a><a className="nav-link" href="/register">Applicant registration</a><a className="nav-link" href="/track">Track application</a></div></nav>
+      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>SECURE ACCOUNT ACCESS</small></span></a><PublicMenu links={AUTH_NAV_LINKS} showLoginCta={false} /></nav>
       <section className="hero">
         <div className="hero-copy"><div className="eyebrow"><span className="eyebrow-line" /> AUTHENTICATED WORKSPACE</div><h1>Welcome<br /><em>back.</em></h1><p className="hero-description">Sign in to access your candidate or staff workspace. Account access is controlled by assigned roles and permissions.</p><div className="hero-meta"><span><i className="status-dot" /> SECURE ACCESS</span><span className="meta-divider" /><span>ROLE-BASED WORKSPACES</span></div><div className="hero-note"><span className="note-rule" /><p>Discipline is a habit. Leadership is a responsibility.</p></div></div>
         <aside className="login-card"><div className="card-topline"><span>SECURE ACCESS</span><span className="lock-icon"><Icon name="shield" /></span></div>

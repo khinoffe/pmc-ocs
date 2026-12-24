@@ -3,11 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "description": "Roblox roleplay Officer Candidate School management platform",
-  "packageManager": "pnpm@10.0.0",
   "engines": {
     "node": ">=22"
   },
+  "workspaces": [
+    "apps/web",
+    "packages/shared"
+  ],
   "scripts": {
+    "dev": "npm run dev --workspace=@pmc-ocs/web",
+    "build": "npm run build --workspace=@pmc-ocs/web",
+    "start": "npm run start --workspace=@pmc-ocs/web",
+    "lint": "npm run typecheck --workspace=@pmc-ocs/shared && npm run typecheck --workspace=@pmc-ocs/web",
     "dev:web": "pnpm --filter @pmc-ocs/web dev",
     "dev:api": "pnpm --filter @pmc-ocs/api start:dev",
     "build:web": "pnpm --filter @pmc-ocs/web build",
@@ -21,14 +28,5 @@
   "devDependencies": {
     "prettier": "^3.5.0",
     "typescript": "^5.8.0"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "@prisma/client",
-      "@prisma/engines",
-      "argon2",
-      "esbuild",
-      "prisma"
-    ]
   }
 }

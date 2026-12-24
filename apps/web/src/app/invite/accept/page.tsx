@@ -3,6 +3,7 @@ import { Icon } from "../../../components/icon";
 
 import { FormEvent, useEffect, useState } from "react";
 import { BrandMarks } from "../../../components/brand";
+import { AUTH_NAV_LINKS, PublicMenu } from "../../../components/public-menu";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 
 export default function AcceptInvitationPage() {
@@ -42,7 +43,7 @@ export default function AcceptInvitationPage() {
     <main className="site-shell invite-shell">
       <nav className="topbar">
         <a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a>
-        <a className="nav-link" href="/">Return to portal <Icon name="out" /></a>
+        <PublicMenu links={AUTH_NAV_LINKS} showLoginCta={false} />
       </nav>
       <section className="invite-wrap">
         <div className="invite-intro"><div className="eyebrow"><span className="eyebrow-line" /> STAFF ONBOARDING</div><h1>Join the<br /><em>OCS team.</em></h1><p className="hero-description">Accept your one-time staff invitation to activate your account. Invitations expire after 72 hours.</p></div>

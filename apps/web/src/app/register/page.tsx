@@ -3,6 +3,7 @@ import { Icon } from "../../components/icon";
 
 import { FormEvent, useState } from "react";
 import { BrandMarks } from "../../components/brand";
+import { AUTH_NAV_LINKS, PublicMenu } from "../../components/public-menu";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 
 export default function RegisterPage() {
@@ -34,7 +35,7 @@ export default function RegisterPage() {
 
   return (
     <main className="site-shell">
-      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a><a className="nav-link" href="/">Return to portal <Icon name="out" /></a></nav>
+      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>LEADERSHIP • SERVICE • EXCELLENCE</small></span></a><PublicMenu links={AUTH_NAV_LINKS} showLoginCta={false} /></nav>
       <section className="form-page">
         <div className="form-page-intro"><div className="eyebrow"><span className="eyebrow-line" /> APPLICANT REGISTRATION</div><h1>Begin your<br /><em>application.</em></h1><p className="hero-description">Create your candidate portal account using your Roblox identity. Your email will be used for account verification and application notifications.</p><p className="privacy-note">This is an unofficial Roblox roleplay community platform. Do not enter real-world legal identity or sensitive personal information.</p></div>
         <section className="login-card form-page-card">

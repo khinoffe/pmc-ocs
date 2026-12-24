@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { canOpen, OFFICES } from "../lib/offices";
 import { BrandMarks } from "./brand";
 import { Icon, IconName } from "./icon";
+import { MenuIcon } from "./menu-icon";
 import { useSession } from "./session-context";
 
 type Item = { href: string; label: string; icon: IconName };
@@ -69,6 +70,15 @@ export type Area = "staff" | "candidate" | "shared";
 const read = (key: string) => { try { return window.localStorage.getItem(key); } catch { return null; } };
 const write = (key: string, value: string) => { try { window.localStorage.setItem(key, value); } catch { /* preference is not kept */ } };
 
+function getFocusable(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return [];
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  ).filter((el) => el.offsetParent !== null);
+}
+
 // Rendered once by the portal layout, so it stays in place while pages change.
 export function PortalNav({ area }: { area: Area }) {
   const path = (usePathname() ?? "").replace(/\/$/, "");
@@ -78,23 +88,61 @@ export function PortalNav({ area }: { area: Area }) {
   const [collapsed, setCollapsed] = useState(false);
   const [closed, setClosed] = useState<string[]>([]);
   const side = useRef<HTMLElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
+  const topOpener = useRef<HTMLButtonElement>(null);
+  const bottomOpener = useRef<HTMLButtonElement>(null);
+  const lastOpener = useRef<HTMLButtonElement | null>(null);
   const closer = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setCollapsed(read("portal-nav-collapsed") === "1");
     setClosed((read("portal-nav-closed") ?? "").split("|").filter(Boolean));
   }, []);
-  useEffect(() => { setDrawer(false); side.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest" }); }, [path]);
+
+  useEffect(() => {
+    setDrawer(false);
+    side.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest" });
+  }, [path]);
+
   useEffect(() => {
     if (!drawer) return;
-    const back = opener.current;
-    closer.current?.focus();
+    const back = lastOpener.current ?? topOpener.current ?? bottomOpener.current;
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setDrawer(false); };
+    const raf = window.requestAnimationFrame(() => closer.current?.focus());
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setDrawer(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = getFocusable(side.current);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
     window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = ""; back?.focus(); };
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      back?.focus();
+    };
   }, [drawer]);
+
+  const toggleDrawerFrom = (trigger: HTMLButtonElement | null) => {
+    lastOpener.current = trigger;
+    setDrawer((current) => !current);
+  };
 
   // Each account is offered only what its roles allow; graduate pages wait for a recorded graduation.
   const allowed = (item: Item) => {
@@ -125,28 +173,94 @@ export function PortalNav({ area }: { area: Area }) {
     return next;
   });
 
+  const portalLabel = area === "staff" ? "STAFF PORTAL" : area === "candidate" ? "CADET PORTAL" : "PMC OCS";
+
   return (
     <div className={`portal-chrome${collapsed ? " is-collapsed" : ""}${drawer ? " is-open" : ""}`}>
-      <header className="portal-top"><Link className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong></span></Link></header>
-      {drawer && <div className="portal-overlay" onClick={() => setDrawer(false)} />}
-      <aside className="portal-side" ref={side} aria-label="Portal navigation">
-        <Link className="portal-brand" href="/"><BrandMarks /><span>{area === "staff" ? "STAFF PORTAL" : area === "candidate" ? "CADET PORTAL" : "PMC OCS"}</span></Link>
-        <button type="button" className="portal-collapse" aria-pressed={collapsed} title={collapsed ? "Expand menu" : "Collapse menu"} onClick={() => { setCollapsed(!collapsed); write("portal-nav-collapsed", collapsed ? "0" : "1"); }}><Icon name="menu" /><span>Collapse menu</span></button>
-        <button type="button" className="portal-close" ref={closer} onClick={() => setDrawer(false)}>Close menu</button>
+      <header className="portal-top">
+        <Link className="brand" href="/" aria-label="Officer Candidate School home">
+          <BrandMarks />
+          <span><strong>OFFICER CANDIDATE SCHOOL</strong><small>{portalLabel}</small></span>
+        </Link>
+        <button
+          type="button"
+          ref={topOpener}
+          className={`portal-menu-btn${drawer ? " is-open" : ""}`}
+          aria-label={drawer ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={drawer}
+          aria-controls="portal-side-drawer"
+          onClick={() => toggleDrawerFrom(topOpener.current)}
+        >
+          <MenuIcon open={drawer} />
+          <span>Menu</span>
+        </button>
+      </header>
+
+      <div
+        className={`portal-overlay${drawer ? " is-open" : ""}`}
+        aria-hidden="true"
+        onClick={() => setDrawer(false)}
+      />
+
+      <aside id="portal-side-drawer" className="portal-side" ref={side} aria-label="Portal navigation">
+        <div className="portal-side-head">
+          <Link className="portal-brand" href="/" onClick={() => setDrawer(false)}>
+            <BrandMarks />
+            <span>{portalLabel}</span>
+          </Link>
+          <button
+            type="button"
+            className="portal-close"
+            ref={closer}
+            aria-label="Close navigation menu"
+            onClick={() => setDrawer(false)}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className="portal-collapse"
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? "Expand navigation sidebar" : "Collapse navigation sidebar"}
+          title={collapsed ? "Expand menu" : "Collapse menu"}
+          onClick={() => { setCollapsed(!collapsed); write("portal-nav-collapsed", collapsed ? "0" : "1"); }}
+        >
+          <MenuIcon open={!collapsed} />
+          <span>{collapsed ? "Expand menu" : "Collapse menu"}</span>
+        </button>
+
         <nav>
           {groups.map((group) => {
             const open = !closed.includes(group.group) || group.links.some((entry) => entry.href === path);
-            return <div className={open ? "portal-group" : "portal-group is-closed"} key={group.group}>
-              <button type="button" aria-expanded={open} onClick={() => toggleGroup(group.group)}>{group.group}<i aria-hidden="true">{open ? "−" : "+"}</i></button>
-              <div>{group.links.map(item)}</div>
-            </div>;
+            return (
+              <div className={open ? "portal-group" : "portal-group is-closed"} key={group.group}>
+                <button type="button" aria-expanded={open} onClick={() => toggleGroup(group.group)}>
+                  <span>{group.group}</span>
+                  <i aria-hidden="true">{open ? "−" : "+"}</i>
+                </button>
+                <div>{group.links.map(item)}</div>
+              </div>
+            );
           })}
           <div className="portal-group"><p>Account</p><div>{account.map(item)}</div></div>
         </nav>
       </aside>
+
       <nav className="portal-bottom" aria-label="Main sections">
         {primary.map(item)}
-        <button type="button" ref={opener} aria-expanded={drawer} onClick={() => setDrawer(true)}><Icon name="menu" /><span>More</span></button>
+        <button
+          type="button"
+          ref={bottomOpener}
+          aria-label={drawer ? "Close navigation menu" : "Open full navigation menu"}
+          aria-expanded={drawer}
+          aria-controls="portal-side-drawer"
+          onClick={() => toggleDrawerFrom(bottomOpener.current)}
+        >
+          <MenuIcon open={drawer} />
+          <span>More</span>
+        </button>
       </nav>
     </div>
   );

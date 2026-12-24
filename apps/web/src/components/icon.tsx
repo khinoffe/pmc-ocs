@@ -1,5 +1,5 @@
 // One consistent line-icon set (Lucide), referenced by purpose.
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Award, Bell, BookOpen, Building2, Calendar, Check, Eye, EyeOff, FileText, GraduationCap, House, Megaphone, Menu, Package, Scale, ShieldCheck, Target, Users } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Award, Bell, BookOpen, Building2, Calendar, Check, Eye, EyeOff, FileText, GraduationCap, House, Megaphone, Menu, Package, Scale, ShieldCheck, Target, Users, X } from "lucide-react";
 
 const ICONS = {
   arrow: ArrowRight, out: ArrowUpRight, left: ArrowLeft, down: ArrowDown,
@@ -7,7 +7,7 @@ const ICONS = {
   people: Users, book: BookOpen, megaphone: Megaphone, target: Target,
   calendar: Calendar, scale: Scale, cap: GraduationCap, box: Package,
   building: Building2, award: Award, bell: Bell, eye: Eye,
-  eyeOff: EyeOff, menu: Menu,
+  eyeOff: EyeOff, menu: Menu, close: X,
 } as const;
 
 export type IconName = keyof typeof ICONS;
