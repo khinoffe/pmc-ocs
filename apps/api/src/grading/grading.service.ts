@@ -31,12 +31,18 @@ export class GradingService {
     if (!assessment || !assessment.isActive) throw new NotFoundException("Active assessment not found.");
     if (!candidate || !candidate.roles.some(({ role }) => role.key === "OFFICER_CANDIDATE")) throw new NotFoundException("Officer candidate account not found.");
     if (dto.score > assessment.maxScore) throw new BadRequestException("Score cannot exceed the assessment maximum.");
+    const enrolled = await this.prisma.academicEnrollment.findFirst({
+      where: { userId: dto.candidateId, status: "ACTIVE", program: { phases: { some: { subjects: { some: { id: assessment.subjectId } } } } } },
+      select: { id: true },
+    });
+    if (!enrolled) throw new ConflictException("This candidate has no active enrollment in the subject's program.");
+    const previous = await this.prisma.academicGrade.findUnique({ where: { assessmentId_candidateId: { assessmentId, candidateId: dto.candidateId } }, select: { score: true } });
     const grade = await this.prisma.academicGrade.upsert({
       where: { assessmentId_candidateId: { assessmentId, candidateId: dto.candidateId } },
       create: { assessmentId, candidateId: dto.candidateId, score: dto.score, remarks: dto.remarks?.trim() || null, recordedById: actorId },
       update: { score: dto.score, remarks: dto.remarks?.trim() || null, recordedById: actorId, updatedAt: new Date() },
     });
-    await this.prisma.auditEvent.create({ data: { actorId, action: "ACADEMIC_GRADE_RECORDED", targetType: "AcademicGrade", targetId: grade.id, metadata: { assessmentId, candidateId: dto.candidateId, score: dto.score, maxScore: assessment.maxScore } } });
+    await this.prisma.auditEvent.create({ data: { actorId, action: "ACADEMIC_GRADE_RECORDED", targetType: "AcademicGrade", targetId: grade.id, metadata: { assessmentId, candidateId: dto.candidateId, score: dto.score, previousScore: previous?.score ?? null, maxScore: assessment.maxScore } } });
     await this.notifications?.notify({
       userId: dto.candidateId,
       type: NotificationType.GRADE_UPDATE,
@@ -45,6 +51,24 @@ export class GradingService {
       href: "/candidate/transcript",
     });
     return { ...grade, percentage: Number(((grade.score / assessment.maxScore) * 100).toFixed(2)) };
+  }
+
+  // Who can be graded on this assessment, with any score already recorded.
+  async roster(assessmentId: string) {
+    const assessment = await this.prisma.academicAssessment.findUnique({ where: { id: assessmentId }, select: { id: true, subjectId: true } });
+    if (!assessment) throw new NotFoundException("Assessment not found.");
+    const enrollments = await this.prisma.academicEnrollment.findMany({
+      where: { status: "ACTIVE", program: { phases: { some: { subjects: { some: { id: assessment.subjectId } } } } } },
+      select: {
+        enrollmentNumber: true,
+        student: { select: { id: true, displayName: true, robloxUsername: true, candidateGrades: { where: { assessmentId }, select: { score: true, remarks: true } } } },
+      },
+      orderBy: { enrollmentNumber: "asc" },
+    });
+    return enrollments.map(({ enrollmentNumber, student: { candidateGrades, ...student } }) => ({
+      candidateId: student.id, displayName: student.displayName, robloxUsername: student.robloxUsername, enrollmentNumber,
+      score: candidateGrades[0]?.score ?? null, remarks: candidateGrades[0]?.remarks ?? null,
+    }));
   }
 
   async candidateGrades(candidateId: string) {

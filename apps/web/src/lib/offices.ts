@@ -21,6 +21,7 @@ export const PAGE_ACCESS: Record<string, { office: OfficeCode; permission: strin
   "/staff/alumni": { office: "OPAA", permission: "cadets.read" },
   "/staff/email": { office: "OPAA", permission: "settings.manage" },
   "/staff/academics": { office: "OTAA", permission: "training.manage" },
+  "/staff/grading": { office: "OTAA", permission: "grades.manage" },
   "/staff/degree-transcripts": { office: "OTAA", permission: "grades.read" },
   "/staff/attendance": { office: "OTAA", permission: "attendance.read" },
   "/staff/discipline": { office: "ODPA", permission: "discipline.read" },

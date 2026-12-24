@@ -26,6 +26,12 @@
 - Applicants can now correct and resubmit a returned application on the Apply page. They see the note attached to the return (no other staff notes).
 - Open gaps, not changed: results show as soon as the exam is submitted (no release step); an attempt that runs out of time scores nothing and the application stays FOR_EXAMINATION until staff act.
 
+## Academic records, part 1 (2026-12-24)
+- Finding: the assessment and grading API had no staff screen. Added `/staff/grading` (OTAA, `grades.manage`).
+- A grade is now refused unless the candidate has an active enrollment in the subject's program. The audit entry keeps the previous score.
+- Open gaps: any account with `grades.manage` can grade any subject (no per-instructor scope); grades are visible to the candidate as soon as saved.
+- Finding, not yet fixed: cadet batches, cadet enrollment and cadet status have API endpoints but no screen, so graduation has no way to get cadet records from the site.
+
 ## Remaining (roadmap order)
 1. Sign-in-based browser verification of every function, per role (Batches 1–2).
 2. Identity fields: rank, title, position, classification (Batch 3; needs a proposed migration).
@@ -39,4 +45,4 @@
 - Signed-in testing needs test accounts per role on staging.
 
 ## Next action
-Batch 6 remainder: decide with the owner on result release and time-out handling, then Batch 7 (academic and cadet records).
+Batch 7 remainder: cadet registry screen (batches, enrol accepted applicants, status). Waiting on the owner: exam result release and time-out handling.
