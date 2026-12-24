@@ -573,3 +573,17 @@ html{scrollbar-gutter:stable}
   .portal-chrome~.site-shell{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 }
 .next-step{margin:14px 0 0;padding:11px 14px;background:#f5f0e7;border-left:3px solid #c6a15b;font-size:14px;line-height:1.55;color:#4b3a2a}
+
+/* Bento summaries: figures come from the API; wide tiles carry the most important one. */
+.bento{display:flex;flex-wrap:wrap;gap:14px;margin:24px 0 8px}
+.bento-tile{flex:1 1 220px;display:flex;flex-direction:column;gap:6px;min-width:0;padding:18px 20px;text-decoration:none;color:var(--deep);background:#fffdf8;border:1px solid rgba(166,128,56,.3);border-radius:16px;box-shadow:0 12px 28px rgba(56,20,28,.06);transition:border-color .18s,transform .18s}
+.bento-tile:hover{border-color:var(--gold);transform:translateY(-2px)}
+.bento-tile:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.bento-tile.is-wide{flex:2 1 440px}
+.bento-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#7d5c24}
+.bento-head .icon{width:18px;height:18px;flex:none}
+.bento-tile strong{font-family:'Manrope',system-ui,sans-serif;font-size:30px;line-height:1.15;overflow-wrap:anywhere}
+.bento-tile small{font-size:13.5px;line-height:1.5;color:#5b4f51}
+.bento-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;align-items:start}
+.bento-panels .personnel-table{min-width:0;width:100%}
+@media(max-width:760px){.bento{gap:10px}.bento-tile{flex-basis:140px;padding:14px}.bento-tile.is-wide{flex-basis:100%}.bento-panels{grid-template-columns:1fr}}

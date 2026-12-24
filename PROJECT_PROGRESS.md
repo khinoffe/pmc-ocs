@@ -62,6 +62,14 @@
 - Search: cadet results now open the cadet registry; personnel can be found by official title; permission limits have an integration test.
 - Not done: search does not cover handoffs or disciplinary cases.
 
+## Interface (Batch 14, 2026-12-24)
+- Summary cards from live API data: candidate dashboard (enrollment, open examinations, results, notifications) and staff dashboard (handoffs waiting, command decisions, notifications), each shown only where the account has access, with loading and error states.
+- Command overview panels sit in two columns, one on phones.
+- Card layout rendered at 360, 768 and 1280 px from the real stylesheet with sample markup. The signed-in pages were not checked in a browser.
+- The sidebar, mobile bar and drawer already share one navigation definition; they were not changed.
+- The design reference site (settigation.com) could not be fetched.
+- Not done: attendance, recent grades and upcoming-session cards.
+
 ## Remaining (roadmap order)
 1. Sign-in-based browser verification of every function, per role (Batches 1–2).
 2. Identity fields: rank, title, position, classification (Batch 3; needs a proposed migration).
@@ -75,4 +83,4 @@
 - Signed-in testing needs test accounts per role on staging.
 
 ## Next action
-Batch 14 (interface) and Batch 15 (QA): both need signed-in browser checks on staging with a test account per role. Batch 16 (production readiness) needs explicit approval before any production step.
+Batch 15 (full QA): signed-in browser checks on staging with a test account per role. Batch 16 (production readiness) needs explicit approval before any production step.

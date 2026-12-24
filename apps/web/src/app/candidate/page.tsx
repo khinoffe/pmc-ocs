@@ -1,6 +1,8 @@
 "use client";
 import { nextStep, recruitmentNextStep } from "../../lib/next-step";
 import { Icon } from "../../components/icon";
+import { Bento } from "../../components/bento";
+import { CANDIDATE_TILES } from "../../lib/dashboard-tiles";
 
 import { useEffect, useState } from "react";
 
@@ -107,6 +109,8 @@ export default function CandidateDashboardPage() {
           <span className="status-pill">{item.status.replaceAll("_", " ")}</span>
         </a>)}
       </section>}
+
+      {signedIn && <Bento label="At a glance" tiles={CANDIDATE_TILES} />}
 
       <section className="candidate-portal-intro">
         <div><span className="form-kicker">CANDIDATE SERVICES</span><h2>Manage your journey.</h2></div>
