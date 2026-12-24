@@ -9,12 +9,15 @@
 - Office portals OPAA, OTAA, ODPA.
 - Curriculum assignment screen, session countdown and locking, invitation resend/revoke, record search, email history (migration `20261223120000_sessions_invitations_email`, applied to the staging database).
 
-## Current batch: navigation and dashboard foundations (branch `fix/navigation-usability`)
-- Root cause of the moving sidebar: each page rendered its own sidebar and menu links reloaded the whole document, so the sidebar was destroyed and rebuilt, lost its scroll position and received its links late.
-- Fix: one sidebar rendered by the portal layout, client-side links, one shared session. Collapsible rail with remembered preference, collapsible groups, mobile drawer and bottom bar.
-- Files: `components/portal-nav.tsx`, `portal-gate.tsx`, `session-context.tsx`, portal layouts, `globals.css`, all portal pages (local header removed).
-- Database changes: none.
-- **Pending authorization:** merge and staging deploy.
+## Navigation and dashboard foundations (merged and deployed to staging, 2026-12-24)
+- Cause of the moving sidebar: every page rendered its own copy and links reloaded the document.
+- One persistent portal menu with collapsible rail, mobile drawer and bottom bar.
+- Still to verify: signed in on staging, candidate menu, real phones.
+
+## Applicant lifecycle, part 1 (PR 49, deployed to staging, 2026-12-24)
+- Finding: the reported "missing BMS application" symptoms have two causes in the code. A new application is a draft that staff cannot see until submitted, and decided applications left the staff list. The one application on staging is BML, approved.
+- Added a Decided view, next-step text for applicants, a load-error message, and an end-to-end test (draft to approval).
+- Files: degree service and controller, degree pages, `lib/next-step.ts`, `degree.integration.test.ts`, CI workflow. No schema change.
 
 ## Remaining (roadmap order)
 1. Sign-in-based browser verification of every function, per role (Batches 1–2).
@@ -29,4 +32,4 @@
 - Signed-in testing needs test accounts per role on staging.
 
 ## Next action
-After approval: merge, deploy the staging web service, check navigation on staging. Then start the signed-in function audit.
+Batch 5 remainder: check the recruitment application queue (`/applications`) the same way, including screening handoff and its decided states. Then Batch 6 examinations.
