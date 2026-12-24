@@ -6,21 +6,27 @@
   "engines": {
     "node": ">=22"
   },
+  "workspaces": [
+    "apps/web",
+    "packages/shared"
+  ],
   "scripts": {
-    "dev": "npm run dev --workspace=apps/web",
-    "build": "npm run build --workspace=apps/web",
-    "start": "npm run start --workspace=apps/web",
-    "lint": "npm run typecheck --workspace=packages/shared && npm run typecheck --workspace=apps/web",
-    "typecheck": "npm run typecheck --workspace=packages/shared && npm run typecheck --workspace=apps/web",
+    "dev": "npm run dev --workspace=@pmc-ocs/web",
+    "build": "npm run build --workspace=@pmc-ocs/web",
+    "start": "npm run start --workspace=@pmc-ocs/web",
+    "lint": "npm run typecheck --workspace=@pmc-ocs/shared && npm run typecheck --workspace=@pmc-ocs/web",
+    "dev:web": "pnpm --filter @pmc-ocs/web dev",
+    "dev:api": "pnpm --filter @pmc-ocs/api start:dev",
+    "build:web": "pnpm --filter @pmc-ocs/web build",
+    "build:api": "pnpm --filter @pmc-ocs/api build",
+    "db:generate": "PRISMA_GENERATE_SKIP_AUTOINSTALL=true pnpm --filter @pmc-ocs/api exec prisma generate --schema prisma/schema.prisma",
+    "db:validate": "pnpm --filter @pmc-ocs/api exec prisma validate --schema prisma/schema.prisma",
+    "typecheck": "pnpm -r typecheck",
     "check:format": "prettier --check .",
     "format": "prettier --write ."
   },
   "devDependencies": {
     "prettier": "^3.5.0",
     "typescript": "^5.8.0"
-  },
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ]
+  }
 }

@@ -1,30 +1,17 @@
 import type { Metadata } from "next";
-import { PLATFORM_NAME } from "@pmc-ocs/shared";
 import "./globals.css";
-
-const DESCRIPTION =
-  "Web-based management platform foundation for a Roblox military roleplay Officer Candidate School (OCS).";
+import { MotionProvider } from "../components/motion-provider";
 
 export const metadata: Metadata = {
-  title: PLATFORM_NAME,
-  description: DESCRIPTION,
-  openGraph: {
-    title: PLATFORM_NAME,
-    description: DESCRIPTION,
-    type: "website"
-  }
+  title: "PMC | Officer Candidate School",
+  description: "Officer Candidate School management portal for a Roblox roleplay community.",
+  icons: { icon: "/favicon.ico", apple: "/images/pmc-ocs-crest-transparent.png" },
 };
 
-export default function RootLayout({
-  children
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        {children}
-      </body>
+      <body><MotionProvider>{children}</MotionProvider></body>
     </html>
   );
 }

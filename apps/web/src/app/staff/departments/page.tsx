@@ -1,0 +1,41 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
+type Department = {
+  id: string; code: string; name: string; description: string | null; isActive: boolean;
+  headPersonnel: { id: string; personnelNumber: string; user: { displayName: string; robloxUsername: string | null } } | null;
+  _count: { personnel: number; children: number };
+};
+
+export default function DepartmentsPage() {
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${API}/organization/units`, { credentials: "include" })
+      .then(async (response) => {
+        const body = await response.json().catch(() => []);
+        if (!response.ok) throw new Error(body.message ?? "Unable to load offices.");
+        return body as Department[];
+      })
+      .then((data) => { if (active) setDepartments(data.filter((unit) => unit.isActive)); })
+      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : "Unable to load offices."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  return <main className="site-shell staff-page">
+    <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> ORGANIZATIONAL STRUCTURE</div><h1>Offices<br/><em>and command.</em></h1><p className="hero-description">The three OCS offices and their leadership through the organizational directory.</p></div><div className="queue-count"><span>ACTIVE OFFICES</span><strong>{departments.filter((d) => d.isActive).length.toString().padStart(2, "0")}</strong><small>Organizational units</small></div></section>
+    {error && <p className="form-error" role="alert">{error}</p>}
+    <section className="personnel-panel">
+      <div className="personnel-panel-head"><div><span className="form-kicker">COMMAND DIRECTORY</span><h2>Office overview</h2></div></div>
+      {loading ? <p className="form-subtitle">Loading offices…</p> : departments.length === 0 ? <p className="form-subtitle">No offices configured yet.</p> :
+        <div className="personnel-table-wrap"><table className="personnel-table"><thead><tr><th>OFFICE</th><th>OFFICE HEAD</th><th>PERSONNEL</th><th>STATUS</th></tr></thead><tbody>{departments.map((d) => <tr key={d.id}><td><strong>{d.name}</strong><small>{d.code} · {d.description ?? "No description"}</small></td><td>{d.headPersonnel?.user.displayName ?? "Not assigned"}<small>{d.headPersonnel ? d.headPersonnel.personnelNumber : "Assign an active member in this unit"}</small></td><td>{d._count.personnel}</td><td><span className="status-pill">{d.isActive ? "ACTIVE" : "INACTIVE"}</span></td></tr>)}</tbody></table></div>}
+    </section>
+    <footer><span>PMC OCS MANAGEMENT SYSTEM</span><span>UNOFFICIAL ROBLOX ROLEPLAY COMMUNITY PLATFORM</span><span>© {new Date().getFullYear()} OCS</span></footer>
+  </main>;
+}

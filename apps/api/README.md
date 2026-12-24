@@ -1,13 +1,21 @@
 # API Application
 
-The NestJS API will own business rules, authorization, persistence, and integrations.
+The NestJS API scaffold is in place.
 
-Planned foundation:
+## Stack
 - NestJS and TypeScript
-- PostgreSQL through Prisma
-- Versioned REST endpoints under `/api/v1`
-- Swagger/OpenAPI documentation
-- Zod or class-validator-based request validation (choose one convention before implementation)
-- Structured logging and centralized error handling
+- Versioned REST prefix: `/api/v1`
+- Global request validation
+- PostgreSQL access planned through Prisma
 
-All sensitive authorization checks must run server-side. The API is not bootstrapped in Phase 1.
+## Run locally
+From the repository root:
+
+```bash
+pnpm install
+pnpm dev:api
+```
+
+Health check: http://localhost:4000/api/v1/health
+
+The health endpoint reports API process status only. Database connectivity, authentication, authorization, and business modules will be added in later phases.

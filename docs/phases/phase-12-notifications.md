@@ -1,56 +1,43 @@
 # Phase 12 — Notifications
 
 ## Status
-Implementation branch created from the Phase 11 verified branch. This phase is not merged or deployed.
+Implementation and automated verification passed on `phase/12-notifications`. This phase is not merged or deployed.
 
 ## Purpose
 Provide a unified notification center for applicants, cadets, instructors, ODPA staff, and School Command. Notifications must be scoped to the recipient and must not expose records or actions the recipient is not authorized to access.
 
 ## Notification events
-- Application submitted, status changed, correction requested, accepted, rejected, or waitlisted.
-- Screening schedule, interview schedule, screening outcome, and entrance-exam result.
-- Academic announcements, assessment schedules, and grade publication.
-- Cadet/administrative announcements and important training updates.
-- Discipline case status notices, appeal status, and required action reminders. Sensitive evidence, witness details, investigation notes, and internal deliberations must never be copied into notification text.
-- Staff assignment, approval required, assignment change, and administrative task notices.
-- System notices such as account/security updates.
+- Application submission and status changes.
+- Screening results, exam results, and interview schedules.
+- Academic announcements and grade updates.
+- Discipline case assignment, decision, appeal, and closure notices. Use generic copy only; never include evidence, witness details, investigation notes, or internal deliberations.
+- Staff assignments, approval-required notices, and system updates.
 
 ## Channels
-1. **In-app** — default enabled, stored in the database, unread count, read/unread state, history, and recipient preferences.
-2. **Email** — optional per notification category, disabled by default, sent only when a verified email exists and the mail provider is configured.
-3. **Push** — future extension; not part of this phase unless a supported provider is selected.
+- In-app notifications, enabled by default.
+- Email notifications, disabled by default; delivery requires explicit opt-in, a verified email address, and configured Gmail API OAuth credentials.
+- Push notifications are deferred.
 
-## Recipient preferences
-- Per-category in-app and email toggles.
-- In-app notifications remain enabled by default.
-- Email delivery is opt-in and must not be assumed from account registration.
-- Security-critical notices may bypass email preferences only if a later explicit policy requires it; no such bypass is enabled by default.
+## Privacy and access
+- Every notification belongs to one user.
+- List, unread count, mark-read, mark-all-read, and preferences are scoped to the authenticated user.
+- Deep links are internal paths only; the destination module enforces its own authorization.
+- Notification metadata must remain minimal and must not contain passwords, tokens, private evidence URLs, or real-world personal data.
+- Email delivery failures must not roll back the source business action.
 
-## Access and privacy
-- Every notification is owned by one user.
-- List, unread count, mark-read, mark-all-read, and preference endpoints only affect the authenticated user.
-- Do not expose another user's notification IDs or preference records.
-- Notification links must lead to the relevant module and the destination module must enforce its own authorization.
-- Use generic discipline notification copy (for example, "There is an update to a case you are authorized to view") without including confidential case details.
-- Do not put passwords, tokens, private evidence URLs, legal names, or other real-world personal data in notification payloads.
-- Keep metadata minimal and avoid duplicating sensitive source records.
+## Implemented and verified
+- [x] Notification and preference schema with additive PostgreSQL migration.
+- [x] Authenticated recipient-scoped API for listing, unread count, marking one/all read, and preferences.
+- [x] In-app enabled by default; email opt-in disabled by default and requires a verified email.
+- [x] Gmail API email delivery using a server-side OAuth refresh token.
+- [x] Notification center UI and category preference controls.
+- [x] Application submission/status, exam result, interview schedule, grade update, discipline assignment/decision/dismissal/appeal/closure, and published announcement event hooks.
+- [x] Unit tests for recipient isolation, default preferences, email opt-in, and safe internal links.
+- [x] Authenticated integration tests for cross-user isolation, unread count, read operations, and preference updates.
+- [x] CI passed at implementation commit `89a71aaa5da7e3a50fe0a8461c96a38168e516b9`: migrations, API unit tests, API typecheck/build, existing module integration checks, notification integration checks, and web build.
 
-## API acceptance
-- Authenticated list with pagination and unread/read filtering.
-- Authenticated unread count.
-- Mark one notification read and mark all as read.
-- Get and update recipient category preferences.
-- Internal service method for creating in-app notifications and optional email delivery.
-- Delivery failures must not roll back the underlying application, academic, screening, or discipline action.
-
-## UI acceptance
-- Notification center page with unread count, read/unread state, date, category, and safe deep link.
-- Mark as read and mark all as read.
-- Preference controls by category and channel.
-- Empty, loading, and error states.
-
-## Test acceptance
-- Unit tests for recipient isolation, preferences, unread count, read operations, and email opt-in behavior.
-- Integration tests for authenticated notification endpoints and cross-user denial.
-- Cross-module tests that verify key events create notifications for the intended recipient only.
-- CI green and manual acceptance before merge/deployment.
+## Remaining before merge/deployment
+- [ ] Manual acceptance with applicant, cadet, staff, and School Command accounts.
+- [ ] Test actual Resend email delivery in a non-production environment with verified test addresses.
+- [ ] Add notification hooks for remaining approval workflows as their business modules are finalized.
+- [ ] Confirm navigation placement and final UI styling.
