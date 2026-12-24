@@ -12,10 +12,11 @@
 | 2026-12-24 | Recruitment application: submit, applicant view, staff review, exam start, save answers, resume with same deadline, submit, PASSED in both views; rejected saves (real API and Postgres in CI) | each step as described | Pass |
 | 2026-12-24 | Returned application: note shown to applicant, owner-only edit, blocked unless returned, resubmit (real API and Postgres in CI) | each step as described | Pass |
 | 2026-12-24 | Grading: roster lists enrolled candidates only; refuses unenrolled, over-maximum and candidate accounts; score reaches the transcript (real API and Postgres in CI) | each step as described | Pass |
-| 2026-12-24 | Cadet registry: create batch, enrol accepted applicant once, refuse candidate accounts and manual graduation, change status (real API and Postgres in CI) | each step as described | PENDING |
+| 2026-12-24 | Cadet registry: create batch, enrol accepted applicant once, refuse candidate accounts and manual graduation, change status (real API and Postgres in CI) | each step as described | Pass |
 
 ## Not tested
 - Signed-in use of each function on staging, per role.
 - Candidate menu and notifications menu in a browser; real Android or iOS devices; screen readers.
 - Exam page and dashboard application card in a browser (API tested; web only type-checked and built).
+- Grading and cadet registry screens in a browser (API tested; web only type-checked and built).
 - Invitations, search and email history have no automated tests.
