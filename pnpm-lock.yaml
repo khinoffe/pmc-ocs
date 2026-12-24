@@ -79,7 +79,7 @@ importers:
   apps/web:
     dependencies:
       '@pmc-ocs/shared':
-        specifier: workspace:*
+        specifier: '*'
         version: link:../../packages/shared
       lucide-react:
         specifier: ^1.95.0
