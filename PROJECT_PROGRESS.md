@@ -32,6 +32,12 @@
 - Open gaps: any account with `grades.manage` can grade any subject (no per-instructor scope); grades are visible to the candidate as soon as saved.
 - Added `/staff/cadets` (batches, enrol accepted applicants, status); before, these had no screen. Graduated status can no longer be set or changed by hand.
 
+## Personnel identity (2026-12-24)
+- Fixed: registering staff needed an internal account ID no screen showed (now an account search); rank, position and office are editable; changes are audited and shown as assignment history; the staff dashboard shows the person's rank and title.
+- Positions now follow the specification (22) with official title, classification and office. Old faculty positions are retired, not deleted. A position cannot be paired with another office.
+- Classification is recorded only; it grants no permissions. Mapping it to Administrator / Manager / Employee access is not done.
+- Migration `20261224100000_position_identity` (applied to staging only).
+
 ## Remaining (roadmap order)
 1. Sign-in-based browser verification of every function, per role (Batches 1–2).
 2. Identity fields: rank, title, position, classification (Batch 3; needs a proposed migration).
@@ -45,4 +51,4 @@
 - Signed-in testing needs test accounts per role on staging.
 
 ## Next action
-Batch 8 (personnel): audit `/staff/personnel` and its API; identity fields need a proposed migration.
+Batch 9 (ODPA): audit `/staff/discipline`, its API and case-scoped access.

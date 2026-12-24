@@ -398,6 +398,9 @@ model Position {
   id          String   @id @default(cuid())
   code        String   @unique
   title       String
+  officialTitle  String?
+  classification PositionClassification?
+  officeCode     String?
   description String?
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
@@ -430,6 +433,12 @@ model PersonnelRecord {
   @@index([organizationUnitId, status])
   @@index([positionId, status])
   @@map("personnel_records")
+}
+
+enum PositionClassification {
+  HIGH_COMMAND
+  HIGH_RANK
+  LOW_RANK
 }
 
 enum ExamStatus {
