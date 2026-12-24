@@ -151,7 +151,7 @@ test("an assigned investigator cannot issue the case decision", async () => {
 });
 
 test("a separate authorized officer can issue a decision after investigation", async () => {
-  const { service, calls } = makeService({ permissions: ["discipline.assign", "discipline.decide"] });
+  const { service, calls } = makeService({ permissions: ["discipline.assign", "discipline.decide"], record: { status: "FOR_DECISION" } });
   await service.decide("case-1", { outcome: "Written warning", rationale: "The finding is supported by the evidence." }, "odpa-decider");
   assert.ok(calls.some((call) => call.model === "disciplineDecision.create"));
   assert.ok(calls.some((call) => call.model === "auditEvent.create" && call.args.data.action === "DISCIPLINE_DECISION_ISSUED"));
