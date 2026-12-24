@@ -1,8 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BrandMarks } from "../../../components/brand";
-import { PortalNav } from "../../../components/portal-nav";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Log = { id: string; recipient: string; subject: string; status: string; error: string | null; createdAt: string };
@@ -47,7 +45,6 @@ export default function EmailPage() {
   }
 
   return <main className="site-shell staff-page">
-    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>EMAIL MANAGEMENT</small></span></a><PortalNav area="staff" /></nav>
     <section className="command-banner"><h1><em>Email.</em></h1><p>“Accepted by Gmail API” means Gmail took the message. It does not confirm the message reached an inbox.</p></section>
     {message && <p className="form-subtitle" role="status">{message}</p>}
     <section className="personnel-panel">

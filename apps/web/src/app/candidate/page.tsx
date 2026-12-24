@@ -1,9 +1,7 @@
 "use client";
 import { Icon } from "../../components/icon";
-import { PortalNav } from "../../components/portal-nav";
 
 import { useEffect, useState } from "react";
-import { BrandMarks } from "../../components/brand";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 
@@ -63,10 +61,6 @@ export default function CandidateDashboardPage() {
 
   return (
     <main className="site-shell staff-page candidate-dashboard">
-      <nav className="topbar">
-        <a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>CANDIDATE PORTAL</small></span></a>
-        <PortalNav area="candidate" />
-      </nav>
 
       <section className="candidate-welcome">
         <div>

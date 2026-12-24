@@ -1,9 +1,7 @@
 "use client";
 import { Icon } from "../../../components/icon";
-import { PortalNav } from "../../../components/portal-nav";
 
 import { useEffect, useState } from "react";
-import { BrandMarks } from "../../../components/brand";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Submission = {
@@ -145,7 +143,6 @@ export default function StaffDegreeApplicationsPage() {
   }
   return (
     <main className="site-shell staff-page">
-      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ACADEMIC REGISTRATION</small></span></a><PortalNav area="staff" /></nav>
       <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> REGISTRAR WORKSPACE</div><h1>Degree application<br /><em>document review.</em></h1><p className="hero-description">Inspect submitted admission requirements, record document decisions, and finalize eligible degree applications.</p></div><div className="queue-count"><span>OPEN APPLICATIONS</span><strong>{items.length.toString().padStart(2, "0")}</strong><small>Maximum 100 queue records</small></div></section>
       {error && <p className="form-error" role="alert">{error}</p>}
       {authorized && <RequirementManager />}

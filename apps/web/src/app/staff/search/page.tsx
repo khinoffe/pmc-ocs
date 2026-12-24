@@ -1,8 +1,6 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { BrandMarks } from "../../../components/brand";
-import { PortalNav } from "../../../components/portal-nav";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Section = { label: string; hits: { title: string; detail: string; href: string }[]; hasMore: boolean };
@@ -34,7 +32,6 @@ export default function SearchPage() {
   const shown = (sections ?? []).filter((s) => !type || s.label === type);
 
   return <main className="site-shell staff-page">
-    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>RECORD SEARCH</small></span></a><PortalNav area="staff" /></nav>
     <section className="command-banner"><h1><em>Search records.</em></h1><p>Names, emails, personnel, cadet and application numbers, subject codes, programs, offices, positions and ranks. Results include only what your account may read.</p></section>
     <section className="personnel-panel">
       <form className="queue-filters" onSubmit={submit}>

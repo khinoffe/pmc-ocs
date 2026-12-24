@@ -1,18 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { canOpen, OFFICES } from "../lib/offices";
-import { loadSession } from "../lib/session";
-import { motion } from "motion/react";
+import { BrandMarks } from "./brand";
 import { Icon, IconName } from "./icon";
+import { useSession } from "./session-context";
 
-type Link = { href: string; label: string; icon: IconName };
+type Item = { href: string; label: string; icon: IconName };
 
-const link = (href: string, label: string, icon: IconName): Link => ({ href, label, icon });
+const link = (href: string, label: string, icon: IconName): Item => ({ href, label, icon });
 
 // One group per office; accounts only see the groups their permissions reach.
-export const STAFF_LINKS: { group: string; links: Link[] }[] = [
+export const STAFF_LINKS: { group: string; links: Item[] }[] = [
   { group: "Command", links: [link("/staff", "Dashboard", "home"), link("/staff/search", "Search", "target")] },
   { group: OFFICES.OPAA, links: [
     link("/staff/applications", "Applications", "file"),
@@ -36,7 +37,7 @@ export const STAFF_LINKS: { group: string; links: Link[] }[] = [
   { group: OFFICES.ODPA, links: [link("/staff/discipline", "Discipline", "scale")] },
 ];
 
-const CANDIDATE_LINKS: { group: string; links: Link[] }[] = [
+const CANDIDATE_LINKS: { group: string; links: Item[] }[] = [
   { group: "My portal", links: [
     { href: "/candidate", label: "Dashboard", icon: "home" },
     { href: "/candidate/degree-applications", label: "Applications", icon: "file" },
@@ -50,7 +51,7 @@ const CANDIDATE_LINKS: { group: string; links: Link[] }[] = [
   ] },
 ];
 
-const SHARED_LINKS: { group: string; links: Link[] }[] = [
+const SHARED_LINKS: { group: string; links: Item[] }[] = [
   { group: "Portals", links: [
     { href: "/staff", label: "Staff workspace", icon: "building" },
     { href: "/candidate", label: "Candidate portal", icon: "people" },
@@ -60,40 +61,91 @@ const SHARED_LINKS: { group: string; links: Link[] }[] = [
 
 const GRADUATE_ONLY = ["/candidate/graduation", "/candidate/alumni"];
 
-export function PortalNav({ area }: { area: "staff" | "candidate" | "shared" }) {
+export type Area = "staff" | "candidate" | "shared";
+
+// Browser storage can be unavailable; the menu still works without it.
+const read = (key: string) => { try { return window.localStorage.getItem(key); } catch { return null; } };
+const write = (key: string, value: string) => { try { window.localStorage.setItem(key, value); } catch { /* preference is not kept */ } };
+
+// Rendered once by the portal layout, so it stays in place while pages change.
+export function PortalNav({ area }: { area: Area }) {
   const path = (usePathname() ?? "").replace(/\/$/, "");
-  const [access, setAccess] = useState({ staff: false, candidate: false, graduate: false, permissions: [] as string[] });
+  const session = useSession();
+  const access = session?.state === "signed-in" ? session : { isStaff: false, isCandidate: false, isGraduate: false, permissions: [] as string[] };
+  const [drawer, setDrawer] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [closed, setClosed] = useState<string[]>([]);
+  const side = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const closer = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
-    void loadSession().then((session) => {
-      if (session.state === "signed-in") setAccess({ staff: session.isStaff, candidate: session.isCandidate, graduate: session.isGraduate, permissions: session.permissions });
-    });
+    setCollapsed(read("portal-nav-collapsed") === "1");
+    setClosed((read("portal-nav-closed") ?? "").split("|").filter(Boolean));
   }, []);
-  // Each account is offered only the portals its roles allow; graduate pages wait for a recorded graduation.
-  const allowed = (link: Link) => {
-    if (area === "shared" && link.href === "/staff") return access.staff;
-    if (area === "shared" && link.href === "/candidate") return access.candidate;
-    if (area === "candidate" && GRADUATE_ONLY.includes(link.href)) return access.graduate;
-    if (area === "staff") return canOpen(link.href, access.permissions);
+  useEffect(() => { setDrawer(false); side.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest" }); }, [path]);
+  useEffect(() => {
+    if (!drawer) return;
+    const back = opener.current;
+    closer.current?.focus();
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setDrawer(false); };
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = ""; back?.focus(); };
+  }, [drawer]);
+
+  // Each account is offered only what its roles allow; graduate pages wait for a recorded graduation.
+  const allowed = (item: Item) => {
+    if (area === "shared" && item.href === "/staff") return access.isStaff;
+    if (area === "shared" && item.href === "/candidate") return access.isCandidate;
+    if (area === "candidate" && GRADUATE_ONLY.includes(item.href)) return access.isGraduate;
+    if (area === "staff") return canOpen(item.href, access.permissions);
     return true;
   };
   const source = area === "staff" ? STAFF_LINKS : area === "candidate" ? CANDIDATE_LINKS : SHARED_LINKS;
   const groups = source.map((group) => ({ ...group, links: group.links.filter(allowed) })).filter((group) => group.links.length > 0);
-  const end: Link[] = [
-    ...(area === "shared" ? [] : [{ href: "/notifications", label: "Notifications", icon: "bell" as const }]),
-    { href: "/login", label: "Account & sign out", icon: "shield" },
-    { href: "/", label: "Public website", icon: "out" },
+  const account: Item[] = [
+    ...(area === "shared" ? [] : [link("/notifications", "Notifications", "bell")]),
+    link("/login", "Account & sign out", "shield"),
+    link("/", "Public website", "out"),
   ];
-  const item = (link: Link) => (
-    <a key={link.href} href={link.href} aria-current={path === link.href ? "page" : undefined}><Icon name={link.icon} />{link.label}</a>
+  // The bottom bar holds the first four destinations; everything else is under More.
+  const primary = groups.flatMap((group) => group.links).slice(0, 4);
+
+  const item = (entry: Item) => (
+    <Link key={entry.href} href={entry.href} title={entry.label} aria-current={path === entry.href ? "page" : undefined} onClick={() => setDrawer(false)}>
+      <Icon name={entry.icon} /><span>{entry.label}</span>
+    </Link>
   );
-  const [open, setOpen] = useState(false);
+  const toggleGroup = (name: string) => setClosed((old) => {
+    const next = old.includes(name) ? old.filter((entry) => entry !== name) : [...old, name];
+    write("portal-nav-closed", next.join("|"));
+    return next;
+  });
+
   return (
-    <>
-    <button type="button" className="menu-toggle" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="menu" /> Menu</button>
-    <motion.div className={open ? "staff-nav is-open" : "staff-nav"} aria-label="Portal navigation" initial={false} animate={open ? { opacity: [0, 1], y: [-8, 0] } : { opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-      {groups.map((group) => <div className="nav-group" key={group.group}><span>{group.group}</span>{group.links.map(item)}</div>)}
-      <div className="nav-group"><span>Account</span>{end.map(item)}</div>
-    </motion.div>
-    </>
+    <div className={`portal-chrome${collapsed ? " is-collapsed" : ""}${drawer ? " is-open" : ""}`}>
+      <header className="portal-top"><Link className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong></span></Link></header>
+      {drawer && <div className="portal-overlay" onClick={() => setDrawer(false)} />}
+      <aside className="portal-side" ref={side} aria-label="Portal navigation">
+        <Link className="portal-brand" href="/"><BrandMarks /><span>{area === "staff" ? "STAFF PORTAL" : area === "candidate" ? "CADET PORTAL" : "PMC OCS"}</span></Link>
+        <button type="button" className="portal-collapse" aria-pressed={collapsed} title={collapsed ? "Expand menu" : "Collapse menu"} onClick={() => { setCollapsed(!collapsed); write("portal-nav-collapsed", collapsed ? "0" : "1"); }}><Icon name="menu" /><span>Collapse menu</span></button>
+        <button type="button" className="portal-close" ref={closer} onClick={() => setDrawer(false)}>Close menu</button>
+        <nav>
+          {groups.map((group) => {
+            const open = !closed.includes(group.group) || group.links.some((entry) => entry.href === path);
+            return <div className={open ? "portal-group" : "portal-group is-closed"} key={group.group}>
+              <button type="button" aria-expanded={open} onClick={() => toggleGroup(group.group)}>{group.group}<i aria-hidden="true">{open ? "−" : "+"}</i></button>
+              <div>{group.links.map(item)}</div>
+            </div>;
+          })}
+          <div className="portal-group"><p>Account</p><div>{account.map(item)}</div></div>
+        </nav>
+      </aside>
+      <nav className="portal-bottom" aria-label="Main sections">
+        {primary.map(item)}
+        <button type="button" ref={opener} aria-expanded={drawer} onClick={() => setDrawer(true)}><Icon name="menu" /><span>More</span></button>
+      </nav>
+    </div>
   );
 }

@@ -1,9 +1,7 @@
 "use client";
 import { Icon } from "../../../components/icon";
-import { PortalNav } from "../../../components/portal-nav";
 
 import { useEffect, useState } from "react";
-import { BrandMarks } from "../../../components/brand";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Enrollment = { id: string; enrollmentNumber: string; degreeLevel: string; status: string; startedAt: string; completedAt: string | null; student: { id: string; displayName: string; robloxUsername: string | null }; program: { id: string; code: string; name: string } };
@@ -51,7 +49,6 @@ export default function StaffDegreeTranscriptsPage() {
 
   return (
     <main className="site-shell staff-page">
-      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>REGISTRAR • ACADEMIC RECORDS</small></span></a><PortalNav area="staff" /></nav>
       <section className="hero"><div className="hero-copy"><div className="eyebrow"><span className="eyebrow-line" /> REGISTRAR WORKSPACE</div><h1>Academic<br /><em>transcripts.</em></h1><p className="hero-description">Review candidate academic records by enrollment. Access is restricted to staff with the grades.read permission.</p></div><aside className="login-card"><div className="card-topline"><span>SELECT ENROLLMENT</span><span className="lock-icon"><Icon name="shield" /></span></div><label htmlFor="enrollment">CADET / ENROLLMENT</label><select id="enrollment" className="form-select" value={selected} onChange={(event) => setSelected(event.target.value)} disabled={!items.length}><option value="">Select an enrollment</option>{items.map((item) => <option key={item.id} value={item.id}>{item.student.displayName} · {item.enrollmentNumber} · {item.program.code}</option>)}</select><p className="form-subtitle">Showing at most 200 enrollments, newest first.</p></aside></section>
       {error && <p className="form-error" role="alert">{error}</p>}
       {!ready || busy ? <p className="form-subtitle">Loading academic records…</p> : items.length === 0 ? <section className="login-card queue-empty"><h2>No enrollments found.</h2><p className="form-subtitle">Approved degree applications create enrollment records.</p></section> : transcript && <section className="public-updates">

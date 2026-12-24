@@ -1,0 +1,14 @@
+# QA test log
+
+| Date | Test | Expected | Actual |
+|---|---|---|---|
+| 2026-12-23 | CI "quality" on the office portal and records release | schema, types, tests, builds pass | Pass |
+| 2026-12-23 | Staging API health after deploy | ok | Pass |
+| 2026-12-23 | Menu click (real components, mocked API, Chromium 1366px) | same sidebar element, same position and scroll, one session request | Pass |
+| 2026-12-23 | Collapse, then reload | rail 76px, content adjusts, preference kept | Pass |
+| 2026-12-23 | Phone 375px: drawer via close button, Escape, outside tap, link | opens and closes; no sideways scroll | Pass |
+
+## Not tested
+- Signed-in use of each function on staging, per role.
+- Candidate menu and notifications menu in a browser; real Android or iOS devices; screen readers.
+- Invitations, search and email history have no automated tests.

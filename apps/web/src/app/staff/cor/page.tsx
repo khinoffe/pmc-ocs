@@ -1,9 +1,7 @@
 "use client";
 import { Icon } from "../../../components/icon";
-import { PortalNav } from "../../../components/portal-nav";
 
 import { useEffect, useState } from "react";
-import { BrandMarks } from "../../../components/brand";
 import { downloadPdf, request } from "../../../lib/download";
 
 type Phase = { id: string; code: string; name: string; subjectCount: number; units: number };
@@ -37,7 +35,6 @@ export default function StaffCorPage() {
 
   return (
     <main className="site-shell staff-page">
-      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>REGISTRAR WORKSPACE</small></span></a><PortalNav area="staff" /></nav>
       <section className="page-head"><h1>Certificates of Registration</h1><p>Generate, download and revoke CORs for enrolled students.</p></section>
       {error && <p className="form-error" role="alert">{error}</p>}
       {!ready ? <p className="form-subtitle">Loading enrollments…</p> : rows.length === 0 ? <p className="form-subtitle">{error ? "Sign in with a registrar account." : "No enrollments yet. Approve a degree application first."}</p> : (

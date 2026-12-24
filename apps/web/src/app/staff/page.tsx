@@ -1,12 +1,10 @@
 "use client";
-import { BrandMarks } from "../../components/brand";
-import { motion } from "motion/react";
-import { useEffect, useState } from "react";
 import { canOpen, OFFICES, officesFor } from "../../lib/offices";
-import { loadSession } from "../../lib/session";
+import { useSession } from "../../components/session-context";
+import Link from "next/link";
 import { StaffInvite } from "../../components/staff-invite";
 import { Icon } from "../../components/icon";
-import { PortalNav, STAFF_LINKS } from "../../components/portal-nav";
+import { STAFF_LINKS } from "../../components/portal-nav";
 
 const DESCRIPTIONS: Record<string, string> = {
   "/staff/search": "Find people, applications, and records you may read.",
@@ -31,10 +29,8 @@ const DESCRIPTIONS: Record<string, string> = {
 const groups = STAFF_LINKS.map((group) => ({ ...group, links: group.links.filter((link) => link.href !== "/staff") }));
 
 export default function StaffDashboardPage() {
-  const [permissions, setPermissions] = useState<string[]>([]);
-  useEffect(() => {
-    void loadSession().then((session) => { if (session.state === "signed-in") setPermissions(session.permissions); });
-  }, []);
+  const session = useSession();
+  const permissions = session?.state === "signed-in" ? session.permissions : [];
   const offices = officesFor(permissions);
   const [only] = offices;
   const title = offices.length === 1 && only ? OFFICES[only] : "Institutional operations";
@@ -44,10 +40,6 @@ export default function StaffDashboardPage() {
 
   return (
     <main className="site-shell staff-page">
-      <nav className="topbar">
-        <a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>STAFF COMMAND WORKSPACE</small></span></a>
-        <PortalNav area="staff" />
-      </nav>
 
       <section className="command-banner">
         <div className="eyebrow"><span className="eyebrow-line" /> STAFF COMMAND WORKSPACE</div>
@@ -59,13 +51,13 @@ export default function StaffDashboardPage() {
         <section className="module-section" key={group.group} aria-label={group.group}>
           <h2>{group.group}</h2>
           <div className="module-grid">
-            {group.links.map((link, index) => (
-              <motion.a className="module-card" key={link.href} href={link.href} initial={{ y: 14 }} animate={{ y: 0 }} transition={{ duration: 0.35, delay: index * 0.05 }} whileHover={{ y: -4, transition: { duration: 0.18 } }} whileTap={{ scale: 0.98 }}>
+            {group.links.map((link) => (
+              <Link className="module-card" key={link.href} href={link.href}>
                 <span className="module-icon"><Icon name={link.icon} /></span>
                 <strong>{link.label}</strong>
                 <p>{DESCRIPTIONS[link.href]}</p>
                 <span className="module-open">Open <Icon name="arrow" /></span>
-              </motion.a>
+              </Link>
             ))}
           </div>
         </section>

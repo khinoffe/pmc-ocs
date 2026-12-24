@@ -1,9 +1,7 @@
 "use client";
 import { Icon } from "../../../components/icon";
-import { PortalNav } from "../../../components/portal-nav";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { BrandMarks } from "../../../components/brand";
 import { CatalogAssign } from "../../../components/catalog-assign";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
@@ -76,7 +74,6 @@ export default function AcademicsPage() {
   }
 
   return <main className="site-shell staff-page">
-    <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ACADEMIC MANAGEMENT</small></span></a><PortalNav area="staff" /></nav>
     <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> ACADEMIC ADMINISTRATION</div><h1>Academic<br/><em>programs.</em></h1><p className="hero-description">Organize OCS programs into training phases and subjects, then assign eligible instructors.</p></div><div className="queue-count"><span>ACTIVE PROGRAMS</span><strong>{programs.length.toString().padStart(2, "0")}</strong><small>Programs in the academic catalog</small></div></section>
     {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="form-success" role="status">{notice}</p>}
     <section className="personnel-panel">

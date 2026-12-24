@@ -1,9 +1,7 @@
 "use client";
 import { Icon } from "../../../components/icon";
-import { PortalNav } from "../../../components/portal-nav";
 
 import { useCallback, useEffect, useState } from "react";
-import { BrandMarks } from "../../../components/brand";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 type Requirement = { id: string; code: string; title: string; description: string | null; isRequired: boolean };
@@ -118,7 +116,6 @@ export default function CandidateDegreeApplicationsPage() {
     application.targetProgram.id === program.id && ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "FOR_CORRECTION"].includes(application.status)));
   return (
     <main className="site-shell staff-page">
-      <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>ACADEMIC ADMISSIONS</small></span></a><PortalNav area="candidate" /></nav>
       <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> CANDIDATE SELF-SERVICE</div><h1>Degree program<br /><em>applications.</em></h1><p className="hero-description">Apply for an eligible program, upload its admission requirements, and monitor each registrar decision from your account.</p></div><div className="queue-count"><span>MY APPLICATIONS</span><strong>{applications.length.toString().padStart(2, "0")}</strong><small>Degree progression records</small></div></section>
       {error && <p className="form-error" role="alert">{error}</p>}{notice && <p className="form-subtitle" role="status">{notice}</p>}
       {!ready ? <p className="form-subtitle">Loading degree catalog…</p> : !authorized ? <section className="login-card queue-empty"><h2>Candidate sign-in required.</h2><p className="form-subtitle">{error || "Sign in to manage your academic applications."}</p><a className="submit-button button-link" href="/">Return to portal <Icon name="arrow" /></a></section> : <>

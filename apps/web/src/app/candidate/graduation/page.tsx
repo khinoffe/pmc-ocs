@@ -1,15 +1,12 @@
 "use client";
-import { PortalNav } from "../../../components/portal-nav";
 
 import { useEffect, useState } from "react";
-import { BrandMarks } from "../../../components/brand";
 const API=process.env.NEXT_PUBLIC_API_URL??"http://localhost:4000/api/v1";
 type RecordData={cadetNumber:string;status:string;user:{robloxUsername:string|null;displayName:string};application:{course:string;program:string};batch:{name:string}|null;completionClearances:{area:string;status:string;notes:string;reviewedAt:string}[];graduationRecord:{graduationNo:string;graduationDate:string;courseCode:string;programCode:string;batchSnapshot:string|null;honors:string|null;status:string;commissioning:{commissioningNo:string;rankName:string;unitName:string;positionName:string;commissionedAt:string}|null}|null};
 export default function CandidateGraduationPage(){
  const [record,setRecord]=useState<RecordData|null>(null);const [error,setError]=useState("");const [loading,setLoading]=useState(true);
  useEffect(()=>{fetch(API+"/graduation/me",{credentials:"include"}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message??"Unable to retrieve graduation record.");return d as RecordData;}).then(setRecord).catch(e=>setError(e instanceof Error?e.message:"Unable to retrieve record.")).finally(()=>setLoading(false));},[]);
  return <main className="site-shell staff-page">
-  <nav className="topbar"><a className="brand" href="/"><BrandMarks /><span><strong>OFFICER CANDIDATE SCHOOL</strong><small>CADET SELF-SERVICE</small></span></a><PortalNav area="candidate" /></nav>
   <section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> ACADEMIC SERVICES</div><h1>Graduation &<br/><em>commissioning.</em></h1><p className="hero-description">View your completion clearance status and official graduation or commissioning records.</p></div><div className="queue-count"><span>CADET STATUS</span><strong>{record?.status??"—"}</strong><small>{record?.cadetNumber??"Cadet record"}</small></div></section>
   {loading&&<p className="form-subtitle">Loading your record…</p>}{error&&<p className="form-error" role="alert">{error}</p>}
   {record&&<>
