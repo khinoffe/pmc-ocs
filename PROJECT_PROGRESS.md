@@ -19,6 +19,12 @@
 - Added a Decided view, next-step text for applicants, a load-error message, and an end-to-end test (draft to approval).
 - Files: degree service and controller, degree pages, `lib/next-step.ts`, `degree.integration.test.ts`, CI workflow. No schema change.
 
+## Applicant lifecycle and examinations (2026-12-24)
+- Applicants now see their own OCS application, status and next step on the candidate dashboard. Before, no page read `/applications/mine`.
+- An exam attempt survives a reload: answers are saved as chosen, the same attempt resumes with the original deadline, and the countdown uses server time. No schema change.
+- Staff queue checked: it already lists every status, so decided applications stay findable.
+- Open gaps, not changed: applicants cannot edit an application marked for correction; results show as soon as the exam is submitted (no release step); an attempt that runs out of time scores nothing and the application stays FOR_EXAMINATION until staff act.
+
 ## Remaining (roadmap order)
 1. Sign-in-based browser verification of every function, per role (Batches 1–2).
 2. Identity fields: rank, title, position, classification (Batch 3; needs a proposed migration).
@@ -32,4 +38,4 @@
 - Signed-in testing needs test accounts per role on staging.
 
 ## Next action
-Batch 5 remainder: check the recruitment application queue (`/applications`) the same way, including screening handoff and its decided states. Then Batch 6 examinations.
+Batch 6 remainder: decide with the owner on result release and time-out handling; applicant correction and resubmission. Then Batch 7 (academic and cadet records).
