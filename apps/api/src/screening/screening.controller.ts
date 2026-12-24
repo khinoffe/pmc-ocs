@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from "@nestjs/common";
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsDateString, IsInt, IsNumber, IsObject, IsOptional, IsString, Max, MaxLength, Min, MinLength } from "class-validator";
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsInt, IsNumber, IsObject, IsOptional, IsString, Max, MaxLength, Min, MinLength } from "class-validator";
 import { AuthenticatedUser, CurrentUser } from "../auth/decorators/current-user.decorator";
 import { RequirePermissions } from "../auth/decorators/require-permissions.decorator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
@@ -8,7 +8,7 @@ import { ScreeningService } from "./screening.service";
 
 class CriterionDto { @IsString() @MinLength(2) @MaxLength(120) name!:string; @IsOptional() @IsString() @MaxLength(1000) description?:string; @IsNumber() @Min(0.01) weight!:number; }
 class ScoreDto { @IsString() criterionId!:string; @IsNumber() @Min(0) @Max(100) score!:number; @IsOptional() @IsString() @MaxLength(2000) notes?:string; }
-class ExamDto { @IsString() cycleId!:string; @IsString() @MinLength(3) title!:string; @IsOptional() @IsString() instructions?:string; @IsInt() @Min(1) durationMinutes!:number; @IsInt() @Min(1) totalPoints!:number; @IsInt() @Min(0) passingPoints!:number; @IsOptional() @IsDateString() opensAt?:string; @IsOptional() @IsDateString() closesAt?:string; }
+class ExamDto { @IsString() cycleId!:string; @IsString() @MinLength(3) title!:string; @IsOptional() @IsString() instructions?:string; @IsInt() @Min(1) durationMinutes!:number; @IsInt() @Min(1) totalPoints!:number; @IsInt() @Min(0) passingPoints!:number; @IsOptional() @IsDateString() opensAt?:string; @IsOptional() @IsDateString() closesAt?:string; @IsOptional() @IsBoolean() holdResults?:boolean; }
 class QuestionDto { @IsString() @MinLength(5) prompt!:string; @IsArray() @ArrayMinSize(2) @ArrayMaxSize(8) @IsString({each:true}) options!:string[]; @IsInt() @Min(0) correctOptionIndex!:number; @IsInt() @Min(1) points!:number; @IsInt() @Min(0) position!:number; }
 class InterviewDto { @IsString() applicationId!:string; @IsString() interviewerId!:string; @IsDateString() scheduledAt!:string; @IsOptional() @IsInt() @Min(5) durationMinutes?:number; }
 class EvaluationDto { @IsInt() @Min(0) @Max(100) score!:number; @IsString() @MinLength(2) recommendation!:string; @IsOptional() @IsString() strengths?:string; @IsOptional() @IsString() concerns?:string; @IsOptional() @IsString() comments?:string; }
@@ -19,6 +19,8 @@ class SubmitDto { @IsObject() answers!:Record<string,number>; }
 export class ScreeningController {
  constructor(private readonly service:ScreeningService){}
  @Get("candidate/exams") @UseGuards(JwtAuthGuard) candidateExams(@CurrentUser() user:AuthenticatedUser){return this.service.candidateExams(user.id);}
+ @Get("candidate/results") @UseGuards(JwtAuthGuard) candidateResults(@CurrentUser() user:AuthenticatedUser){return this.service.candidateResults(user.id);}
+ @Post("exams/:id/release") @UseGuards(JwtAuthGuard,PermissionGuard) @RequirePermissions("exams.manage") release(@Param("id") id:string,@CurrentUser() user:AuthenticatedUser){return this.service.release(id,user.id);}
  @Get("cycles/:id/criteria") @UseGuards(JwtAuthGuard,PermissionGuard) @RequirePermissions("applications.read") criteria(@Param("id") id:string){return this.service.criteria(id);}
  @Post("cycles/:id/criteria") @UseGuards(JwtAuthGuard,PermissionGuard) @RequirePermissions("screening.manage") addCriterion(@Param("id") id:string,@Body() dto:CriterionDto){return this.service.addCriterion(id,dto);}
  @Post("applications/:id/scores") @UseGuards(JwtAuthGuard,PermissionGuard) @RequirePermissions("screening.manage") score(@Param("id") id:string,@CurrentUser() user:AuthenticatedUser,@Body() dto:ScoreDto){return this.service.score(id,user.id,dto);}

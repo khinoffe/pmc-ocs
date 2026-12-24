@@ -13,6 +13,7 @@
 | 2026-12-24 | Returned application: note shown to applicant, owner-only edit, blocked unless returned, resubmit (real API and Postgres in CI) | each step as described | Pass |
 | 2026-12-24 | Grading: roster lists enrolled candidates only; refuses unenrolled, over-maximum and candidate accounts; score reaches the transcript (real API and Postgres in CI) | each step as described | Pass |
 | 2026-12-24 | Cadet registry: create batch, enrol accepted applicant once, refuse candidate accounts and manual graduation, change status (real API and Postgres in CI) | each step as described | Pass |
+| 2026-12-24 | Held exam: time runs out, saved answer graded, late answers ignored, score hidden, release once by staff only, result then visible (real API and Postgres in CI) | each step as described | PENDING |
 
 ## Not tested
 - Signed-in use of each function on staging, per role.

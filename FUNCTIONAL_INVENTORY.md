@@ -36,7 +36,7 @@ No page is marked "fully verified": that needs a signed-in browser pass with eac
 | `/candidate/cor` | `/degree/enrollments/mine` | C |
 | `/candidate/degree-applications` | `/auth/me`, `/degree/applications`, `/degree/applications/:id/documents`, `/degree/applications/:id/submit`, `/degree/applications/documents/:id/download`, `/degree/applications/mine`, `/degree/catalog` | C |
 | `/candidate/discipline` | `/discipline/cases` | C |
-| `/candidate/exams` | `/screening/attempts/:id/answers`, `/screening/attempts/:id/submit`, `/screening/candidate/exams`, `/screening/exams/:id/applications/:id/start` | C |
+| `/candidate/exams` | `/screening/attempts/:id/answers`, `/screening/attempts/:id/submit`, `/screening/candidate/exams`, `/screening/candidate/results`, `/screening/exams/:id/applications/:id/start` | C |
 | `/candidate/graduation` | `/graduation/me` | C |
 | `/candidate` | `/applications/mine`, `/applications/mine/:code`, `/auth/me`, `/auth/refresh`, `/degree/applications/mine` | C |
 | `/candidate/transcript` | `/auth/me`, `/degree/enrollments/:id/transcript`, `/degree/enrollments/mine` | C |
@@ -61,7 +61,7 @@ No page is marked "fully verified": that needs a signed-in browser pass with eac
 | `/staff` | — | S |
 | `/staff/personnel` | `/organization/positions`, `/organization/ranks`, `/organization/units`, `/personnel`, `/personnel${term.trim() `, `/personnel/:id` | C |
 | `/staff/recruitment` | — | C |
-| `/staff/screening` | `/applications`, `/public/recruitment-cycles`, `/screening/applications/:id/scores`, `/screening/cycles/:id/criteria`, `/screening/cycles/:id/exams`, `/screening/decisions`, `/screening/exams`, `/screening/exams/:id/publish`, `/screening/exams/:id/questions`, `/screening/interviews`, `/screening/interviews/:id/evaluation` | C |
+| `/staff/screening` | `/applications`, `/public/recruitment-cycles`, `/screening/applications/:id/scores`, `/screening/cycles/:id/criteria`, `/screening/cycles/:id/exams`, `/screening/decisions`, `/screening/exams`, `/screening/exams/:id/publish`, `/screening/exams/:id/release`, `/screening/exams/:id/questions`, `/screening/interviews`, `/screening/interviews/:id/evaluation` | C |
 | `/staff/grading` | `/academics/programs`, `/academics/phases/:id/subjects`, `/academics/subjects/:id/assessments`, `/academics/assessments/:id/roster`, `/academics/assessments/:id/grades` | C |
 | `/staff/cadets` | `/applications`, `/cadets`, `/cadets/batches`, `/cadets/enroll`, `/cadets/:id/status` | C |
 | `/staff/search` | `/search` | C |

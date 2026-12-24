@@ -90,6 +90,32 @@ test("an applicant can follow an application and resume the entrance exam", { sk
     assert.equal((await call(startPath, candidate, undefined, "POST")).status, 404);
     assert.equal((await call(answersPath, candidate, { answers: { [questionId]: 0 } })).status, 409);
     assert.equal((await call(`/applications?status=PASSED&search=${code}`, staff)).data.data.length, 1);
+
+    // A held exam that runs out of time: saved answers are graded, and nothing shows until release.
+    const late = await account("OFFICER_CANDIDATE");
+    const second = await call("/applications", late, { declaredAge: 18, currentRank: "Private", currentUnit: "CI Unit", currentPosition: "Member", course: "CI course", program: "CI program" });
+    assert.equal(second.status, 201, JSON.stringify(second.data));
+    const lateRow = (await call(`/applications?search=${second.data.trackingCode}`, staff)).data.data[0];
+    for (const status of ["UNDER_REVIEW", "FOR_EXAMINATION"]) await call(`/applications/${lateRow.id}/status`, staff, { status }, "PATCH");
+    const held = await call("/screening/exams", staff, { cycleId, title: "CI held exam", durationMinutes: 30, totalPoints: 2, passingPoints: 1, holdResults: true });
+    assert.equal(held.status, 201, JSON.stringify(held.data));
+    await call(`/screening/exams/${held.data.id}/questions`, staff, { prompt: "Disposable question", options: ["a", "b"], correctOptionIndex: 1, points: 2, position: 0 });
+    await call(`/screening/exams/${held.data.id}/publish`, staff, undefined, "POST");
+    const running = await call(`/screening/exams/${held.data.id}/applications/${lateRow.id}/start`, late, undefined, "POST");
+    assert.equal(running.status, 201, JSON.stringify(running.data));
+    const lateQuestion = running.data.questions[0].id;
+    assert.equal((await call(`/screening/attempts/${running.data.id}/answers`, late, { answers: { [lateQuestion]: 1 } })).status, 201);
+    await prisma.examAttempt.update({ where: { id: running.data.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    const timedOut = await call(`/screening/attempts/${running.data.id}/submit`, late, { answers: { [lateQuestion]: 0 } });
+    assert.deepEqual([timedOut.status, timedOut.data.status, timedOut.data.held, timedOut.data.score], [201, "EXPIRED", true, undefined]);
+    const hidden = (await call("/screening/candidate/results", late)).data[0];
+    assert.deepEqual([hidden.held, hidden.score, hidden.passed], [true, null, null]);
+    assert.equal((await call(`/screening/exams/${held.data.id}/release`, late, undefined, "POST")).status, 403);
+    assert.equal((await call(`/screening/exams/${held.data.id}/release`, staff, undefined, "POST")).data.released, 1);
+    assert.equal((await call(`/screening/exams/${held.data.id}/release`, staff, undefined, "POST")).data.released, 0);
+    const shown = (await call("/screening/candidate/results", late)).data[0];
+    assert.deepEqual([shown.held, shown.score, shown.passed], [false, 2, true], "the answer saved in time counts");
+    assert.equal((await call("/applications/mine", late)).data[0].status, "PASSED");
   } finally {
     if (cycleId) {
       await prisma.examAttempt.deleteMany({ where: { exam: { cycleId } } });

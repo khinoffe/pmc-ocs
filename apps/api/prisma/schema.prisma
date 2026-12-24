@@ -493,6 +493,7 @@ model EntranceExam {
  durationMinutes Int
  totalPoints Int
  passingPoints Int
+ holdResults Boolean @default(false)
  status ExamStatus @default(DRAFT)
  opensAt DateTime?
  closesAt DateTime?
