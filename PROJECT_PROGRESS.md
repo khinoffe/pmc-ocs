@@ -70,6 +70,12 @@
 - The design reference site (settigation.com) could not be fetched.
 - Not done: attendance, recent grades and upcoming-session cards.
 
+## Signed-in browser checks (Batch 15, 2026-12-24)
+- CI now signs in through the real web app as candidate, super administrator, recruitment officer, instructor and disciplinary officer, with disposable accounts and an empty database.
+- Every menu page passed at 1280 and 390 px: no script errors, failed requests, error messages or horizontal overflow. Direct access to pages outside a role was refused.
+- Found and fixed: focus did not move into the phone menu when it opened.
+- Not covered: filling in forms and completing workflows by clicking, pages with data in them, graduate-only pages, real phones, screen readers, email delivery.
+
 ## Remaining (roadmap order)
 1. Sign-in-based browser verification of every function, per role (Batches 1–2).
 2. Identity fields: rank, title, position, classification (Batch 3; needs a proposed migration).
@@ -83,4 +89,4 @@
 - Signed-in testing needs test accounts per role on staging.
 
 ## Next action
-Batch 15 (full QA): signed-in browser checks on staging with a test account per role. Batch 16 (production readiness) needs explicit approval before any production step.
+Batch 16 (production readiness). Any production step needs explicit approval.

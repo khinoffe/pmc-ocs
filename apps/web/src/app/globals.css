@@ -562,7 +562,7 @@ html{scrollbar-gutter:stable}
 @media(max-width:1099px){
   .portal-top{display:flex;position:sticky;top:0;z-index:30;justify-content:center;padding:10px 16px;background:#f6f2e9;border-bottom:1px solid rgba(56,20,28,.12)}
   .portal-side{width:min(320px,86vw);visibility:hidden;transform:translateX(-102%);transition:transform .2s ease,visibility .2s}
-  .portal-chrome.is-open .portal-side{visibility:visible;transform:none}
+  .portal-chrome.is-open .portal-side{visibility:visible;transform:none;transition:transform .2s ease}
   .portal-collapse{display:none}
   .portal-close{display:flex}
   .portal-overlay{display:block;position:fixed;inset:0;z-index:35;background:rgba(10,18,32,.55)}

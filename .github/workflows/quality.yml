@@ -170,3 +170,14 @@ jobs:
 
       - name: Build web application
         run: pnpm build:web
+
+      - name: Install browser for signed-in checks
+        run: |
+          npm install --prefix /tmp/pw --no-save playwright@1
+          /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Run signed-in browser checks
+        run: pnpm --filter @pmc-ocs/api exec tsx test/e2e/smoke.ts
+        env:
+          PLAYWRIGHT_DIR: /tmp/pw
+          NODE_ENV: development
