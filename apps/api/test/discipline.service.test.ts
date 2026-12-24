@@ -89,7 +89,7 @@ test("an assigned investigator cannot dismiss their own case", async () => {
 });
 
 test("authorized ODPA dismissal records a decision, status transition, and audit event", async () => {
-  const { service, calls } = makeService({ permissions: ["discipline.assign", "discipline.decide"] });
+  const { service, calls } = makeService({ permissions: ["discipline.assign", "discipline.decide"], record: { status: "FOR_DECISION" } });
   await service.dismiss("case-1", "Evidence does not support the allegation.", "odpa-decider");
   assert.ok(calls.some((call) => call.model === "disciplineDecision.create" && call.args.data.outcome === "DISMISSED"));
   assert.ok(calls.some((call) => call.model === "disciplineCase.update" && call.args.data.status === "DISMISSED"));
@@ -241,4 +241,17 @@ test("evidence retrieval is constrained to both the case and evidence identifier
   await service.downloadEvidence("case-1", "evidence-1", "investigator-1");
   const lookup = calls.find((call) => call.model === "disciplineEvidence.findFirst");
   assert.deepEqual(lookup?.args.where, { id: "evidence-1", caseId: "case-1" });
+});
+
+test("an officer cannot open a case assigned to someone else before it reaches decision", async () => {
+  const { service } = makeService({ permissions: ["discipline.assign", "discipline.decide", "discipline.close"] });
+  await assert.rejects(service.detail("case-1", "other-officer"), ForbiddenException);
+});
+
+test("a subject with oversight or command permission still sees only the notice", async () => {
+  const { service } = makeService({ permissions: ["discipline.oversight", "discipline.command.review"], record: { severity: "MAJOR" } });
+  const detail = await service.detail("case-1", "subject-1") as Record<string, unknown>;
+  assert.equal("events" in detail, false);
+  assert.equal("reporter" in detail, false);
+  await assert.rejects(service.downloadEvidence("case-1", "evidence-1", "subject-1"), ForbiddenException);
 });

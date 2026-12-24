@@ -118,6 +118,13 @@ test("Phase 11 authenticated case lifecycle works end to end with isolated test 
     const deniedDownload = await request(casePath + "/evidence/" + uploaded.data.id, subject);
     assert.equal(deniedDownload.response.status, 403);
 
+    assert.equal((await request(casePath, decider)).response.status, 403, "not assigned and not yet up for decision");
+    assert.equal((await request(casePath + "/evidence/" + uploaded.data.id, decider)).response.status, 403);
+    const found = await request<{ id: string }[]>(`/discipline/accounts?q=${encodeURIComponent(subject.user.robloxUsername!)}`, reporter);
+    assert.equal(found.data[0]?.id, subject.user.id);
+    assert.equal((await request(casePath + "/send-for-decision", decider, "POST")).response.status, 403);
+    assert.equal((await request(casePath + "/send-for-decision", investigator, "POST")).response.status, 201);
+    assert.equal((await request(casePath, decider)).response.status, 200);
     const decided = await request(casePath + "/decision", decider, "POST", {
       outcome: "Written warning",
       rationale: "Disposable CI decision with a sufficient written rationale.",

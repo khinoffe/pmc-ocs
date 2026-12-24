@@ -35,7 +35,7 @@ No page is marked "fully verified": that needs a signed-in browser pass with eac
 | `/candidate/attendance` | `/attendance/me` | C |
 | `/candidate/cor` | `/degree/enrollments/mine` | C |
 | `/candidate/degree-applications` | `/auth/me`, `/degree/applications`, `/degree/applications/:id/documents`, `/degree/applications/:id/submit`, `/degree/applications/documents/:id/download`, `/degree/applications/mine`, `/degree/catalog` | C |
-| `/candidate/discipline` | `/discipline/cases` | C |
+| `/candidate/discipline` | `/discipline/cases`, `/discipline/cases/:id/appeals` | C |
 | `/candidate/exams` | `/screening/attempts/:id/answers`, `/screening/attempts/:id/submit`, `/screening/candidate/exams`, `/screening/candidate/results`, `/screening/exams/:id/applications/:id/start` | C |
 | `/candidate/graduation` | `/graduation/me` | C |
 | `/candidate` | `/applications/mine`, `/applications/mine/:code`, `/auth/me`, `/auth/refresh`, `/degree/applications/mine` | C |
@@ -54,7 +54,7 @@ No page is marked "fully verified": that needs a signed-in browser pass with eac
 | `/staff/degree-applications` | — | C |
 | `/staff/degree-transcripts` | `/auth/me`, `/degree/registrar/enrollments`, `/degree/registrar/enrollments/:id/transcript` | C |
 | `/staff/departments` | `/organization/units` | C |
-| `/staff/discipline` | `/discipline/cases`, `/discipline/hearings` | C |
+| `/staff/discipline` | `/discipline/accounts`, `/discipline/investigators`, `/discipline/cases`, `/discipline/cases/:id/send-for-decision`, `/discipline/hearings` | C |
 | `/staff/email` | `/auth/staff-invitations`, `/auth/staff-invitations/:id/:id`, `/email/history` | C |
 | `/staff/graduation` | `/graduation/cadets` | C |
 | `/staff/logistics` | `/logistics/items`, `/logistics/items/:id/movements` | C |
@@ -72,7 +72,7 @@ No page is marked "fully verified": that needs a signed-in browser pass with eac
 |---|---|
 | High Command dashboard | Not implemented. High Command accounts use the staff workspace. |
 | Position classification (Administrator / Manager / Employee), official titles | Not implemented as fields. Roles are function-based. |
-| Disciplinary records restricted to assigned cases | Not verified. Access is by `discipline.read` permission. |
+| Disciplinary records restricted to assigned cases | Enforced by assignment and case stage (unit and integration tests). |
 | Interoffice handoff records | Not implemented. |
 | Application drafts | Not verified. |
 | Staff application and approval before invitation | Not implemented. Administrators invite directly. |
