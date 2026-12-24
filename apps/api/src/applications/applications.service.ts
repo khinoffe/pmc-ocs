@@ -53,14 +53,44 @@ export class ApplicationsService {
   }
 
   async mine(applicantId: string) {
-    return this.prisma.application.findMany({
+    const rows = await this.prisma.application.findMany({
       where: { applicantId }, orderBy: { submittedAt: "desc" },
       select: {
         trackingCode: true, status: true, declaredAge: true, currentRank: true,
         currentUnit: true, currentPosition: true, course: true, program: true,
         submittedAt: true, updatedAt: true, recruitmentCycle: { select: { title: true } },
+        // Only the note attached to a return for correction is shown to the applicant.
+        reviews: { where: { action: "STATUS_CHANGED:FOR_CORRECTION" }, orderBy: { createdAt: "desc" }, take: 1, select: { notes: true } },
       },
     });
+    return rows.map(({ reviews, ...row }) => ({
+      ...row, correctionNote: row.status === "FOR_CORRECTION" ? reviews?.[0]?.notes ?? null : null,
+    }));
+  }
+
+  async resubmit(applicantId: string, trackingCode: string, dto: SubmitApplicationDto) {
+    const application = await this.prisma.application.findUnique({ where: { trackingCode: trackingCode.trim().toUpperCase() } });
+    if (!application || application.applicantId !== applicantId) throw new NotFoundException("Application not found.");
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const changed = await tx.application.updateMany({
+        where: { id: application.id, status: "FOR_CORRECTION" },
+        data: {
+          declaredAge: dto.declaredAge, currentRank: dto.currentRank.trim(), currentUnit: dto.currentUnit.trim(),
+          currentPosition: dto.currentPosition.trim(), course: dto.course.trim(), program: dto.program.trim(), status: "SUBMITTED",
+        },
+      });
+      if (changed.count !== 1) throw new ConflictException("Only an application returned for correction can be edited.");
+      await tx.applicationReview.create({ data: { applicationId: application.id, reviewerId: applicantId, action: "RESUBMITTED" } });
+      await tx.auditEvent.create({ data: { actorId: applicantId, action: "APPLICATION_RESUBMITTED", targetType: "Application", targetId: application.id } });
+      return { trackingCode: application.trackingCode, status: "SUBMITTED" as const };
+    });
+    await this.notifications?.notifyRoles(["ADMISSION_OFFICER", "RECRUITMENT_OFFICER"], {
+      type: NotificationType.APPLICATION_UPDATE,
+      title: "Application resubmitted",
+      message: "A corrected Officer Candidate School application is waiting for staff review.",
+      href: "/staff/applications",
+    });
+    return updated;
   }
 
   async track(trackingCode: string) {

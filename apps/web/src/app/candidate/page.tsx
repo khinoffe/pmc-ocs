@@ -95,7 +95,7 @@ export default function CandidateDashboardPage() {
       {listError && <p className="form-error" role="alert">Your applications could not be loaded. Reload the page to try again.</p>}
       {recruitment.length > 0 && <section className="candidate-applications" aria-label="My OCS application">
         <span className="form-kicker">MY OCS APPLICATION</span>
-        {recruitment.map((item) => <a className="candidate-application" key={item.trackingCode} href={item.status === "FOR_EXAMINATION" ? "/candidate/exams" : `/track?code=${item.trackingCode}`}>
+        {recruitment.map((item) => <a className="candidate-application" key={item.trackingCode} href={item.status === "FOR_EXAMINATION" ? "/candidate/exams" : item.status === "FOR_CORRECTION" ? "/apply" : `/track?code=${item.trackingCode}`}>
           <span><strong>{item.trackingCode}</strong><small>Submitted {new Date(item.submittedAt).toLocaleDateString()}</small><small>{recruitmentNextStep(item.status)}</small></span>
           <span className="status-pill">{item.status.replaceAll("_", " ")}</span>
         </a>)}

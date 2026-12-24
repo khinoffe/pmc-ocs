@@ -38,7 +38,7 @@ No page is marked "fully verified": that needs a signed-in browser pass with eac
 | `/candidate/discipline` | `/discipline/cases` | C |
 | `/candidate/exams` | `/screening/attempts/:id/answers`, `/screening/attempts/:id/submit`, `/screening/candidate/exams`, `/screening/exams/:id/applications/:id/start` | C |
 | `/candidate/graduation` | `/graduation/me` | C |
-| `/candidate` | `/applications/mine`, `/auth/me`, `/auth/refresh`, `/degree/applications/mine` | C |
+| `/candidate` | `/applications/mine`, `/applications/mine/:code`, `/auth/me`, `/auth/refresh`, `/degree/applications/mine` | C |
 | `/candidate/transcript` | `/auth/me`, `/degree/enrollments/:id/transcript`, `/degree/enrollments/mine` | C |
 
 ## Staff

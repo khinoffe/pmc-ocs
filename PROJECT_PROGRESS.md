@@ -23,7 +23,8 @@
 - Applicants now see their own OCS application, status and next step on the candidate dashboard. Before, no page read `/applications/mine`.
 - An exam attempt survives a reload: answers are saved as chosen, the same attempt resumes with the original deadline, and the countdown uses server time. No schema change.
 - Staff queue checked: it already lists every status, so decided applications stay findable.
-- Open gaps, not changed: applicants cannot edit an application marked for correction; results show as soon as the exam is submitted (no release step); an attempt that runs out of time scores nothing and the application stays FOR_EXAMINATION until staff act.
+- Applicants can now correct and resubmit a returned application on the Apply page. They see the note attached to the return (no other staff notes).
+- Open gaps, not changed: results show as soon as the exam is submitted (no release step); an attempt that runs out of time scores nothing and the application stays FOR_EXAMINATION until staff act.
 
 ## Remaining (roadmap order)
 1. Sign-in-based browser verification of every function, per role (Batches 1–2).
@@ -38,4 +39,4 @@
 - Signed-in testing needs test accounts per role on staging.
 
 ## Next action
-Batch 6 remainder: decide with the owner on result release and time-out handling; applicant correction and resubmission. Then Batch 7 (academic and cadet records).
+Batch 6 remainder: decide with the owner on result release and time-out handling, then Batch 7 (academic and cadet records).
