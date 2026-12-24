@@ -131,7 +131,7 @@ export class HandoffsService {
   }
 
   private audit(actorId: string, action: string, row: Row) {
-    return this.prisma.auditEvent.create({ data: { actorId, action, entityType: "OfficeHandoff", entityId: row.id, metadata: { reference: row.reference, from: row.fromOffice, to: row.toOffice } } });
+    return this.prisma.auditEvent.create({ data: { actorId, action, targetType: "OfficeHandoff", targetId: row.id, metadata: { reference: row.reference, from: row.fromOffice, to: row.toOffice } } });
   }
 
   // Notices name only the reference; details stay behind the permission check.
