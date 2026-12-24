@@ -93,10 +93,8 @@ test("an applicant can follow an application and resume the entrance exam", { sk
 
     // A held exam that runs out of time: saved answers are graded, and nothing shows until release.
     const late = await account("OFFICER_CANDIDATE");
-    const second = await call("/applications", late, { declaredAge: 18, currentRank: "Private", currentUnit: "CI Unit", currentPosition: "Member", course: "CI course", program: "CI program" });
-    assert.equal(second.status, 201, JSON.stringify(second.data));
-    const lateRow = (await call(`/applications?search=${second.data.trackingCode}`, staff)).data.data[0];
-    for (const status of ["UNDER_REVIEW", "FOR_EXAMINATION"]) await call(`/applications/${lateRow.id}/status`, staff, { status }, "PATCH");
+    // Created directly: submitting is rate limited and already covered above.
+    const lateRow = await prisma.application.create({ data: { trackingCode: `CI-${randomUUID().toUpperCase()}`, applicantId: userIds.at(-1)!, recruitmentCycleId: cycleId, declaredAge: 18, currentRank: "Private", currentUnit: "CI", currentPosition: "Member", course: "CI", program: "CI", status: "FOR_EXAMINATION" } });
     const held = await call("/screening/exams", staff, { cycleId, title: "CI held exam", durationMinutes: 30, totalPoints: 2, passingPoints: 1, holdResults: true });
     assert.equal(held.status, 201, JSON.stringify(held.data));
     await call(`/screening/exams/${held.data.id}/questions`, staff, { prompt: "Disposable question", options: ["a", "b"], correctOptionIndex: 1, points: 2, position: 0 });
