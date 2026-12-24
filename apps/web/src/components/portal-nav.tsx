@@ -21,6 +21,7 @@ export const STAFF_LINKS: { group: string; links: Item[] }[] = [
     link("/staff/recruitment", "Recruitment cycles", "calendar"),
     link("/staff/degree-applications", "Degree admissions", "cap"),
     link("/staff/cor", "Registration (COR)", "shield"),
+    link("/staff/cadets", "Cadet registry", "cap"),
     link("/staff/personnel", "Personnel", "people"),
     link("/staff/departments", "Offices", "building"),
     link("/staff/announcements", "Announcements", "megaphone"),

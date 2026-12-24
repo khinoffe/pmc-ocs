@@ -59,7 +59,10 @@ export class CadetsService {
     if (!statuses.includes(dto.status as typeof statuses[number])) throw new BadRequestException("Unsupported cadet status.");
     const existing = await this.prisma.cadetRecord.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException("Cadet record not found.");
-    const updated = await this.prisma.cadetRecord.update({ where: { id }, data: { status: dto.status as typeof statuses[number], notes: dto.notes?.trim() || null }, include: { user: { select: { id: true, displayName: true, robloxUsername: true } }, batch: true } });
+    // Graduation is recorded only through its clearances; a graduated record is not changed here.
+    if (dto.status === "GRADUATED") throw new ConflictException("Graduation is recorded from the Graduation page.");
+    if (existing.status === "GRADUATED") throw new ConflictException("A graduated cadet's status cannot be changed here.");
+    const updated = await this.prisma.cadetRecord.update({ where: { id }, data: { status: dto.status as typeof statuses[number], ...(dto.notes === undefined ? {} : { notes: dto.notes.trim() || null }) }, include: { user: { select: { id: true, displayName: true, robloxUsername: true } }, batch: true } });
     await this.prisma.auditEvent.create({ data: { actorId, action: "CADET_STATUS_UPDATED", targetType: "CadetRecord", targetId: id, metadata: { from: existing.status, to: dto.status, notes: dto.notes?.trim() || null } } });
     return updated;
   }

@@ -17,6 +17,7 @@ export const PAGE_ACCESS: Record<string, { office: OfficeCode; permission: strin
   "/staff/degree-applications": { office: "OPAA", permission: "registration.manage" },
   "/staff/cor": { office: "OPAA", permission: "cor.manage" },
   "/staff/logistics": { office: "OPAA", permission: "logistics.read" },
+  "/staff/cadets": { office: "OPAA", permission: "cadets.read" },
   "/staff/graduation": { office: "OPAA", permission: "cadets.read" },
   "/staff/alumni": { office: "OPAA", permission: "cadets.read" },
   "/staff/email": { office: "OPAA", permission: "settings.manage" },

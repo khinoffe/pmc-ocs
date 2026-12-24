@@ -30,7 +30,7 @@
 - Finding: the assessment and grading API had no staff screen. Added `/staff/grading` (OTAA, `grades.manage`).
 - A grade is now refused unless the candidate has an active enrollment in the subject's program. The audit entry keeps the previous score.
 - Open gaps: any account with `grades.manage` can grade any subject (no per-instructor scope); grades are visible to the candidate as soon as saved.
-- Finding, not yet fixed: cadet batches, cadet enrollment and cadet status have API endpoints but no screen, so graduation has no way to get cadet records from the site.
+- Added `/staff/cadets` (batches, enrol accepted applicants, status); before, these had no screen. Graduated status can no longer be set or changed by hand.
 
 ## Remaining (roadmap order)
 1. Sign-in-based browser verification of every function, per role (Batches 1–2).
@@ -45,4 +45,4 @@
 - Signed-in testing needs test accounts per role on staging.
 
 ## Next action
-Batch 7 remainder: cadet registry screen (batches, enrol accepted applicants, status). Waiting on the owner: exam result release and time-out handling.
+Batch 8 (personnel): audit `/staff/personnel` and its API; identity fields need a proposed migration. Waiting on the owner: exam result release and time-out handling.

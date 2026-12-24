@@ -75,3 +75,46 @@ test("a grade reaches the transcript of an enrolled candidate only", { skip: !en
     await prisma.$disconnect();
   }
 });
+
+test("an accepted applicant becomes a cadet, and graduation cannot be set by hand", { skip: !enabled }, async () => {
+  if (process.env.NODE_ENV === "production") throw new Error("Academic integration tests must never run against production.");
+  const prisma = new PrismaClient();
+  const base = process.env.API_BASE_URL!.replace(/\/$/, "") + "/api/v1";
+  const userIds: string[] = [];
+  let batchId = "";
+  async function account(roleKey: string) {
+    const suffix = randomUUID();
+    const user = await prisma.user.create({ data: { email: `cadet-${suffix}@example.test`, passwordHash: "!unset", displayName: `Cadet ${roleKey}`, status: "ACTIVE", roles: { create: { role: { connect: { key: roleKey } } } } } });
+    userIds.push(user.id);
+    const session = await prisma.session.create({ data: { userId: user.id, tokenHash: randomUUID(), expiresAt: new Date(Date.now() + 900_000) } });
+    const token = await new JwtService({ secret: process.env.JWT_ACCESS_SECRET ?? "" }).signAsync({ sub: user.id, sid: session.id, roles: [roleKey] }, { expiresIn: 900, issuer: "pmc-ocs-api", audience: "pmc-ocs-web" });
+    return { id: user.id, headers: { Authorization: `Bearer ${token}` } };
+  }
+  async function call(path: string, headers: Record<string, string>, body?: unknown, method = body === undefined ? "GET" : "POST") {
+    const response = await fetch(base + path, { method, headers: { ...headers, "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return { status: response.status, data: await response.json().catch(() => null) as any };
+  }
+  try {
+    const applicant = await account("OFFICER_CANDIDATE");
+    const staff = await account("SUPER_ADMIN");
+    const application = await prisma.application.create({ data: { trackingCode: `CI-${randomUUID().toUpperCase()}`, applicantId: applicant.id, declaredAge: 18, currentRank: "Private", currentUnit: "CI", currentPosition: "Member", course: "CI", program: "CI", status: "ACCEPTED" } });
+    const batch = await call("/cadets/batches", staff.headers, { code: `CI-${randomUUID().slice(0, 8)}`, name: "Disposable CI batch" });
+    assert.equal(batch.status, 201, JSON.stringify(batch.data));
+    batchId = batch.data.id;
+    assert.equal((await call("/cadets/enroll", applicant.headers, { applicationId: application.id })).status, 403);
+    const cadet = await call("/cadets/enroll", staff.headers, { applicationId: application.id, batchId });
+    assert.equal(cadet.status, 201, JSON.stringify(cadet.data));
+    assert.equal((await call("/cadets/enroll", staff.headers, { applicationId: application.id })).status, 409);
+    const statusPath = `/cadets/${cadet.data.id}/status`;
+    assert.equal((await call(statusPath, staff.headers, { status: "GRADUATED" }, "PATCH")).status, 409);
+    assert.equal((await call(statusPath, staff.headers, { status: "ON_LEAVE" }, "PATCH")).status, 200);
+    assert.equal((await call("/cadets", staff.headers)).data.find((row: { id: string }) => row.id === cadet.data.id).status, "ON_LEAVE");
+  } finally {
+    await prisma.cadetRecord.deleteMany({ where: { userId: { in: userIds } } });
+    if (batchId) await prisma.cadetBatch.deleteMany({ where: { id: batchId } });
+    await prisma.application.deleteMany({ where: { applicantId: { in: userIds } } });
+    await prisma.userRole.deleteMany({ where: { userId: { in: userIds } } });
+    await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+    await prisma.$disconnect();
+  }
+});
