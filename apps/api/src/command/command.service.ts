@@ -982,6 +982,7 @@ export class CommandService {
                 reason: `Appointment revoked: ${reason}`,
                 initiatedByUserId: resolved.user.id,
                 initiatedByName: resolved.user.displayName,
+                initiatedByPosition: resolved.position?.officialTitle ?? "Command Authority",
                 approvedByUserId: resolved.user.id,
                 approvedByName: resolved.user.displayName,
                 timestamp: nowIso,
@@ -1067,8 +1068,8 @@ export class CommandService {
       proposedOfficeCode: input.proposedOfficeCode ?? officialPos.officeCode,
       appointmentClassification: input.appointmentClassification,
       justification: input.justification,
-      remarks: input.remarks,
-      saveAsDraft: input.saveAsDraft,
+      ...(input.remarks !== undefined ? { remarks: input.remarks } : {}),
+      ...(input.saveAsDraft !== undefined ? { saveAsDraft: input.saveAsDraft } : {}),
       previousAppointmentId: previous.id,
     });
   }
