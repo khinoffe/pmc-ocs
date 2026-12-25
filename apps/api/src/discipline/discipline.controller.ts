@@ -88,7 +88,6 @@ export class DisciplineController {
 
   @Get("cases/:id/evidence/:evidenceId")
   @RequirePermissions("discipline.read")
-  @RequireConfidentialDiscipline()
   async downloadEvidence(
     @Param("id") id: string,
     @Param("evidenceId") evidenceId: string,
