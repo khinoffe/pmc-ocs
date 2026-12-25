@@ -30,20 +30,21 @@ jobs:
           version: 10
           run_install: false
 
-      - name: Regenerate and validate lockfile
+      - name: Enable workspace linking and regenerate lockfile
         run: |
+          printf '\nlinkWorkspacePackages: true\n' >> pnpm-workspace.yaml
           pnpm install --lockfile-only
           pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Commit lockfile-only repair and remove temporary workflow
+      - name: Commit package-manager configuration and lockfile repair
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git rm .github/workflows/repair-pnpm-lockfile.yml
-          git add pnpm-lock.yaml
+          git add pnpm-workspace.yaml pnpm-lock.yaml
           if git diff --cached --quiet; then
-            echo "No lockfile changes were produced."
+            echo "No package-manager changes were produced."
             exit 1
           fi
-          git commit -m "fix(deps): synchronize pnpm lockfile"
+          git commit -m "fix(deps): sync pnpm workspace and lockfile"
           git push origin HEAD:main
