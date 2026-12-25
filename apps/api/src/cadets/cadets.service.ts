@@ -502,11 +502,11 @@ export class CadetsService {
           heading: "Cadet Strength Summary",
           rows: [
             { label: "Total Registered Cadets", value: cadets.length },
-            { label: "Active Cadets", value: statusCounts.ACTIVE },
-            { label: "On Leave", value: statusCounts.ON_LEAVE },
-            { label: "Suspended", value: statusCounts.SUSPENDED },
-            { label: "Graduated", value: statusCounts.GRADUATED },
-            { label: "Dismissed", value: statusCounts.DISMISSED },
+            { label: "Active Cadets", value: statusCounts.ACTIVE ?? 0 },
+            { label: "On Leave", value: statusCounts.ON_LEAVE ?? 0 },
+            { label: "Suspended", value: statusCounts.SUSPENDED ?? 0 },
+            { label: "Graduated", value: statusCounts.GRADUATED ?? 0 },
+            { label: "Dismissed", value: statusCounts.DISMISSED ?? 0 },
           ],
         },
         {
