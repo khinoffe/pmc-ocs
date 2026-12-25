@@ -979,7 +979,7 @@ export class CommandService {
                 personnelId: personnel.id,
                 userId: target.targetUserId,
                 previousStatus: prevStatus,
-                newStatus: "REVOKED",
+                newStatus: "REVOKED" as PersonnelLifecycleStatus,
                 reason: `Appointment revoked: ${reason}`,
                 initiatedByUserId: resolved.user.id,
                 initiatedByName: resolved.user.displayName,
