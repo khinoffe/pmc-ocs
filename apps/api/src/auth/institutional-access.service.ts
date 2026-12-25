@@ -80,7 +80,6 @@ export class InstitutionalAccessService {
       create: {
         key: GOVERNANCE_SETTING_KEYS.OIC_DELEGATION,
         value: delegation as never,
-        updatedById: actorId,
       },
     });
     return delegation;
@@ -114,7 +113,6 @@ export class InstitutionalAccessService {
       create: {
         key: GOVERNANCE_SETTING_KEYS.PERMISSION_OVERRIDES,
         value: next as never,
-        updatedById: actorId,
       },
     });
     return next[userId]!;
@@ -134,7 +132,6 @@ export class InstitutionalAccessService {
       create: {
         key: GOVERNANCE_SETTING_KEYS.COMMAND_DIRECTIVES,
         value: directives as never,
-        updatedById: actorId,
       },
     });
     return directives;
@@ -157,7 +154,6 @@ export class InstitutionalAccessService {
       create: {
         key: GOVERNANCE_SETTING_KEYS.STAFF_APPOINTMENTS,
         value: appointments as never,
-        updatedById: actorId,
       },
     });
     return appointments;
