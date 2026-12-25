@@ -357,7 +357,7 @@ export class InstitutionalAccessService {
       (unitCode === "OPAA" || unitCode === "OTAA" || unitCode === "ODPA" ? unitCode : null);
 
     const isGraduate = user.cadetRecord?.graduationRecord?.status === "ISSUED";
-    const isCadet = Boolean(user.cadetRecord && user.cadetRecord.status !== "DROPPED" && !isGraduate);
+    const isCadet = Boolean(user.cadetRecord && user.cadetRecord.status !== "DISMISSED" && !isGraduate);
     const latestApplication = user.applications[0] ?? null;
     const isApplicant =
       Boolean(latestApplication && !isCadet && !isGraduate) ||
