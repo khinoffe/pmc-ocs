@@ -1,0 +1,39 @@
+name: One-time pnpm workspace repair
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  repair:
+    if: contains(github.event.head_commit.message, 'ci: run pnpm workspace repair')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+          run_install: false
+      - name: Link local workspace packages and regenerate lockfile
+        run: |
+          grep -q '^linkWorkspacePackages:' pnpm-workspace.yaml || printf '\nlinkWorkspacePackages: true\n' >> pnpm-workspace.yaml
+          pnpm install --lockfile-only
+          pnpm install --frozen-lockfile --ignore-scripts
+      - name: Commit verified repair and remove temporary workflows
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/repair-pnpm-lockfile.yml .github/workflows/repair-workspace.yml
+          git add pnpm-workspace.yaml pnpm-lock.yaml
+          git diff --cached --quiet && { echo "No changes generated"; exit 1; }
+          git commit -m "fix(deps): sync pnpm workspace and lockfile"
+          git push origin HEAD:main
