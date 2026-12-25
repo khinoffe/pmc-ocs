@@ -91,7 +91,7 @@ test("an accepted applicant becomes a cadet, and graduation cannot be set by han
     return { id: user.id, headers: { Authorization: `Bearer ${token}` } };
   }
   async function call(path: string, headers: Record<string, string>, body?: unknown, method = body === undefined ? "GET" : "POST") {
-    const response = await fetch(base + path, { method, headers: { ...headers, "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const response = await fetch(base + path, { method, headers: { origin: process.env.WEB_ORIGIN ?? "http://localhost:3000", ...headers, "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
     return { status: response.status, data: await response.json().catch(() => null) as any };
   }
   try {
