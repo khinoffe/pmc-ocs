@@ -328,7 +328,6 @@ export class InstitutionalAccessService {
       : [
           ...new Set(
             user.roles
-              .filter((item) => item.role.key !== "OFFICER_CANDIDATE")
               .flatMap((item) => (item.role.permissions ?? []).map((grant) => grant.permission.key)),
           ),
         ];
