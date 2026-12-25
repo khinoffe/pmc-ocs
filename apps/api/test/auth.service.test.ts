@@ -271,7 +271,43 @@ function createAuthHarness() {
     sendStaffInvitation: async () => false,
   };
 
-  const service = new AuthService(prisma, jwt, mailer);
+  const access: any = {
+    resolveUserContext: async (userId: string) => {
+      const user = users.get(userId);
+      const roleKeys = user?.roles ?? [];
+      return {
+        subject: {
+          userId,
+          status: user?.status ?? "ACTIVE",
+          roles: roleKeys,
+          rolePermissions: [],
+        },
+        user: user ? { id: user.id, displayName: user.displayName, email: user.email } : { id: userId, displayName: "Test User", email: "" },
+        roles: roleKeys.map((key) => ({ key, name: key })),
+        effectivePermissions: [],
+        deniedPermissions: [],
+        dashboards: [],
+        defaultDashboard: null,
+        position: null,
+        officeCode: null,
+        personnelStatus: null,
+        oicDelegation: null,
+        isActingOic: false,
+        isCadet: false,
+        isApplicant: false,
+        isGraduate: false,
+        applicantStage: null,
+        unreadNotifications: 0,
+      };
+    },
+    getAppointmentRecords: async () => [],
+    getPermissionOverridesMap: async () => ({}),
+    getPersonnelLifecycleMap: async () => ({}),
+    saveAppointmentRecords: async () => {},
+    savePermissionOverride: async () => {},
+    savePersonnelLifecycleProfile: async () => {},
+  };
+  const service = new AuthService(prisma, jwt, mailer, access);
   return { service, users, sessions, auditEvents };
 }
 
@@ -419,15 +455,15 @@ test("PermissionGuard enforces required permissions and rejects unauthorized use
   const reflector: any = {
     getAllAndOverride: () => ["roles.manage"],
   };
-  const prismaAllow: any = {
-    userRole: {
-      findMany: async () => [{ role: { permissions: [{ permission: { key: "roles.manage" } }] } }],
-    },
+  const accessAllow: any = {
+    resolveUserContext: async () => ({
+      subject: { userId: "user-1", status: "ACTIVE", roles: [], rolePermissions: ["roles.manage"] },
+    }),
   };
-  const prismaDeny: any = {
-    userRole: {
-      findMany: async () => [{ role: { permissions: [{ permission: { key: "applications.read" } }] } }],
-    },
+  const accessDeny: any = {
+    resolveUserContext: async () => ({
+      subject: { userId: "user-1", status: "ACTIVE", roles: [], rolePermissions: ["applications.read"] },
+    }),
   };
   const ctx: any = {
     getHandler: () => ({}),
@@ -435,9 +471,9 @@ test("PermissionGuard enforces required permissions and rejects unauthorized use
     switchToHttp: () => ({ getRequest: () => ({ user: { id: "user-1" } }) }),
   };
 
-  assert.equal(await new PermissionGuard(reflector, prismaAllow).canActivate(ctx), true);
+  assert.equal(await new PermissionGuard(reflector, accessAllow).canActivate(ctx), true);
   await assert.rejects(
-    new PermissionGuard(reflector, prismaDeny).canActivate(ctx),
+    new PermissionGuard(reflector, accessDeny).canActivate(ctx),
     (err: unknown) => err instanceof ForbiddenException,
   );
 });
