@@ -85,14 +85,23 @@ async function main() {
       await page.fill("#identifier", email);
       await page.fill("#password", password);
       await page.click("button[type=submit]");
-      const home = role === "OFFICER_CANDIDATE" ? "/candidate" : "/staff";
+      const home = role === "OFFICER_CANDIDATE" ? "/applicant" : "/staff";
       await page.waitForURL(new RegExp(`${home}/?$`), { timeout: 20_000 });
       where = home;
-      await page.waitForSelector(".portal-side a", { timeout: 20_000 });
+      if (role === "OFFICER_CANDIDATE") {
+        await page.waitForSelector("h1", { timeout: 20_000 });
+      } else {
+        await page.waitForSelector(".portal-side a", { timeout: 20_000 });
+      }
       await page.waitForLoadState("networkidle");
 
-      const offered: string[] = await page.$$eval(".portal-side nav a", (links: any[]) => links.map((link) => link.getAttribute("href")));
-      const routes = [...new Set(offered)].filter((href) => href.startsWith("/staff") || href.startsWith("/candidate") || href === "/notifications");
+      const offered: string[] = role === "OFFICER_CANDIDATE"
+        ? await page.$eval("a[href]", (links: any[]) => links.map((link) => link.getAttribute("href")))
+        : await page.$eval(".portal-side nav a", (links: any[]) => links.map((link) => link.getAttribute("href")));
+      const routes = [...new Set(offered)].filter((href) =>
+        href.startsWith("/staff") || href.startsWith("/candidate") || href.startsWith("/applicant") ||
+        href === "/apply" || href === "/track" || href === "/notifications"
+      );
       console.log(`E2E ${role} is offered: ${routes.join(" ")}`);
 
       for (const route of routes) {
@@ -117,17 +126,18 @@ async function main() {
         }
       }
 
-      // The phone menu opens and closes from the keyboard.
-      await open(home);
-      await page.setViewportSize({ width: 390, height: 800 });
-      await page.click(".portal-bottom button");
-      const opened = await page.waitForSelector(".portal-close", { state: "visible", timeout: 3_000 }).then(() => true, () => false);
-      if (!opened) problems.push(`${role}: phone menu did not open`);
-      // Keyboard and screen-reader users must land inside the menu.
-      else if (!(await page.evaluate(() => (globalThis as any).document.activeElement?.classList.contains("portal-close")))) problems.push(`${role}: focus did not move into the phone menu`);
-      await page.keyboard.press("Escape");
-      await page.waitForTimeout(400);
-      if (await page.locator(".portal-chrome.is-open").count()) problems.push(`${role}: phone menu did not close`);
+      // The staff portal's phone menu opens and closes from the keyboard.
+      if (role !== "OFFICER_CANDIDATE") {
+        await open(home);
+        await page.setViewportSize({ width: 390, height: 800 });
+        await page.click(".portal-bottom button");
+        const opened = await page.waitForSelector(".portal-close", { state: "visible", timeout: 3_000 }).then(() => true, () => false);
+        if (!opened) problems.push(`${role}: phone menu did not open`);
+        else if (!(await page.evaluate(() => (globalThis as any).document.activeElement?.classList.contains("portal-close")))) problems.push(`${role}: focus did not move into the phone menu`);
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(400);
+        if (await page.locator(".portal-chrome.is-open").count()) problems.push(`${role}: phone menu did not close`);
+      }
 
       for (const route of REFUSED[role] ?? []) {
         await open(route);
