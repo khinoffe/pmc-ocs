@@ -1,7 +1,6 @@
 import { BadRequestException, Body, Controller, Get, Param, Patch, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { CurrentUser, AuthenticatedUser } from "../auth/decorators/current-user.decorator";
-import { RequireConfidentialDiscipline } from "../auth/decorators/institutional-auth.decorators";
 import { RequirePermissions } from "../auth/decorators/require-permissions.decorator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { PermissionGuard } from "../auth/guards/permission.guard";
@@ -88,7 +87,6 @@ export class DisciplineController {
 
   @Get("cases/:id/evidence/:evidenceId")
   @RequirePermissions("discipline.read")
-  @RequireConfidentialDiscipline()
   async downloadEvidence(
     @Param("id") id: string,
     @Param("evidenceId") evidenceId: string,
