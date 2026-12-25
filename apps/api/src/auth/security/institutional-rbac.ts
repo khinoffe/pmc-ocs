@@ -187,7 +187,7 @@ const COMMAND_FULL_PERMISSIONS = [
   "reports.read", "reports.export", "audit.read", "organization.manage", "roles.read", "settings.manage",
 ] as const;
 
-const POSITION_DERIVED_PERMISSIONS: Readonly<Partial<Record<OfficialPositionCode, readonly string[]>>> = {
+export const POSITION_DERIVED_PERMISSIONS: Readonly<Partial<Record<OfficialPositionCode, readonly string[]>>> = {
   SCHOOL_COMMANDANT: COMMAND_FULL_PERMISSIONS,
   DEPUTY_SCHOOL_COMMANDANT: [
     "applications.read", "personnel.read", "cadets.read", "training.manage", "grades.read", "attendance.read",
