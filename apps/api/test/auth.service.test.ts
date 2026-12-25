@@ -4,6 +4,7 @@ import { ForbiddenException, HttpException, UnauthorizedException } from "@nestj
 import * as argon2 from "argon2";
 import { AuthService } from "../src/auth/auth.service";
 import { PermissionGuard } from "../src/auth/guards/permission.guard";
+import { REQUIRED_PERMISSIONS } from "../src/auth/decorators/require-permissions.decorator";
 import { INVALID_CREDENTIALS_MESSAGE } from "../src/auth/security/session-family";
 
 interface MemUser {
@@ -445,15 +446,23 @@ test("AuthService enforces progressive cooldown after repeated failures, email v
     service.createStaffInvitation("admin-1", "bad@pmc.edu", "SUPER_ADMIN"),
     (err: unknown) => err instanceof UnauthorizedException,
   );
-  const inv: any = await service.createStaffInvitation("admin-1", "officer@pmc.edu", "RECRUITMENT_OFFICER");
-  assert.ok(inv.invitationToken);
-  const accepted = await service.acceptStaffInvitation(inv.invitationToken, "Officer Two", "OfficerPass1!");
-  assert.equal(accepted.success, true);
+  const originalNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = "test";
+  try {
+    const inv: any = await service.createStaffInvitation("admin-1", "officer@pmc.edu", "RECRUITMENT_OFFICER");
+    assert.ok(inv.invitationToken);
+    const accepted = await service.acceptStaffInvitation(inv.invitationToken, "Officer Two", "OfficerPass1!");
+    assert.equal(accepted.success, true);
+  } finally {
+    if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = originalNodeEnv;
+  }
 });
 
 test("PermissionGuard enforces required permissions and rejects unauthorized users", async () => {
   const reflector: any = {
-    getAllAndOverride: () => ["roles.manage"],
+    getAllAndOverride: (metadataKey: string) =>
+      metadataKey === REQUIRED_PERMISSIONS ? ["roles.manage"] : undefined,
   };
   const accessAllow: any = {
     resolveUserContext: async () => ({
