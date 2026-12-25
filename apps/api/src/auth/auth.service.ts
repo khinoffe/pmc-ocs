@@ -864,7 +864,7 @@ export class AuthService {
                   personnelId: outcome.personnelId,
                   userId: outcome.user.id,
                   previousStatus: prevProfile?.lifecycleStatus ?? "INACTIVE",
-                  newStatus: "ACTIVE",
+                  newStatus: "ACTIVE" as const,
                   reason: `Activated via approved ${linkedAppointment.appointmentClassification} staff appointment.`,
                   initiatedByUserId: linkedAppointment.initiatedByUserId,
                   initiatedByName: linkedAppointment.initiatedByName,
