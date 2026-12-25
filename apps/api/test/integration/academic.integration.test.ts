@@ -38,32 +38,58 @@ test("a grade reaches the transcript of an enrolled candidate only", { skip: !en
     const candidate = await account("OFFICER_CANDIDATE");
     const outsider = await account("OFFICER_CANDIDATE");
     const officer = await account("TRAINING_OFFICER");
+    const instructor = await account("INSTRUCTOR");
+    const otherInstructor = await account("INSTRUCTOR");
     const program = await prisma.trainingProgram.create({ data: {
       code: `CI-${randomUUID().slice(0, 8)}`, name: "Disposable CI program",
-      phases: { create: { code: "P1", name: "Phase 1", sequence: 1, subjects: { create: { code: "CI-101", title: "CI subject", units: 3 } } } },
+      phases: { create: { code: "P1", name: "Phase 1", sequence: 1, subjects: { create: [
+        { code: "CI-101", title: "CI subject", units: 3, instructorId: instructor.id },
+        { code: "CI-102", title: "Other CI subject", units: 3, instructorId: otherInstructor.id },
+      ] } } },
     }, include: { phases: { include: { subjects: true } } } });
     programId = program.id;
-    const subjectId = program.phases[0]!.subjects[0]!.id;
+    const subjectId = program.phases[0]!.subjects.find((subject) => subject.code === "CI-101")!.id;
+    const otherSubjectId = program.phases[0]!.subjects.find((subject) => subject.code === "CI-102")!.id;
     const degreeApplication = await prisma.degreeApplication.create({ data: { applicationNumber: `CI-${randomUUID()}`, userId: candidate.id, targetProgramId: program.id, status: "APPROVED" } });
     const enrollment = await prisma.academicEnrollment.create({ data: { enrollmentNumber: `CI-${randomUUID()}`, userId: candidate.id, programId: program.id, degreeLevel: "BACHELORS", degreeApplicationId: degreeApplication.id } });
 
-    const assessment = await call(`/academics/subjects/${subjectId}/assessments`, officer.headers, { title: "CI quiz", maxScore: 20 });
+    const assessment = await call(`/academics/subjects/${subjectId}/assessments`, instructor.headers, { title: "CI quiz", maxScore: 20 });
     assert.equal(assessment.status, 201, JSON.stringify(assessment.data));
+    const otherAssessment = await call(`/academics/subjects/${otherSubjectId}/assessments`, otherInstructor.headers, { title: "Other CI quiz", maxScore: 20 });
+    assert.equal(otherAssessment.status, 201, JSON.stringify(otherAssessment.data));
+
     const rosterPath = `/academics/assessments/${assessment.data.id}/roster`;
     const gradesPath = `/academics/assessments/${assessment.data.id}/grades`;
+    const otherRosterPath = `/academics/assessments/${otherAssessment.data.id}/roster`;
+    const otherGradesPath = `/academics/assessments/${otherAssessment.data.id}/grades`;
+
+    assert.equal((await call(`/academics/subjects/${otherSubjectId}/assessments`, instructor.headers, { title: "Unauthorized quiz", maxScore: 20 })).status, 403);
     assert.equal((await call(rosterPath, candidate.headers)).status, 403);
-    const roster = (await call(rosterPath, officer.headers)).data;
+    assert.equal((await call(rosterPath, otherInstructor.headers)).status, 403);
+    const roster = (await call(rosterPath, instructor.headers)).data;
     assert.deepEqual(roster.map((row: { candidateId: string; score: number | null }) => [row.candidateId, row.score]), [[candidate.id, null]]);
+    assert.equal((await call(otherRosterPath, instructor.headers)).status, 403);
+    assert.equal((await call(rosterPath, officer.headers)).data.length, 1, "academic oversight can inspect every subject roster");
 
     assert.equal((await call(gradesPath, officer.headers, { candidateId: outsider.id, score: 10 })).status, 409, "not enrolled in this program");
     assert.equal((await call(gradesPath, officer.headers, { candidateId: candidate.id, score: 21 })).status, 400);
     assert.equal((await call(gradesPath, candidate.headers, { candidateId: candidate.id, score: 20 })).status, 403);
-    assert.equal((await call(gradesPath, officer.headers, { candidateId: candidate.id, score: 15 })).status, 201);
-    assert.equal((await call(rosterPath, officer.headers)).data[0].score, 15);
+    assert.equal((await call(gradesPath, otherInstructor.headers, { candidateId: candidate.id, score: 12 })).status, 403);
+    assert.equal((await call(gradesPath, instructor.headers, { candidateId: candidate.id, score: 15 })).status, 201);
+    assert.equal((await call(otherGradesPath, otherInstructor.headers, { candidateId: candidate.id, score: 12 })).status, 201);
+    assert.equal((await call(rosterPath, instructor.headers)).data[0].score, 15);
+
+    assert.equal((await call(`/academics/candidates/${candidate.id}/grades`, candidate.headers)).status, 403, "candidates cannot use staff grade-read endpoints");
+    const instructorGrades = await call(`/academics/candidates/${candidate.id}/grades`, instructor.headers);
+    const otherInstructorGrades = await call(`/academics/candidates/${candidate.id}/grades`, otherInstructor.headers);
+    const oversightGrades = await call(`/academics/candidates/${candidate.id}/grades`, officer.headers);
+    assert.deepEqual(instructorGrades.data.grades.map((grade: any) => grade.assessment.subject.code), ["CI-101"]);
+    assert.deepEqual(otherInstructorGrades.data.grades.map((grade: any) => grade.assessment.subject.code), ["CI-102"]);
+    assert.equal(oversightGrades.data.grades.length, 2, "academic oversight can inspect the complete transcript");
 
     const transcript = await call(`/degree/enrollments/${enrollment.id}/transcript`, candidate.headers);
     assert.equal(transcript.status, 200, JSON.stringify(transcript.data));
-    assert.equal(transcript.data.phases[0].subjects[0].assessments[0].score, 15);
+    assert.equal(transcript.data.phases[0].subjects.find((subject: any) => subject.code === "CI-101").assessments[0].score, 15);
   } finally {
     if (programId) {
       await prisma.academicGrade.deleteMany({ where: { assessment: { subject: { phase: { programId } } } } });

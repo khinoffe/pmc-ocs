@@ -31,11 +31,11 @@ export class GradingController {
 
   @Get("subjects/:subjectId/assessments")
   @RequirePermissions("grades.read")
-  assessments(@Param("subjectId") subjectId: string) { return this.grading.assessments(subjectId); }
+  assessments(@Param("subjectId") subjectId: string, @CurrentUser() user: AuthenticatedUser) { return this.grading.assessments(subjectId, user.id); }
 
   @Get("assessments/:assessmentId/roster")
   @RequirePermissions("grades.read")
-  roster(@Param("assessmentId") assessmentId: string) { return this.grading.roster(assessmentId); }
+  roster(@Param("assessmentId") assessmentId: string, @CurrentUser() user: AuthenticatedUser) { return this.grading.roster(assessmentId, user.id); }
 
   @Post("assessments/:assessmentId/grades")
   @RequirePermissions("grades.manage")
@@ -45,5 +45,5 @@ export class GradingController {
 
   @Get("candidates/:candidateId/grades")
   @RequirePermissions("grades.read")
-  candidateGrades(@Param("candidateId") candidateId: string) { return this.grading.candidateGrades(candidateId); }
+  candidateGrades(@Param("candidateId") candidateId: string, @CurrentUser() user: AuthenticatedUser) { return this.grading.candidateGrades(candidateId, user.id); }
 }

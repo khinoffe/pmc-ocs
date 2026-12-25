@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { NotificationType } from "../generated/prisma";
 import { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -7,19 +7,44 @@ import { PrismaService } from "../prisma/prisma.service";
 export class GradingService {
   constructor(private readonly prisma: PrismaService, @Optional() private readonly notifications?: NotificationsService) {}
 
-  async createAssessment(subjectId: string, dto: { title: string; description?: string; maxScore: number; dueAt?: string }, actorId: string) {
-    const subject = await this.prisma.academicSubject.findUnique({ where: { id: subjectId } });
+  private async assertSubjectAccess(subjectId: string, actorId: string) {
+    const [subject, actor] = await Promise.all([
+      this.prisma.academicSubject.findUnique({
+        where: { id: subjectId },
+        select: { id: true, instructorId: true, isActive: true },
+      }),
+      this.prisma.user.findUnique({
+        where: { id: actorId },
+        select: { status: true, roles: { select: { role: { select: { key: true } } } } },
+      }),
+    ]);
     if (!subject || !subject.isActive) throw new NotFoundException("Active academic subject not found.");
-    const assessment = await this.prisma.academicAssessment.create({
-      data: { subjectId, title: dto.title.trim(), description: dto.description?.trim() || null, maxScore: dto.maxScore, dueAt: dto.dueAt ? new Date(dto.dueAt) : null, createdById: actorId },
-    });
-    await this.prisma.auditEvent.create({ data: { actorId, action: "ACADEMIC_ASSESSMENT_CREATED", targetType: "AcademicAssessment", targetId: assessment.id } });
-    return assessment;
+    if (!actor || actor.status !== "ACTIVE") throw new ForbiddenException("Active staff access is required.");
+
+    const roleKeys = actor.roles.map(({ role }) => role.key);
+    const hasAcademicOversight = roleKeys.some((key) =>
+      ["TRAINING_OFFICER", "ACADEMIC_OFFICER", "OCS_SUPERINTENDENT", "SUPER_ADMIN"].includes(key),
+    );
+    const isAssignedInstructor = roleKeys.includes("INSTRUCTOR") && subject.instructorId === actorId;
+    if (!hasAcademicOversight && !isAssignedInstructor) {
+      throw new ForbiddenException("You may access only academic subjects assigned to you.");
+    }
+    return subject;
   }
 
-  async assessments(subjectId: string) {
-    const subject = await this.prisma.academicSubject.findUnique({ where: { id: subjectId } });
-    if (!subject) throw new NotFoundException("Academic subject not found.");
+  async createAssessment(subjectId: string, dto: { title: string; description?: string; maxScore: number; dueAt?: string }, actorId: string) {
+    await this.assertSubjectAccess(subjectId, actorId);
+    return this.prisma.$transaction(async (tx) => {
+      const assessment = await tx.academicAssessment.create({
+        data: { subjectId, title: dto.title.trim(), description: dto.description?.trim() || null, maxScore: dto.maxScore, dueAt: dto.dueAt ? new Date(dto.dueAt) : null, createdById: actorId },
+      });
+      await tx.auditEvent.create({ data: { actorId, action: "ACADEMIC_ASSESSMENT_CREATED", targetType: "AcademicAssessment", targetId: assessment.id } });
+      return assessment;
+    });
+  }
+
+  async assessments(subjectId: string, actorId: string) {
+    await this.assertSubjectAccess(subjectId, actorId);
     return this.prisma.academicAssessment.findMany({ where: { subjectId, isActive: true }, include: { _count: { select: { grades: true } } }, orderBy: { createdAt: "desc" } });
   }
 
@@ -29,6 +54,7 @@ export class GradingService {
       this.prisma.user.findUnique({ where: { id: dto.candidateId }, include: { roles: { include: { role: { select: { key: true } } } } } }),
     ]);
     if (!assessment || !assessment.isActive) throw new NotFoundException("Active assessment not found.");
+    await this.assertSubjectAccess(assessment.subjectId, actorId);
     if (!candidate || !candidate.roles.some(({ role }) => role.key === "OFFICER_CANDIDATE")) throw new NotFoundException("Officer candidate account not found.");
     if (dto.score > assessment.maxScore) throw new BadRequestException("Score cannot exceed the assessment maximum.");
     const enrolled = await this.prisma.academicEnrollment.findFirst({
@@ -36,13 +62,16 @@ export class GradingService {
       select: { id: true },
     });
     if (!enrolled) throw new ConflictException("This candidate has no active enrollment in the subject's program.");
-    const previous = await this.prisma.academicGrade.findUnique({ where: { assessmentId_candidateId: { assessmentId, candidateId: dto.candidateId } }, select: { score: true } });
-    const grade = await this.prisma.academicGrade.upsert({
-      where: { assessmentId_candidateId: { assessmentId, candidateId: dto.candidateId } },
-      create: { assessmentId, candidateId: dto.candidateId, score: dto.score, remarks: dto.remarks?.trim() || null, recordedById: actorId },
-      update: { score: dto.score, remarks: dto.remarks?.trim() || null, recordedById: actorId, updatedAt: new Date() },
+    const grade = await this.prisma.$transaction(async (tx) => {
+      const previous = await tx.academicGrade.findUnique({ where: { assessmentId_candidateId: { assessmentId, candidateId: dto.candidateId } }, select: { score: true } });
+      const saved = await tx.academicGrade.upsert({
+        where: { assessmentId_candidateId: { assessmentId, candidateId: dto.candidateId } },
+        create: { assessmentId, candidateId: dto.candidateId, score: dto.score, remarks: dto.remarks?.trim() || null, recordedById: actorId },
+        update: { score: dto.score, remarks: dto.remarks?.trim() || null, recordedById: actorId, updatedAt: new Date() },
+      });
+      await tx.auditEvent.create({ data: { actorId, action: "ACADEMIC_GRADE_RECORDED", targetType: "AcademicGrade", targetId: saved.id, metadata: { assessmentId, candidateId: dto.candidateId, score: dto.score, previousScore: previous?.score ?? null, maxScore: assessment.maxScore } } });
+      return saved;
     });
-    await this.prisma.auditEvent.create({ data: { actorId, action: "ACADEMIC_GRADE_RECORDED", targetType: "AcademicGrade", targetId: grade.id, metadata: { assessmentId, candidateId: dto.candidateId, score: dto.score, previousScore: previous?.score ?? null, maxScore: assessment.maxScore } } });
     await this.notifications?.notify({
       userId: dto.candidateId,
       type: NotificationType.GRADE_UPDATE,
@@ -54,9 +83,10 @@ export class GradingService {
   }
 
   // Who can be graded on this assessment, with any score already recorded.
-  async roster(assessmentId: string) {
-    const assessment = await this.prisma.academicAssessment.findUnique({ where: { id: assessmentId }, select: { id: true, subjectId: true } });
-    if (!assessment) throw new NotFoundException("Assessment not found.");
+  async roster(assessmentId: string, actorId: string) {
+    const assessment = await this.prisma.academicAssessment.findUnique({ where: { id: assessmentId }, select: { id: true, subjectId: true, isActive: true } });
+    if (!assessment || !assessment.isActive) throw new NotFoundException("Active assessment not found.");
+    await this.assertSubjectAccess(assessment.subjectId, actorId);
     const enrollments = await this.prisma.academicEnrollment.findMany({
       where: { status: "ACTIVE", program: { phases: { some: { subjects: { some: { id: assessment.subjectId } } } } } },
       select: {
@@ -71,11 +101,25 @@ export class GradingService {
     }));
   }
 
-  async candidateGrades(candidateId: string) {
-    const candidate = await this.prisma.user.findUnique({ where: { id: candidateId }, select: { id: true, displayName: true, robloxUsername: true, roles: { select: { role: { select: { key: true } } } } } });
+  async candidateGrades(candidateId: string, actorId: string) {
+    const [candidate, actor] = await Promise.all([
+      this.prisma.user.findUnique({ where: { id: candidateId }, select: { id: true, displayName: true, robloxUsername: true, roles: { select: { role: { select: { key: true } } } } } }),
+      this.prisma.user.findUnique({ where: { id: actorId }, select: { status: true, roles: { select: { role: { select: { key: true } } } } } }),
+    ]);
     if (!candidate || !candidate.roles.some(({ role }) => role.key === "OFFICER_CANDIDATE")) throw new NotFoundException("Officer candidate account not found.");
+    if (!actor || actor.status !== "ACTIVE") throw new ForbiddenException("Active staff access is required.");
+    const roleKeys = actor.roles.map(({ role }) => role.key);
+    const hasAcademicOversight = roleKeys.some((key) =>
+      ["TRAINING_OFFICER", "ACADEMIC_OFFICER", "OCS_SUPERINTENDENT", "SUPER_ADMIN"].includes(key),
+    );
+    if (!hasAcademicOversight && !roleKeys.includes("INSTRUCTOR")) {
+      throw new ForbiddenException("You do not have academic grade access.");
+    }
+    const gradeScope = hasAcademicOversight
+      ? { candidateId }
+      : { candidateId, assessment: { subject: { instructorId: actorId } } };
     const grades = await this.prisma.academicGrade.findMany({
-      where: { candidateId },
+      where: gradeScope,
       include: { assessment: { include: { subject: { select: { id: true, code: true, title: true, units: true } } } } },
       orderBy: { updatedAt: "desc" },
     });
