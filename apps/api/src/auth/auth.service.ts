@@ -29,6 +29,7 @@ import {
   normalizeAppointmentEmail,
   validateInvitationForOnboarding,
   type StaffAppointmentRecord,
+  type PersonnelLifecycleStatus,
 } from "./security/staff-lifecycle";
 import { randomUUID } from "node:crypto";
 
