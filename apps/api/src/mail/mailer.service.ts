@@ -111,7 +111,7 @@ export class MailerService {
     }
 
     if (outcome.status === "DUPLICATE_SUPPRESSED") {
-      await this.record(logId, { ...entry, status: "DUPLICATE_SUPPRESSED", error: outcome.error });
+      await this.record(logId, { ...entry, status: "DUPLICATE_SUPPRESSED", ...(outcome.error !== undefined ? { error: outcome.error } : {}) });
       return outcome;
     }
 
