@@ -35,14 +35,14 @@ export class PersonnelController {
   ) {
     return this.personnel.list({
       q: query?.trim() ?? "",
-      office,
-      position,
-      appointmentStatus,
-      personnelStatus,
-      sortBy,
-      sortDir,
-      page: page ? Number.parseInt(page, 10) : undefined,
-      pageSize: pageSize ? Number.parseInt(pageSize, 10) : undefined,
+      ...(office !== undefined ? { office } : {}),
+      ...(position !== undefined ? { position } : {}),
+      ...(appointmentStatus !== undefined ? { appointmentStatus } : {}),
+      ...(personnelStatus !== undefined ? { personnelStatus } : {}),
+      ...(sortBy !== undefined ? { sortBy } : {}),
+      ...(sortDir !== undefined ? { sortDir } : {}),
+      ...(page ? { page: Number.parseInt(page, 10) } : {}),
+      ...(pageSize ? { pageSize: Number.parseInt(pageSize, 10) } : {}),
       envelope: envelope === "1" || envelope === "true",
     });
   }
