@@ -1196,8 +1196,12 @@ export class CommandService {
         userId: targetUserId,
         grantedPermissions: cleanList(input.grantedPermissions),
         deniedPermissions: cleanList(input.deniedPermissions),
-        confidentialDisciplineAccess: input.confidentialDisciplineAccess,
-        curriculumApprovalAccess: input.curriculumApprovalAccess,
+        ...(input.confidentialDisciplineAccess !== undefined
+          ? { confidentialDisciplineAccess: input.confidentialDisciplineAccess }
+          : {}),
+        ...(input.curriculumApprovalAccess !== undefined
+          ? { curriculumApprovalAccess: input.curriculumApprovalAccess }
+          : {}),
         notes: input.notes?.trim() || null,
       },
       actorId,
