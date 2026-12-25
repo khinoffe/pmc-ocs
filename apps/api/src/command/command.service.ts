@@ -33,6 +33,7 @@ import {
   type AppointmentClassification,
   type AppointmentStatus,
   type StaffAppointmentRecord,
+  type PersonnelLifecycleStatus,
 } from "../auth/security/staff-lifecycle";
 import { InstitutionalAccessService } from "../auth/institutional-access.service";
 import {
@@ -952,7 +953,7 @@ export class CommandService {
       if (personnel) {
         const lifecycleMap = await this.access.getPersonnelLifecycleMap();
         const prevProfile = lifecycleMap[personnel.id];
-        const prevStatus = prevProfile?.lifecycleStatus ?? "ACTIVE";
+        const prevStatus: PersonnelLifecycleStatus = prevProfile?.lifecycleStatus ?? "ACTIVE";
         await this.prisma.$transaction([
           this.prisma.personnelRecord.update({
             where: { id: personnel.id },
