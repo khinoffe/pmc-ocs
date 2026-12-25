@@ -451,7 +451,11 @@ test("AuthService enforces progressive cooldown after repeated failures, email v
   try {
     const inv: any = await service.createStaffInvitation("admin-1", "officer@pmc.edu", "RECRUITMENT_OFFICER");
     assert.ok(inv.invitationToken);
-    const accepted = await service.acceptStaffInvitation(inv.invitationToken, "Officer Two", "OfficerPass1!");
+    const accepted = await service.acceptStaffInvitation({
+      token: inv.invitationToken,
+      displayName: "Officer Two",
+      password: "OfficerPass1!",
+    });
     assert.equal(accepted.success, true);
   } finally {
     if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
