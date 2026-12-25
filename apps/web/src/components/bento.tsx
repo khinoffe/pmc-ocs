@@ -1,9 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { apiGet } from "../lib/api";
 import { Icon, IconName } from "./icon";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 
 export type BentoSpan = "sm" | "md" | "lg" | "xl" | "full";
 export type Summary = { value: string; note: string };
@@ -60,8 +59,7 @@ function BentoTile({ tile, span }: { tile: Tile; span: BentoSpan }) {
   useEffect(() => {
     let active = true;
     setState("loading");
-    fetch(`${API}${path}`, { credentials: "include" })
-      .then((response) => { if (!response.ok) throw new Error(); return response.json(); })
+    apiGet<unknown>(path)
       .then((data) => { if (active) setState(read(data)); })
       .catch(() => { if (active) setState("error"); });
     return () => { active = false; };

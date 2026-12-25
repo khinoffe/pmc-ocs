@@ -1,11 +1,13 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { NotificationType, Prisma } from "../generated/prisma";
+import { InstitutionalAccessService } from "../auth/institutional-access.service";
+import { canApproveAdmissionCommand, computeWeightedScreeningScore } from "../applications/admissions-engine";
 import { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { canTransitionApplicationStatus } from "../applications/application-workflow";
 @Injectable()
 export class ScreeningService {
- constructor(private readonly prisma:PrismaService, @Optional() private readonly notifications?:NotificationsService){}
+ constructor(private readonly prisma:PrismaService, @Optional() private readonly notifications?:NotificationsService, @Optional() private readonly access?:InstitutionalAccessService){}
  async candidateExams(candidateId:string){await this.finalizeExpired({candidateId});return this.prisma.application.findMany({where:{applicantId:candidateId,status:"FOR_EXAMINATION",recruitmentCycleId:{not:null}},select:{id:true,trackingCode:true,status:true,examAttempts:{select:{examId:true,status:true,expiresAt:true}},recruitmentCycle:{select:{entranceExams:{where:{status:"PUBLISHED"},select:{id:true,title:true,instructions:true,durationMinutes:true,totalPoints:true,passingPoints:true,opensAt:true,closesAt:true}}}}}}).then(rows=>rows.flatMap(app=>(app.recruitmentCycle?.entranceExams??[]).flatMap(exam=>{const attempt=app.examAttempts.find(a=>a.examId===exam.id);if(attempt&&!(attempt.status==="IN_PROGRESS"&&attempt.expiresAt>new Date()))return [];return [{...exam,applicationId:app.id,trackingCode:app.trackingCode,applicationStatus:app.status,inProgress:Boolean(attempt)}];})));}
  criteria(cycleId:string){return this.prisma.screeningCriterion.findMany({where:{cycleId,isActive:true},orderBy:{createdAt:"asc"}});}
  async addCriterion(cycleId:string,dto:{name:string;description?:string;weight:number}){if(dto.weight<=0)throw new BadRequestException("Weight must be greater than zero.");const cycle=await this.prisma.recruitmentCycle.findUnique({where:{id:cycleId}});if(!cycle)throw new NotFoundException("Recruitment cycle not found.");const item=await this.prisma.screeningCriterion.create({data:{cycleId,name:dto.name.trim(),description:dto.description?.trim()||null,weight:dto.weight}});await this.prisma.auditEvent.create({data:{action:"SCREENING_CRITERION_CREATED",targetType:"RecruitmentCycle",targetId:cycleId,metadata:{criterionId:item.id,name:item.name,weight:item.weight}}});return item;}
@@ -109,11 +111,42 @@ export class ScreeningService {
   if(!outcome)return;
   await this.notifications?.notify({userId:outcome.candidateId,type:NotificationType.EXAM_RESULT,title:outcome.hold?"Entrance exam received":"Entrance exam result",message:outcome.hold?"Your entrance examination was received. The result will be available when staff release it.":"Your entrance examination has been processed. Sign in to review your result and next steps.",href:"/candidate/exams",...(outcome.hold?{}:{metadata:{passed:outcome.passed,score:outcome.score}})});
  }
+ async applicationSummary(applicationId:string){
+  const app=await this.prisma.application.findUnique({
+   where:{id:applicationId},
+   select:{
+    id:true,trackingCode:true,status:true,recruitmentCycleId:true,
+    applicant:{select:{id:true,displayName:true,robloxUsername:true}},
+    screeningScores:{select:{id:true,criterionId:true,reviewerId:true,score:true,notes:true,updatedAt:true,criterion:{select:{id:true,name:true,weight:true}},reviewer:{select:{id:true,displayName:true}}}},
+    examAttempts:{orderBy:{startedAt:"desc"},select:{id:true,status:true,score:true,submittedAt:true,exam:{select:{id:true,title:true,totalPoints:true,passingPoints:true,holdResults:true}}}},
+    interviews:{orderBy:{scheduledAt:"desc"},select:{id:true,scheduledAt:true,status:true,interviewer:{select:{id:true,displayName:true}},evaluation:{select:{score:true,recommendation:true,strengths:true,concerns:true,comments:true,submittedAt:true}}}},
+   },
+  });
+  if(!app)throw new NotFoundException("Application not found.");
+  const criteria=app.recruitmentCycleId?await this.prisma.screeningCriterion.findMany({where:{cycleId:app.recruitmentCycleId,isActive:true},select:{id:true,name:true,weight:true}}):[];
+  const weightedSummary=computeWeightedScreeningScore(criteria,app.screeningScores);
+  return {...app,criteria,weightedSummary};
+ }
+ async interviewers(){
+  const users=await this.prisma.user.findMany({
+   where:{status:"ACTIVE",roles:{some:{role:{permissions:{some:{permission:{key:"selection.manage"}}}}}}},
+   select:{id:true,displayName:true,personnelRecord:{select:{position:{select:{officialTitle:true,title:true}}}}},
+   orderBy:{displayName:"asc"},
+   take:100,
+  });
+  return users.map(u=>({id:u.id,displayName:u.displayName,positionTitle:u.personnelRecord?.position?.officialTitle??u.personnelRecord?.position?.title??null}));
+ }
  async interviews(){return this.prisma.interview.findMany({include:{application:{select:{id:true,trackingCode:true,status:true,applicant:{select:{displayName:true,robloxUsername:true}}}},interviewer:{select:{id:true,displayName:true}} ,evaluation:true},orderBy:{scheduledAt:"desc"}});}
- async schedule(actorId:string,dto:{applicationId:string;interviewerId:string;scheduledAt:string;durationMinutes?:number}){const when=new Date(dto.scheduledAt);if(Number.isNaN(when.getTime())||when<=new Date())throw new BadRequestException("Interview must be scheduled for a future date and time.");const app=await this.prisma.application.findUnique({where:{id:dto.applicationId}});if(!app)throw new NotFoundException("Application not found.");if(app.status!=="FOR_INTERVIEW")throw new ConflictException("Only applicants cleared for interview may be scheduled.");const interviewer=await this.prisma.user.findUnique({where:{id:dto.interviewerId},include:{roles:{include:{role:{include:{permissions:{include:{permission:true}}}}}}}});const canInterview=interviewer?.roles.some(ur=>ur.role.permissions.some(rp=>rp.permission.key==="selection.manage"));if(!interviewer||interviewer.status!=="ACTIVE"||!canInterview)throw new BadRequestException("Interviewer must be an active staff member with selection permissions.");const item=await this.prisma.interview.create({data:{applicationId:dto.applicationId,candidateId:app.applicantId,interviewerId:dto.interviewerId,scheduledAt:when,durationMinutes:dto.durationMinutes??30}});await this.prisma.auditEvent.create({data:{actorId,action:"INTERVIEW_SCHEDULED",targetType:"Application",targetId:dto.applicationId}});await this.notifications?.notify({userId:app.applicantId,type:NotificationType.SCREENING_UPDATE,title:"Interview scheduled",message:"An interview has been scheduled for your application. Sign in to review the details.",href:"/candidate"});return item;}
+ async schedule(actorId:string,dto:{applicationId:string;interviewerId:string;scheduledAt:string;durationMinutes?:number}){const when=new Date(dto.scheduledAt);if(Number.isNaN(when.getTime())||when<=new Date())throw new BadRequestException("Interview must be scheduled for a future date and time.");const app=await this.prisma.application.findUnique({where:{id:dto.applicationId}});if(!app)throw new NotFoundException("Application not found.");if(app.status!=="FOR_INTERVIEW")throw new ConflictException("Only applicants cleared for interview may be scheduled.");const interviewer=await this.prisma.user.findUnique({where:{id:dto.interviewerId},include:{roles:{include:{role:{include:{permissions:{include:{permission:true}}}}}}}});const canInterview=interviewer?.roles.some(ur=>ur.role.permissions.some(rp=>rp.permission.key==="selection.manage"));if(!interviewer||interviewer.status!=="ACTIVE"||!canInterview)throw new BadRequestException("Interviewer must be an active staff member with selection permissions.");const item=await this.prisma.interview.create({data:{applicationId:dto.applicationId,candidateId:app.applicantId,interviewerId:dto.interviewerId,scheduledAt:when,durationMinutes:dto.durationMinutes??30}});await this.prisma.auditEvent.create({data:{actorId,action:"INTERVIEW_SCHEDULED",targetType:"Application",targetId:dto.applicationId}});await this.notifications?.notify({userId:app.applicantId,type:NotificationType.SCREENING_UPDATE,title:"Interview scheduled",message:"An interview has been scheduled for your application. Sign in to review the details.",href:"/applicant"});return item;}
  async evaluate(id:string,actorId:string,dto:{score:number;recommendation:string;strengths?:string;concerns?:string;comments?:string}){const interview=await this.prisma.interview.findUnique({where:{id}});if(!interview)throw new NotFoundException("Interview not found.");if(interview.interviewerId!==actorId)throw new ConflictException("Only the assigned interviewer may submit this evaluation.");if(interview.status!=="SCHEDULED")throw new ConflictException("Only scheduled interviews can be evaluated.");const result=await this.prisma.$transaction(async tx=>{const evaluation=await tx.interviewEvaluation.upsert({where:{interviewId:id},update:dto,create:{interviewId:id,...dto}});await tx.interview.update({where:{id},data:{status:"COMPLETED"}});const remaining=await tx.interview.count({where:{applicationId:interview.applicationId,status:"SCHEDULED",id:{not:id}}});if(remaining===0){const app=await tx.application.findUnique({where:{id:interview.applicationId},select:{status:true}});if(app?.status==="FOR_INTERVIEW")await tx.application.update({where:{id:interview.applicationId},data:{status:"FOR_SELECTION_BOARD"}});}await tx.auditEvent.create({data:{actorId,action:"INTERVIEW_EVALUATED",targetType:"Application",targetId:interview.applicationId,metadata:{interviewId:id,score:dto.score,recommendation:dto.recommendation}}});return evaluation;});return result;}
  async decision(actorId:string,dto:{applicationId:string;outcome:string;rationale:string}) {
   if(!["ACCEPTED","REJECTED","WAITLISTED"].includes(dto.outcome))throw new BadRequestException("Invalid selection outcome.");
+  if(dto.outcome==="ACCEPTED"&&this.access){
+   const resolved=await this.access.resolveUserContext(actorId);
+   if(!canApproveAdmissionCommand(resolved.subject)){
+    throw new ForbiddenException("Final ACCEPTED admission decisions require School Commandant (or active Deputy OIC) Command Approval. Submit an OPAA Endorsement to School Command instead.");
+   }
+  }
   const app=await this.prisma.application.findUnique({where:{id:dto.applicationId}});
   if(!app)throw new NotFoundException("Application not found.");
   const nextStatus=dto.outcome==="ACCEPTED"?"ACCEPTED":dto.outcome==="REJECTED"?"REJECTED":"WAITLISTED";
@@ -134,7 +167,7 @@ export class ScreeningService {
     type:NotificationType.APPLICATION_UPDATE,
     title:"Selection decision recorded",
     message:"A selection decision has been recorded for your application. Sign in to review the official update.",
-    href:"/candidate",
+    href:"/applicant",
     metadata:{status:nextStatus},
   });
   return item;

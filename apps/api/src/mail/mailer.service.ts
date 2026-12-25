@@ -1,12 +1,19 @@
 import { Injectable, Logger, Optional, ServiceUnavailableException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { EmailContent, renderEmail } from "./email-template";
+import { MailDeliveryCoordinator, type DeliveryExecutionResult } from "./email-delivery";
 
-type MailMessage = { email: string; subject: string; content: EmailContent };
+type MailMessage = {
+  email: string;
+  subject: string;
+  content: EmailContent;
+  dedupKey?: string;
+};
 
 @Injectable()
 export class MailerService {
   private readonly logger = new Logger(MailerService.name);
+  private readonly coordinator = new MailDeliveryCoordinator();
 
   constructor(@Optional() private readonly prisma?: PrismaService) {}
 
@@ -80,20 +87,48 @@ export class MailerService {
     return tokens.access_token;
   }
 
-  private async send(input: MailMessage): Promise<boolean> {
+  private async sendWithOutcome(input: MailMessage): Promise<DeliveryExecutionResult> {
     this.assertAvailable();
-    if (!this.isConfigured()) return false;
+    const configured = this.isConfigured();
     const entry = { recipient: input.email, subject: input.subject };
-    const id = await this.record(undefined, { ...entry, status: "SENDING" });
-    try {
-      await this.deliver(input);
-    } catch (error) {
-      await this.record(id, { ...entry, status: "FAILED", error: (error instanceof Error ? error.message : "Unknown error").slice(0, 500) });
-      throw error;
+
+    if (!configured) {
+      await this.record(undefined, { ...entry, status: "DEVELOPMENT_PREVIEW" });
+      return { status: "DEVELOPMENT_PREVIEW", attempts: 0 };
     }
-    // Gmail accepting a message does not prove it reached the inbox.
-    await this.record(id, { ...entry, status: "ACCEPTED_BY_GMAIL" });
-    return true;
+
+    const logId = await this.record(undefined, { ...entry, status: "SENDING" });
+    const outcome = await this.coordinator.execute({
+      dedupKey: input.dedupKey,
+      isConfigured: configured,
+      deliver: () => this.deliver(input),
+    });
+
+    if (outcome.status === "ACCEPTED_BY_GMAIL") {
+      // Gmail accepting a message does not prove it reached the recipient inbox.
+      await this.record(logId, { ...entry, status: "ACCEPTED_BY_GMAIL" });
+      return outcome;
+    }
+
+    if (outcome.status === "DUPLICATE_SUPPRESSED") {
+      await this.record(logId, { ...entry, status: "DUPLICATE_SUPPRESSED", error: outcome.error });
+      return outcome;
+    }
+
+    await this.record(logId, {
+      ...entry,
+      status: "FAILED",
+      error: (outcome.error ?? "Gmail delivery failed.").slice(0, 500),
+    });
+    return outcome;
+  }
+
+  private async send(input: MailMessage): Promise<boolean> {
+    const outcome = await this.sendWithOutcome(input);
+    if (outcome.status === "FAILED") {
+      throw new ServiceUnavailableException(outcome.error ?? "Gmail API message delivery failed.");
+    }
+    return outcome.status === "ACCEPTED_BY_GMAIL";
   }
 
   private async deliver(input: MailMessage): Promise<void> {
@@ -136,15 +171,46 @@ export class MailerService {
     }
   }
 
+  async sendStaffAppointmentInvitation(input: {
+    email: string;
+    recipientFullName: string;
+    officialPositionTitle: string;
+    officeName: string;
+    appointmentClassification: string;
+    invitationUrl: string;
+    expiresAt: Date;
+    expiryHours: number;
+    appointmentId: string;
+  }): Promise<DeliveryExecutionResult> {
+    const formattedExpiry = input.expiresAt.toUTCString();
+    return this.sendWithOutcome({
+      email: input.email,
+      subject: `Official Staff Appointment Invitation — ${input.officialPositionTitle} | PMC OCS`,
+      dedupKey: `staff-appt-invite:${input.appointmentId}:${input.expiresAt.toISOString()}`,
+      content: {
+        title: "Official Staff Appointment Invitation",
+        paragraphs: [
+          `Dear ${input.recipientFullName},`,
+          `Following formal approval by the School Commandant of the Philippine Marine Corps Officer Candidate School (PMC | OCS), you have been officially appointed to the position of ${input.officialPositionTitle} under the ${input.officeName} (${input.appointmentClassification.replaceAll("_", " ")}).`,
+          `Staff appointments are direct institutional appointments and do not require cadet admissions or entrance examinations. To accept this appointment, confirm your approved Gmail address, complete your profile (or securely verify and link your existing OCS account), and activate your institutional access.`,
+          `Onboarding instructions: (1) Open the secure onboarding link below, (2) verify your identity and review your official position and office assignment, (3) confirm your Gmail address and create a strong password or verify your existing account password, and (4) complete your profile to activate your appointment.`,
+        ],
+        action: { label: "Accept Official Appointment", url: input.invitationUrl },
+        note: `This single-use secure onboarding link expires in ${input.expiryHours} hours (${formattedExpiry}). Do not forward this email. If you did not expect this institutional appointment, you may safely ignore this notice.`,
+      },
+    });
+  }
+
   async sendStaffInvitation(input: { email: string; roleName: string; invitationUrl: string; expiresAt: Date }): Promise<boolean> {
     return this.send({
       email: input.email,
       subject: "Your PMC OCS staff invitation",
+      dedupKey: `staff-invite:${input.email.toLowerCase()}:${input.roleName}:${input.expiresAt.toISOString()}`,
       content: {
         title: "Your staff invitation",
         paragraphs: ["You have been invited to the PMC OCS management portal as " + input.roleName + "."],
         action: { label: "Accept invitation", url: input.invitationUrl },
-        note: "This one-time invitation expires in 72 hours. If you were not expecting it, you can ignore this email.",
+        note: "This one-time invitation expires on " + input.expiresAt.toUTCString() + ". If you were not expecting it, you can ignore this email.",
       },
     });
   }
@@ -171,6 +237,85 @@ export class MailerService {
         paragraphs: ["We received a request to reset your portal password."],
         action: { label: "Reset password", url: input.resetUrl },
         note: "This one-time link expires in one hour. If you did not request it, ignore this email.",
+      },
+    });
+  }
+
+  async sendAdmissionDecisionNotice(input: {
+    email: string;
+    applicantName: string;
+    trackingCode: string;
+    outcome: "ACCEPTED" | "REJECTED" | "WAITLISTED";
+    rationale: string;
+    program: string;
+    course: string;
+    decidedByName: string;
+    decidedByPosition: string;
+  }): Promise<DeliveryExecutionResult> {
+    const portalUrl = this.webOrigin() + "/applicant";
+    const headline =
+      input.outcome === "ACCEPTED"
+        ? "Official Admission Approval — Officer Candidate School"
+        : input.outcome === "WAITLISTED"
+          ? "Official Admission Update — Waitlisted | PMC OCS"
+          : "Official Admission Decision Notice | PMC OCS";
+
+    const opening =
+      input.outcome === "ACCEPTED"
+        ? `Congratulations! Following OPAA evaluation and formal approval by ${input.decidedByName} (${input.decidedByPosition}), your application (${input.trackingCode}) for ${input.course} — ${input.program} has been officially APPROVED for admission into the Philippine Marine Corps Officer Candidate School (PMC | OCS).`
+        : input.outcome === "WAITLISTED"
+          ? `Following review by ${input.decidedByName} (${input.decidedByPosition}), your Officer Candidate School application (${input.trackingCode}) for ${input.course} — ${input.program} has been placed on the official WAITLIST.`
+          : `Following review by ${input.decidedByName} (${input.decidedByPosition}), your Officer Candidate School application (${input.trackingCode}) for ${input.course} — ${input.program} was not approved for admission in the current intake cycle.`;
+
+    const nextSteps =
+      input.outcome === "ACCEPTED"
+        ? "Next step: OPAA will complete your official Cadet Registration, assign your Cadet Number and Training Batch, and activate your Cadet Command Deck. Sign in to the portal to monitor your enrollment status."
+        : input.outcome === "WAITLISTED"
+          ? "Should an intake slot open for the current cycle, OPAA and School Command will notify you through your portal account and Gmail."
+          : "Thank you for your interest in serving with the Philippine Marine Corps Officer Candidate School. You may review your application record in the portal or apply again in a future recruitment cycle.";
+
+    return this.sendWithOutcome({
+      email: input.email,
+      subject: `${headline} (${input.trackingCode})`,
+      dedupKey: `admission-decision:${input.trackingCode}:${input.outcome}`,
+      content: {
+        title: headline,
+        paragraphs: [
+          `Dear ${input.applicantName},`,
+          opening,
+          `Command Remarks: ${input.rationale}`,
+          nextSteps,
+        ],
+        action: { label: "Open PMC OCS Portal", url: portalUrl },
+        note: "This is an official institutional notice from the PMC | Officer Candidate School Command Headquarters.",
+      },
+    });
+  }
+
+  async sendCadetRegistrationConfirmation(input: {
+    email: string;
+    cadetName: string;
+    cadetNumber: string;
+    trackingCode: string;
+    batchName: string | null;
+    program: string;
+    course: string;
+  }): Promise<DeliveryExecutionResult> {
+    const portalUrl = this.webOrigin() + "/cadet";
+    return this.sendWithOutcome({
+      email: input.email,
+      subject: `Official Cadet Registration Confirmed — ${input.cadetNumber} | PMC OCS`,
+      dedupKey: `cadet-enrolled:${input.cadetNumber}`,
+      content: {
+        title: "Official Cadet Registration & Portal Activation",
+        paragraphs: [
+          `Dear Officer Candidate ${input.cadetName},`,
+          `Your official registration into the Philippine Marine Corps Officer Candidate School (PMC | OCS) has been completed by the Office of Personnel and Administrative Affairs (OPAA).`,
+          `Official Cadet Number: ${input.cadetNumber} · Application Reference: ${input.trackingCode} · Assigned Batch: ${input.batchName ?? "Pending Batch Assignment"} · Track: ${input.course} — ${input.program}.`,
+          `Your Officer Candidate role and Cadet Command Deck are now active. Sign in to view your training schedule, subjects, Certificate of Registration (COR), and attendance notices.`,
+        ],
+        action: { label: "Open Cadet Command Deck", url: portalUrl },
+        note: "Maintain your Cadet Number for all OPAA, OTAA, and ODPA academic and accountability records.",
       },
     });
   }

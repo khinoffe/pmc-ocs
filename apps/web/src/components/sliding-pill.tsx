@@ -65,7 +65,14 @@ export function SlidingPill<T extends string>({
   useEffect(() => {
     const activeIndex = options.findIndex((opt) => opt.value === value);
     const activeButton = activeIndex >= 0 ? buttonRefs.current[activeIndex] : null;
-    activeButton?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    activeButton?.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "nearest",
+      inline: "nearest",
+    });
   }, [options, value]);
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {

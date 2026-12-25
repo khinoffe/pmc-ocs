@@ -6,6 +6,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { CreateAnnouncementDto } from "./dto/create-announcement.dto";
 import { UpdateAnnouncementDto } from "./dto/update-announcement.dto";
 import { CreateRecruitmentCycleDto } from "./dto/create-recruitment-cycle.dto";
+import { EditRecruitmentCycleDto } from "./dto/edit-recruitment-cycle.dto";
 
 @Injectable()
 export class PublicService {
@@ -131,6 +132,39 @@ export class PublicService {
     } });
     await this.prisma.auditEvent.create({ data: { actorId, action: "RECRUITMENT_CYCLE_CREATED", targetType: "RecruitmentCycle", targetId: cycle.id } });
     return cycle;
+  }
+
+  async updateRecruitmentCycle(actorId: string, cycleId: string, dto: EditRecruitmentCycleDto) {
+    const existing = await this.prisma.recruitmentCycle.findUnique({ where: { id: cycleId } });
+    if (!existing) throw new NotFoundException("Recruitment cycle not found.");
+    if (existing.status === "ARCHIVED") {
+      throw new ConflictException("Archived recruitment cycles are read-only.");
+    }
+    const opensAt = dto.opensAt === undefined ? existing.opensAt : dto.opensAt ? new Date(dto.opensAt) : null;
+    const closesAt = dto.closesAt === undefined ? existing.closesAt : dto.closesAt ? new Date(dto.closesAt) : null;
+    if (opensAt && closesAt && closesAt <= opensAt) {
+      throw new ConflictException("Recruitment closing time must be after opening time.");
+    }
+    const updated = await this.prisma.recruitmentCycle.update({
+      where: { id: cycleId },
+      data: {
+        ...(dto.title !== undefined ? { title: dto.title.trim() } : {}),
+        ...(dto.description !== undefined ? { description: dto.description?.trim() || null } : {}),
+        ...(dto.opensAt !== undefined ? { opensAt } : {}),
+        ...(dto.closesAt !== undefined ? { closesAt } : {}),
+      },
+      include: { _count: { select: { applications: true } } },
+    });
+    await this.prisma.auditEvent.create({
+      data: {
+        actorId,
+        action: "RECRUITMENT_CYCLE_UPDATED",
+        targetType: "RecruitmentCycle",
+        targetId: cycleId,
+        metadata: { title: updated.title, opensAt: updated.opensAt, closesAt: updated.closesAt },
+      },
+    });
+    return updated;
   }
 
   async updateRecruitmentCycleStatus(actorId: string, cycleId: string, status: "OPEN" | "CLOSED" | "ARCHIVED") {

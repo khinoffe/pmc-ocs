@@ -1,5 +1,6 @@
 import { Icon } from "../../../components/icon";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Photo, PublicShell } from "../../../components/public-shell";
 import { DEPARTMENTS } from "../../../lib/departments";
@@ -20,7 +21,7 @@ export default async function DepartmentPage({ params }: Props) {
   if (!department) notFound();
   return (
     <PublicShell>
-      <section className="department-page"><Photo image={department.seal} eager /><div><div className="eyebrow"><span className="eyebrow-line" /> {department.code}</div><h1>{department.name}</h1><a href="/organization"><Icon name="left" /> All offices</a></div></section>
+      <section className="department-page"><Photo image={department.seal} eager /><div><div className="eyebrow"><span className="eyebrow-line" /> {department.code}</div><h1>{department.name}</h1><Link href="/organization"><Icon name="left" /> All offices</Link></div></section>
       <section className="org-block"><h2>Offices</h2><ol className="org-list">{department.offices.map((office) => <li key={office}>{office}</li>)}</ol></section>
       <section className="org-block"><h2>Positions</h2><ol className="org-list">{department.positions.map((position) => <li key={position}>{position}</li>)}</ol></section>
     </PublicShell>

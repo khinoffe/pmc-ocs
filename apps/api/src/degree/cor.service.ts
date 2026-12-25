@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { isAcceptedExistingCadetNumber } from "../applications/admissions-engine";
 import { PrismaService } from "../prisma/prisma.service";
 import { renderCorPdf } from "./cor-pdf";
 
@@ -46,6 +47,9 @@ export class CorService {
     if (previous?.status === "ISSUED") throw new ConflictException("A COR has already been issued for this enrollment. Revoke it before reissuing.");
     const { robloxUsername, cadetRecord: cadet } = enrollment.student;
     if (!cadet) throw new BadRequestException("This student has no cadet record. Register the cadet first.");
+    if (!cadet.cadetNumber || !isAcceptedExistingCadetNumber(cadet.cadetNumber)) {
+      throw new BadRequestException("This cadet record does not have a valid institutional Cadet ID.");
+    }
     if (!robloxUsername) throw new BadRequestException("This student has no Roblox username on file.");
     const phase = await this.prisma.trainingPhase.findFirst({
       where: { id: phaseId, programId: enrollment.programId, isActive: true },
@@ -80,7 +84,7 @@ export class CorService {
         : await tx.corRecord.create({ data: { ...data, userId: enrollment.userId, enrollmentId }, select });
       await tx.auditEvent.create({ data: {
         actorId, action: previous ? "COR_REISSUED" : "COR_ISSUED", targetType: "AcademicEnrollment", targetId: enrollmentId,
-        metadata: { corNumber, phaseId, ...(previous ? { replaces: previous.corNumber } : {}) },
+        metadata: { corNumber, cadetNumber: cadet.cadetNumber, phaseId, ...(previous ? { replaces: previous.corNumber } : {}) },
       } });
       return cor;
     });

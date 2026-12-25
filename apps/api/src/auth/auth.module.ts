@@ -4,6 +4,7 @@ import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { PermissionGuard } from "./guards/permission.guard";
+import { InstitutionalAccessService } from "./institutional-access.service";
 import { MailerService } from "../mail/mailer.service";
 
 @Module({
@@ -14,7 +15,7 @@ import { MailerService } from "../mail/mailer.service";
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard, PermissionGuard, MailerService],
-  exports: [AuthService, JwtAuthGuard, PermissionGuard, JwtModule],
+  providers: [AuthService, InstitutionalAccessService, JwtAuthGuard, PermissionGuard, MailerService],
+  exports: [AuthService, InstitutionalAccessService, JwtAuthGuard, PermissionGuard, JwtModule, MailerService],
 })
 export class AuthModule {}

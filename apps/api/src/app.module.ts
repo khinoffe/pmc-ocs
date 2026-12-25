@@ -1,7 +1,8 @@
 import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
-import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { ThrottlerModule } from "@nestjs/throttler";
 import { AuthModule } from "./auth/auth.module";
+import { ProxyThrottlerGuard } from "./auth/guards/proxy-throttler.guard";
 import { HealthModule } from "./health/health.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { ApplicationsModule } from "./applications/applications.module";
@@ -22,6 +23,7 @@ import { SearchModule } from "./search/search.module";
 import { EmailModule } from "./email/email.module";
 import { HandoffsModule } from "./handoffs/handoffs.module";
 import { CommandModule } from "./command/command.module";
+import { DashboardsModule } from "./dashboards/dashboards.module";
 
 @Module({
   imports: [
@@ -46,8 +48,9 @@ import { CommandModule } from "./command/command.module";
     EmailModule,
     HandoffsModule,
     CommandModule,
+    DashboardsModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [{ provide: APP_GUARD, useClass: ProxyThrottlerGuard }],
 })
 export class AppModule {}

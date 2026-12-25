@@ -1,5 +1,6 @@
 // Dependency-free A4 renderer for the Certificate of Registration.
 import { deflateSync } from "node:zlib";
+import { buildCorBarcodeValue } from "../applications/admissions-engine";
 import { CODE128, HELVETICA_BOLD_WIDTHS, HELVETICA_WIDTHS, OCS_CREST, PMC_EMBLEM } from "./cor-assets";
 
 export type CorSubject = { code: string; title: string; units: number };
@@ -53,9 +54,7 @@ class Page {
     this.ops.push(`q ${n(cx + r)} ${n(cy)} m ${n(cx + r)} ${n(cy + k)} ${n(cx + k)} ${n(cy + r)} ${n(cx)} ${n(cy + r)} c ${n(cx - k)} ${n(cy + r)} ${n(cx - r)} ${n(cy + k)} ${n(cx - r)} ${n(cy)} c ${n(cx - r)} ${n(cy - k)} ${n(cx - k)} ${n(cy - r)} ${n(cx)} ${n(cy - r)} c ${n(cx + k)} ${n(cy - r)} ${n(cx + r)} ${n(cy - k)} ${n(cx + r)} ${n(cy)} c W n ${n(size)} 0 0 ${n(size)} ${n(cx - size * 0.504)} ${n(cy - size * 0.491)} cm /Crest Do Q`);
   }
   barcode(value: string, y: number, height: number) {
-    const symbols = [104, ...Array.from(value, (ch) => ch.charCodeAt(0) - 32)];
-    const check = symbols.reduce((sum, symbol, i) => sum + symbol * (i || 1), 0) % 103;
-    const bars = [...symbols, check, 106].map((symbol) => CODE128[symbol]!).join("");
+    const bars = encodeCode128B(value);
     const modules = Array.from(bars).reduce((sum, digit) => sum + Number(digit), 0);
     const unit = Math.min(1.1, (WIDTH - 40) / modules);
     let x = (PAGE_W - modules * unit) / 2;
@@ -64,6 +63,16 @@ class Page {
       x += Number(digit) * unit;
     });
   }
+}
+
+export function encodeCode128B(value: string): string {
+  const sanitized = Array.from(value, (ch) => {
+    const code = ch.charCodeAt(0);
+    return code >= 32 && code <= 126 ? code - 32 : 63 - 32;
+  });
+  const symbols = [104, ...sanitized];
+  const check = symbols.reduce((sum, symbol, i) => sum + symbol * (i || 1), 0) % 103;
+  return [...symbols, check, 106].map((symbol) => CODE128[symbol]!).join("");
 }
 
 export function renderCorPdf(data: CorPdfData): Buffer {
@@ -139,22 +148,24 @@ export function renderCorPdf(data: CorPdfData): Buffer {
   row(["", "", "TOTAL ACADEMIC UNITS", String(total)], { total: true });
   y += 7;
 
-  if (y > 610) newPage();
+  if (y > 600) newPage();
   section("04 CERTIFICATE VALIDATION");
   page.rect(LEFT, y, WIDTH, 70, undefined, GOLD);
   page.rect(238, y, 0.5, 70, GOLD); page.rect(391, y, 0.5, 70, GOLD);
-  page.text("VERIFICATION CODE", LEFT + 9, y + 20, { size: 6, bold: true, color: GREY });
-  page.text(data.verificationCode, LEFT + 9, y + 34, { size: 8, bold: true, width: 170 });
-  page.text("Verify this certificate at:", LEFT + 9, y + 46, { size: 6, color: GREY });
+  page.text("CADET ID & VERIFICATION CODE", LEFT + 9, y + 17, { size: 6, bold: true, color: GREY });
+  page.text(`${data.cadetNumber} • ${data.verificationCode}`, LEFT + 9, y + 31, { size: 7.5, bold: true, width: 172 });
+  page.text("Verify this certificate at:", LEFT + 9, y + 45, { size: 6, color: GREY });
   page.text(data.verifyUrl, LEFT + 9, y + 55, { size: 6, color: MAROON, width: 172 });
   [["REGISTRAR", 247], ["COMMANDANT", 400]].forEach(([label, x]) => {
     page.text(String(label), Number(x), y + 18, { size: 6, bold: true, color: GREY });
     page.rect(Number(x), y + 47, 98, 0.5, GREY);
     page.text("Authorized signature", Number(x), y + 55, { size: 6, color: GREY });
   });
-  y += 79;
-  page.barcode(data.verificationCode, y, 30);
-  y += 43;
+  y += 78;
+  const barcodePayload = buildCorBarcodeValue(data.cadetNumber, data.verificationCode);
+  page.barcode(barcodePayload, y, 30);
+  page.text(`CADET ID: ${data.cadetNumber}  •  VERIFICATION: ${data.verificationCode}`, LEFT, y + 40, { size: 6.5, bold: true, color: INK, width: WIDTH, center: true });
+  y += 54;
   ["NOTICE: This certificate belongs to the fictional PMC | Officer Candidate School Roblox simulation. It is not a real-world",
     "college credential, government-issued document, military credential, or proof of accreditation. It is valid only while online",
     "verification shows it as ISSUED."].forEach((line, i) => page.text(line, LEFT + 6, y + i * 8, { size: 6.2, color: GREY, width: WIDTH - 12 }));

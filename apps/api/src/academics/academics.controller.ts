@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from "@nestjs/common";
 import { IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from "class-validator";
 import { CurrentUser, AuthenticatedUser } from "../auth/decorators/current-user.decorator";
+import { RequireCurriculumApproval } from "../auth/decorators/institutional-auth.decorators";
 import { RequirePermissions } from "../auth/decorators/require-permissions.decorator";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { PermissionGuard } from "../auth/guards/permission.guard";
@@ -38,6 +39,7 @@ export class AcademicsController {
 
   @Post("programs")
   @RequirePermissions("training.manage")
+  @RequireCurriculumApproval()
   createProgram(@Body() dto: ProgramDto, @CurrentUser() user: AuthenticatedUser) {
     return this.academics.createProgram(dto, user.id);
   }
@@ -48,6 +50,7 @@ export class AcademicsController {
 
   @Post("programs/:programId/phases")
   @RequirePermissions("training.manage")
+  @RequireCurriculumApproval()
   createPhase(@Param("programId") programId: string, @Body() dto: PhaseDto, @CurrentUser() user: AuthenticatedUser) {
     return this.academics.createPhase(programId, dto, user.id);
   }
@@ -58,6 +61,7 @@ export class AcademicsController {
 
   @Post("phases/:phaseId/subjects")
   @RequirePermissions("training.manage")
+  @RequireCurriculumApproval()
   createSubject(@Param("phaseId") phaseId: string, @Body() dto: SubjectDto, @CurrentUser() user: AuthenticatedUser) {
     return this.academics.createSubject(phaseId, dto, user.id);
   }

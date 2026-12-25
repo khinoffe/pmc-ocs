@@ -1,13 +1,5 @@
-"use client";
-import { useEffect, useState } from "react";
-import { SessionClock, Timing, useServerNow } from "../../../components/session-clock";
-const API=process.env.NEXT_PUBLIC_API_URL??"http://localhost:4000/api/v1";
-type Entry={id:string;status:string;remarks:string|null;session:Timing&{notes:string|null;title:string;sessionType:string;startsAt:string;location:string|null}};
-type Data={serverTime:string;totals:{sessions:number;present:number;absent:number;late:number;excused:number};entries:Entry[]};
-export default function CandidateAttendancePage(){
- const [data,setData]=useState<Data|null>(null),[error,setError]=useState("");
- useEffect(()=>{fetch(API+"/attendance/me",{credentials:"include"}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message??"Unable to load attendance.");return d as Data;}).then(setData).catch(e=>setError(e instanceof Error?e.message:"Unable to load attendance."));},[]);
- const now=useServerNow(data?.serverTime);
- const rate=data&&data.totals.sessions?Math.round(data.totals.present/data.totals.sessions*100):0;
- return <main className="site-shell staff-page"><section className="staff-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> CADET DEVELOPMENT</div><h1>My<br/><em>attendance.</em></h1><p className="hero-description">Review your recorded participation in academic sessions, formations, parades, and physical training.</p></div><div className="queue-count"><span>PRESENT RATE</span><strong>{data?rate+"%":"—"}</strong><small>Present entries / all recorded sessions</small></div></section>{error&&<p className="form-error" role="alert">{error}</p>}{data&&<><section className="dashboard-grid" style={{marginBottom:24}}><article className="dashboard-card"><span>TOTAL SESSIONS</span><strong>{data.totals.sessions}</strong></article><article className="dashboard-card"><span>PRESENT</span><strong>{data.totals.present}</strong></article><article className="dashboard-card"><span>ABSENT</span><strong>{data.totals.absent}</strong></article><article className="dashboard-card"><span>LATE / EXCUSED</span><strong>{data.totals.late} / {data.totals.excused}</strong></article></section><section className="personnel-panel"><div className="personnel-panel-head"><div><span className="form-kicker">PERSONAL ATTENDANCE REGISTER</span><h2>Session history</h2></div></div><div className="personnel-table-wrap"><table className="personnel-table"><thead><tr><th>SESSION</th><th>TYPE</th><th>DATE</th><th>LOCATION</th><th>SESSION STATE</th><th>STATUS</th></tr></thead><tbody>{data.entries.map(e=><tr key={e.id}><td><strong>{e.session.title}</strong>{e.session.notes&&<small>{e.session.notes}</small>}{e.remarks&&<small>{e.remarks}</small>}</td><td>{e.session.sessionType.replaceAll("_"," ")}</td><td>{new Date(e.session.startsAt).toLocaleString()}</td><td>{e.session.location??"—"}</td><td><SessionClock session={e.session} now={now}/></td><td><span className="status-pill">{e.status}</span></td></tr>)}{data.entries.length===0&&<tr><td colSpan={6}>No attendance records have been posted yet.</td></tr>}</tbody></table></div></section></>}<footer><span>PMC OCS MANAGEMENT SYSTEM</span><span>CADET SELF-SERVICE</span><span>© {new Date().getFullYear()} OCS</span></footer></main>;
+import PageClient from "./page-client";
+
+export default function Page() {
+  return <PageClient />;
 }

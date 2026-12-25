@@ -18,6 +18,19 @@ export class ListApplicationsQueryDto {
   search?: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  cycleId?: string;
+
+  @IsOptional()
+  @IsIn(["PENDING", "PARTIAL", "VERIFIED"])
+  verificationState?: "PENDING" | "PARTIAL" | "VERIFIED";
+
+  @IsOptional()
+  @IsIn(["newest", "oldest", "updated"])
+  sort?: "newest" | "oldest" | "updated";
+
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)

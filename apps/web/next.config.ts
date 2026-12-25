@@ -1,9 +1,22 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
-const config: NextConfig = {
-  reactStrictMode: true,
-  poweredByHeader: false,
-  output: "export",
-};
+export default function nextConfig(phase: string): NextConfig {
+  const baseConfig: NextConfig = {
+    reactStrictMode: true,
+    poweredByHeader: false,
+    output: "export",
+  };
 
-export default config;
+  if (phase === PHASE_DEVELOPMENT_SERVER) {
+    return {
+      ...baseConfig,
+      distDir: ".next-dev",
+      experimental: {
+        devtoolSegmentExplorer: false,
+      },
+    };
+  }
+
+  return baseConfig;
+}

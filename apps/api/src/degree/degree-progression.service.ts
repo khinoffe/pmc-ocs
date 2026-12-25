@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { classifyCadetNumber, parseCorVerificationInput } from "../applications/admissions-engine";
 import { AcademicDegreeLevel, DegreeApplicationStatus } from "../generated/prisma";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -268,7 +269,7 @@ export class DegreeProgressionService {
       take: 200,
       select: {
         id: true, enrollmentNumber: true, degreeLevel: true, status: true, startedAt: true, completedAt: true,
-        student: { select: { id: true, displayName: true, robloxUsername: true } },
+        student: { select: { id: true, displayName: true, robloxUsername: true, cadetRecord: { select: { cadetNumber: true } } } },
         program: { select: { id: true, code: true, name: true } },
       },
     });
@@ -278,7 +279,7 @@ export class DegreeProgressionService {
     const enrollment = await this.prisma.academicEnrollment.findUnique({
       where: { id: enrollmentId },
       include: {
-        student: { select: { id: true, displayName: true, robloxUsername: true } },
+        student: { select: { id: true, displayName: true, robloxUsername: true, cadetRecord: { select: { cadetNumber: true } } } },
         program: { select: { id: true, code: true, name: true } },
       },
     });
@@ -348,7 +349,10 @@ export class DegreeProgressionService {
     const possible = gradedSubjects.reduce((sum, subject) => sum + subject.assessments.reduce((n, a) => n + (a.score === null ? 0 : a.maxScore), 0), 0);
 
     return {
-      student: enrollment.student,
+      student: {
+        ...enrollment.student,
+        cadetNumber: enrollment.student.cadetRecord?.cadetNumber ?? null,
+      },
       enrollment: {
         id: enrollment.id,
         enrollmentNumber: enrollment.enrollmentNumber,
@@ -384,14 +388,34 @@ export class DegreeProgressionService {
   }
 
   async verifyCor(code: string) {
+    const { verificationCode, claimedCadetNumber } = parseCorVerificationInput(code);
+    if (!verificationCode) throw new NotFoundException("COR verification code not found.");
     const cor = await this.prisma.corRecord.findUnique({
-      where: { verificationCode: code.trim().toUpperCase() },
-      include: { enrollment: { include: { program: true } }, student: { select: { robloxUsername: true } } },
+      where: { verificationCode },
+      include: {
+        enrollment: { include: { program: true } },
+        student: { select: { robloxUsername: true, cadetRecord: { select: { cadetNumber: true } } } },
+      },
     });
     if (!cor) throw new NotFoundException("COR verification code not found.");
-    return { valid: cor.status === "ISSUED", corNumber: cor.corNumber, status: cor.status,
-      issuedAt: cor.issuedAt, robloxUsername: cor.student.robloxUsername,
-      program: cor.enrollment.program.name, enrollmentNumber: cor.enrollment.enrollmentNumber,
-      degreeLevel: cor.enrollment.degreeLevel };
+    const cadetNumber = cor.student.cadetRecord?.cadetNumber ?? null;
+    const cadetIdMatched =
+      claimedCadetNumber === null
+        ? true
+        : Boolean(cadetNumber && cadetNumber.toUpperCase() === claimedCadetNumber);
+    const valid = cor.status === "ISSUED" && cadetIdMatched;
+    return {
+      valid,
+      corNumber: cor.corNumber,
+      status: cadetIdMatched ? cor.status : "CADET_ID_MISMATCH",
+      issuedAt: cor.issuedAt,
+      cadetNumber,
+      cadetIdFormat: cadetNumber ? classifyCadetNumber(cadetNumber) : null,
+      cadetIdMatched,
+      robloxUsername: cor.student.robloxUsername,
+      program: cor.enrollment.program.name,
+      enrollmentNumber: cor.enrollment.enrollmentNumber,
+      degreeLevel: cor.enrollment.degreeLevel,
+    };
   }
 }

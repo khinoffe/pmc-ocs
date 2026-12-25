@@ -140,7 +140,7 @@ test("revoked COR verification returns an invalid status without exposing it as 
   const { service } = makeService({
     cor: {
       corNumber: "COR-2026-REVOKED1", status: "REVOKED", issuedAt: new Date("2026-12-21T00:00:00Z"),
-      student: { robloxUsername: "CadetOne" },
+      student: { robloxUsername: "CadetOne", cadetRecord: { cadetNumber: "26-00001" } },
       enrollment: {
         enrollmentNumber: "ENR-2026-TEST", degreeLevel: "BACHELORS",
         program: { name: "Bachelor of Marine Studies" },
@@ -150,4 +150,29 @@ test("revoked COR verification returns an invalid status without exposing it as 
   const result = await service.verifyCor("cor-verify-code");
   assert.equal(result.valid, false);
   assert.equal(result.status, "REVOKED");
+  assert.equal(result.cadetNumber, "26-00001");
+});
+
+test("COR barcode verification validates official YY-00000 Cadet ID and rejects mismatched Cadet IDs", async () => {
+  const { service } = makeService({
+    cor: {
+      corNumber: "PMC-OCS-2026-1234ABCD", status: "ISSUED", issuedAt: new Date("2026-12-21T00:00:00Z"),
+      student: { robloxUsername: "CadetOne", cadetRecord: { cadetNumber: "26-00042" } },
+      enrollment: {
+        enrollmentNumber: "ENR-2026-TEST", degreeLevel: "BACHELORS",
+        program: { name: "Bachelor of Marine Studies" },
+      },
+    },
+  });
+
+  const matched = await service.verifyCor("26-00042:ABCDEF1234567890ABCD");
+  assert.equal(matched.valid, true);
+  assert.equal(matched.cadetNumber, "26-00042");
+  assert.equal(matched.cadetIdFormat, "OFFICIAL");
+  assert.equal(matched.cadetIdMatched, true);
+
+  const mismatched = await service.verifyCor("26-99999:ABCDEF1234567890ABCD");
+  assert.equal(mismatched.valid, false);
+  assert.equal(mismatched.status, "CADET_ID_MISMATCH");
+  assert.equal(mismatched.cadetIdMatched, false);
 });

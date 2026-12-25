@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import type { StaffInvitationDelivery } from "@pmc-ocs/shared";
+import { apiPost, formatApiError } from "../lib/api";
 import { OFFICES, OfficeCode } from "../lib/offices";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 
 const ROLES: Record<OfficeCode, [string, string][]> = {
   OPAA: [["ADMISSION_OFFICER", "Admission Officer"], ["RECRUITMENT_OFFICER", "Recruitment Officer"], ["EVALUATOR", "Evaluator"], ["REGISTRAR", "Registrar"], ["LOGISTICS_OFFICER", "Logistics Officer"]],
@@ -21,15 +21,14 @@ export function StaffInvite() {
     event.preventDefault();
     setBusy(true); setMessage("");
     try {
-      const response = await fetch(`${API}/auth/staff-invitations`, {
-        method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, roleKey }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(Array.isArray(result.message) ? result.message.join(", ") : result.message ?? "Unable to send the invitation.");
+      const result = await apiPost<{ delivery?: StaffInvitationDelivery }>(
+        "/auth/staff-invitations",
+        { email, roleKey },
+        { fallbackError: "Unable to send the invitation." },
+      );
       setMessage(result.delivery === "EMAIL_SENT" ? "Invitation accepted by Gmail for sending. The link expires in 72 hours." : "Invitation created, but no email was sent.");
       setEmail(""); setRoleKey("");
-    } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Unable to send the invitation."); }
+    } catch (cause) { setMessage(formatApiError(cause, "Unable to send the invitation.")); }
     finally { setBusy(false); }
   }
 

@@ -1,4 +1,19 @@
-import { IsDateString, IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from "class-validator";
+import {
+  IsDateString,
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from "class-validator";
+import {
+  PERSONNEL_LIFECYCLE_STATUSES,
+  type PersonnelLifecycleStatus,
+} from "../../auth/security/staff-lifecycle";
 
 export enum PersonnelState {
   ACTIVE = "ACTIVE",
@@ -25,6 +40,16 @@ export class UpdatePersonnelDto {
   @IsOptional() @IsEnum(PersonnelState) status?: PersonnelState;
   @IsOptional() @IsDateString() joinedAt?: string;
   @IsOptional() @IsString() @MaxLength(1000) notes?: string | null;
+}
+
+export class UpdatePersonnelLifecycleDto {
+  @IsIn(PERSONNEL_LIFECYCLE_STATUSES)
+  lifecycleStatus!: PersonnelLifecycleStatus;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1500)
+  reason?: string;
 }
 
 export class CreateUnitDto {

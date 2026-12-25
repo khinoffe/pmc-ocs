@@ -1,19 +1,27 @@
-export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
+import { API_BASE_URL, apiBlob, apiFetch, extractErrorMessage } from "./api";
+
+export const API = API_BASE_URL;
 
 export async function request(path: string, init?: RequestInit) {
-  const response = await fetch(`${API}${path}`, { credentials: "include", ...init });
+  const response = await apiFetch(path, init);
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(Array.isArray(body.message) ? body.message.join(" ") : body.message ?? "Request failed.");
+    const body = await response.json().catch(() => null);
+    throw new Error(extractErrorMessage(body, "Request failed."));
   }
   return response;
 }
 
-export async function downloadPdf(path: string, fileName: string) {
-  const url = URL.createObjectURL(await (await request(path)).blob());
+export async function downloadFile(path: string, fileName: string, fallbackError = "Unable to download file.") {
+  const url = URL.createObjectURL(await apiBlob(path, { fallbackError }));
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = fileName;
+  document.body.appendChild(anchor);
   anchor.click();
+  anchor.remove();
   URL.revokeObjectURL(url);
+}
+
+export async function downloadPdf(path: string, fileName: string) {
+  return downloadFile(path, fileName, "Unable to download PDF.");
 }

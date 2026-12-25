@@ -1,11 +1,8 @@
 // Which office owns each staff page, and the permission the API requires for its data.
-export type OfficeCode = "OPAA" | "OTAA" | "ODPA";
+import { OFFICE_NAMES, type DashboardId, type OfficeCode } from "@pmc-ocs/shared";
 
-export const OFFICES: Record<OfficeCode, string> = {
-  OPAA: "Office of Personnel and Administrative Affairs",
-  OTAA: "Office of Training and Academic Affairs",
-  ODPA: "Office of Discipline and Personnel Accountability",
-};
+export type { OfficeCode };
+export const OFFICES: Record<OfficeCode, string> = OFFICE_NAMES;
 
 export const PAGE_ACCESS: Record<string, { office: OfficeCode; permission: string }> = {
   "/staff/departments": { office: "OPAA", permission: "personnel.read" },
@@ -29,16 +26,63 @@ export const PAGE_ACCESS: Record<string, { office: OfficeCode; permission: strin
 };
 
 // The handoff screen is shared by every office; the API decides what each one sees.
-const HANDOFF_PERMISSIONS = ["applications.review", "registration.manage", "personnel.manage", "recruitment.manage", "cor.manage", "training.manage", "grades.manage", "attendance.manage", "discipline.assign", "discipline.investigate", "discipline.command.review"];
+const HANDOFF_PERMISSIONS = [
+  "applications.review",
+  "registration.manage",
+  "personnel.manage",
+  "recruitment.manage",
+  "cor.manage",
+  "training.manage",
+  "grades.manage",
+  "attendance.manage",
+  "discipline.assign",
+  "discipline.investigate",
+  "discipline.command.review",
+];
 
-export function canOpen(path: string, permissions: readonly string[]): boolean {
-  if (path.replace(/\/$/, "") === "/staff/handoffs") return HANDOFF_PERMISSIONS.some((key) => permissions.includes(key));
-  if (path.replace(/\/$/, "") === "/staff/command") return permissions.includes("discipline.command.review");
-  const rule = PAGE_ACCESS[path.replace(/\/$/, "")];
+const OFFICE_DASHBOARD_ROUTES: Record<string, DashboardId> = {
+  "/staff/command": "command",
+  "/staff/opaa": "opaa",
+  "/staff/otaa": "otaa",
+  "/staff/odpa": "odpa",
+  "/applicant": "applicant",
+  "/cadet": "cadet",
+  "/graduate": "graduate",
+};
+
+export function dashboardForPath(path: string): DashboardId | null {
+  const clean = path.split("#")[0]?.split("?")[0]?.replace(/\/$/, "") ?? "";
+  return OFFICE_DASHBOARD_ROUTES[clean] ?? null;
+}
+
+export function canOpen(
+  path: string,
+  permissions: readonly string[],
+  authorizedDashboards?: readonly DashboardId[],
+): boolean {
+  const clean = path.split("#")[0]?.split("?")[0]?.replace(/\/$/, "") ?? "";
+
+  const dashboardId = OFFICE_DASHBOARD_ROUTES[clean];
+  if (dashboardId) {
+    if (authorizedDashboards && authorizedDashboards.length > 0) {
+      return authorizedDashboards.includes(dashboardId);
+    }
+    if (dashboardId === "command") return permissions.includes("discipline.command.review");
+    if (dashboardId === "opaa") return officesFor(permissions).includes("OPAA");
+    if (dashboardId === "otaa") return officesFor(permissions).includes("OTAA");
+    if (dashboardId === "odpa") return officesFor(permissions).includes("ODPA");
+    return true;
+  }
+
+  if (clean === "/staff/handoffs") {
+    return HANDOFF_PERMISSIONS.some((key) => permissions.includes(key));
+  }
+  const rule = PAGE_ACCESS[clean];
   return !rule || permissions.includes(rule.permission);
 }
 
 export function officesFor(permissions: readonly string[]): OfficeCode[] {
   return (Object.keys(OFFICES) as OfficeCode[]).filter((code) =>
-    Object.values(PAGE_ACCESS).some((rule) => rule.office === code && permissions.includes(rule.permission)));
+    Object.values(PAGE_ACCESS).some((rule) => rule.office === code && permissions.includes(rule.permission)),
+  );
 }

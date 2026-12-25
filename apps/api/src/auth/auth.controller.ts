@@ -4,7 +4,7 @@ import { Throttle } from "@nestjs/throttler";
 import { AuthService } from "./auth.service";
 import { AuthenticatedUser, CurrentUser } from "./decorators/current-user.decorator";
 import { RequirePermissions } from "./decorators/require-permissions.decorator";
-import { AcceptInvitationDto } from "./dto/accept-invitation.dto";
+import { AcceptInvitationDto, ValidateInvitationDto } from "./dto/accept-invitation.dto";
 import { CreateInvitationDto } from "./dto/create-invitation.dto";
 import { LoginDto } from "./dto/login.dto";
 import { RequestPasswordResetDto } from "./dto/request-password-reset.dto";
@@ -14,33 +14,39 @@ import { VerifyEmailDto } from "./dto/verify-email.dto";
 import { ResendVerificationDto } from "./dto/resend-verification.dto";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { PermissionGuard } from "./guards/permission.guard";
-import { readCookie } from "./security/cookies";
-
-const ACCESS_COOKIE = "ocs_access";
-const REFRESH_COOKIE = "ocs_refresh";
+import {
+  ACCESS_COOKIE,
+  ACCESS_COOKIE_PATH,
+  ACCESS_TTL_MS,
+  buildClearCookieOptions,
+  buildSessionCookieOptions,
+  readCookie,
+  REFRESH_COOKIE,
+  REFRESH_COOKIE_PATH,
+  REFRESH_TTL_MS,
+} from "./security/cookies";
+import { extractClientIp } from "./security/proxy";
 
 @Controller("auth")
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
-  private cookieOptions(path: string, maxAge: number) {
-    return {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax" as const,
-      path,
-      maxAge,
-    };
-  }
-
   private setSessionCookies(response: Response, tokens: { accessToken: string; refreshToken: string }) {
-    response.cookie(ACCESS_COOKIE, tokens.accessToken, this.cookieOptions("/api/v1", 15 * 60 * 1000));
-    response.cookie(REFRESH_COOKIE, tokens.refreshToken, this.cookieOptions("/api/v1/auth", 30 * 24 * 60 * 60 * 1000));
+    response.cookie(
+      ACCESS_COOKIE,
+      tokens.accessToken,
+      buildSessionCookieOptions(ACCESS_COOKIE_PATH, ACCESS_TTL_MS),
+    );
+    response.cookie(
+      REFRESH_COOKIE,
+      tokens.refreshToken,
+      buildSessionCookieOptions(REFRESH_COOKIE_PATH, REFRESH_TTL_MS),
+    );
   }
 
   private clearSessionCookies(response: Response) {
-    response.clearCookie(ACCESS_COOKIE, this.cookieOptions("/api/v1", 0));
-    response.clearCookie(REFRESH_COOKIE, this.cookieOptions("/api/v1/auth", 0));
+    response.clearCookie(ACCESS_COOKIE, buildClearCookieOptions(ACCESS_COOKIE_PATH));
+    response.clearCookie(REFRESH_COOKIE, buildClearCookieOptions(REFRESH_COOKIE_PATH));
   }
 
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
@@ -78,9 +84,10 @@ export class AuthController {
   async login(
     @Body() dto: LoginDto,
     @Headers("user-agent") userAgent: string | undefined,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const result = await this.auth.login(dto.identifier, dto.password, userAgent);
+    const result = await this.auth.login(dto.identifier, dto.password, userAgent, extractClientIp(request));
     this.setSessionCookies(response, result);
     return {
       tokenType: "Cookie",
@@ -97,9 +104,17 @@ export class AuthController {
       this.clearSessionCookies(response);
       return { success: false, message: "Refresh session is missing." };
     }
-    const result = await this.auth.refresh(token);
-    this.setSessionCookies(response, result);
-    return { success: true, tokenType: "Cookie", expiresIn: result.expiresIn };
+    try {
+      const userAgent = typeof request.headers["user-agent"] === "string"
+        ? request.headers["user-agent"]
+        : undefined;
+      const result = await this.auth.refresh(token, userAgent, extractClientIp(request));
+      this.setSessionCookies(response, result);
+      return { success: true, tokenType: "Cookie", expiresIn: result.expiresIn };
+    } catch (error) {
+      this.clearSessionCookies(response);
+      throw error;
+    }
   }
 
   @UseGuards(JwtAuthGuard)
@@ -149,9 +164,15 @@ export class AuthController {
     return this.auth.resendStaffInvitation(user.id, id);
   }
 
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post("staff-invitations/validate")
+  validateInvitation(@Body() dto: ValidateInvitationDto) {
+    return this.auth.validateStaffInvitation(dto.token);
+  }
+
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post("staff-invitations/accept")
   acceptInvitation(@Body() dto: AcceptInvitationDto) {
-    return this.auth.acceptStaffInvitation(dto.token, dto.displayName, dto.password);
+    return this.auth.acceptStaffInvitation(dto);
   }
 }

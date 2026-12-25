@@ -50,9 +50,9 @@ export function CatalogAssign({ programs, api, onAssigned }: { programs: Program
     {message && <p className="form-subtitle" role="status">{message}</p>}
     <div className="personnel-table-wrap"><table className="personnel-table"><thead><tr><th>SUBJECT</th><th>TYPE</th><th>DESCRIPTION</th><th>PHASE ASSIGNMENT</th></tr></thead><tbody>
       {rows.map((s) => <tr key={s.code}><td><strong>{s.title}</strong><small>{s.code}</small></td><td>{s.kind}</td><td>{SUBJECT_NOTES[s.code] ?? "No description provided"}</td>
-        <td>{assigned[s.code] ?? (program ? <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <td>{assigned[s.code] ?? (program ? <span className="inline-toolbar inline-toolbar--tight">
           <select aria-label={`Phase for ${s.code}`} value={choice[s.code]?.phaseId ?? ""} onChange={(e) => set(s.code, { phaseId: e.target.value })}><option value="">Phase</option>{phases.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-          <input aria-label={`Units for ${s.code}`} type="number" min="1" placeholder="Units" style={{ width: 90 }} value={choice[s.code]?.units ?? ""} onChange={(e) => set(s.code, { units: e.target.value })} />
+          <input aria-label={`Units for ${s.code}`} type="number" min="1" placeholder="Units" className="input-compact" value={choice[s.code]?.units ?? ""} onChange={(e) => set(s.code, { units: e.target.value })} />
           <button type="button" className="secondary-button" disabled={busy} onClick={() => void assign(s)}>Assign</button>
         </span> : "Not assigned")}</td></tr>)}
     </tbody></table></div>

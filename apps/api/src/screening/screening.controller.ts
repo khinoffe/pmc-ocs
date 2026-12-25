@@ -31,6 +31,8 @@ export class ScreeningController {
  @Post("exams/:id/applications/:applicationId/start") @UseGuards(JwtAuthGuard) start(@Param("id") id:string,@Param("applicationId") appId:string,@CurrentUser() user:AuthenticatedUser){return this.service.start(id,appId,user.id);}
  @Post("attempts/:id/answers") @UseGuards(JwtAuthGuard) saveAnswers(@Param("id") id:string,@CurrentUser() user:AuthenticatedUser,@Body() dto:SubmitDto){return this.service.saveAnswers(id,user.id,dto.answers);}
  @Post("attempts/:id/submit") @UseGuards(JwtAuthGuard) submit(@Param("id") id:string,@CurrentUser() user:AuthenticatedUser,@Body() dto:SubmitDto){return this.service.submit(id,user.id,dto.answers);}
+ @Get("applications/:id/summary") @UseGuards(JwtAuthGuard,PermissionGuard) @RequirePermissions("applications.read") applicationSummary(@Param("id") id:string){return this.service.applicationSummary(id);}
+ @Get("interviewers") @UseGuards(JwtAuthGuard,PermissionGuard) @RequirePermissions("selection.manage") interviewers(){return this.service.interviewers();}
  @Get("interviews") @UseGuards(JwtAuthGuard,PermissionGuard) @RequirePermissions("selection.manage") interviews(){return this.service.interviews();}
  @Post("interviews") @UseGuards(JwtAuthGuard,PermissionGuard) @RequirePermissions("selection.manage") schedule(@CurrentUser() user:AuthenticatedUser,@Body() dto:InterviewDto){return this.service.schedule(user.id,dto);}
  @Post("interviews/:id/evaluation") @UseGuards(JwtAuthGuard,PermissionGuard) @RequirePermissions("selection.manage") evaluate(@Param("id") id:string,@CurrentUser() user:AuthenticatedUser,@Body() dto:EvaluationDto){return this.service.evaluate(id,user.id,dto);}

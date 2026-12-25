@@ -4,5 +4,5 @@ import { PrismaModule } from "../prisma/prisma.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { ScreeningController } from "./screening.controller";
 import { ScreeningService } from "./screening.service";
-@Module({ imports:[PrismaModule,AuthModule],controllers:[ScreeningController],providers:[ScreeningService] })
+@Module({ imports:[PrismaModule,AuthModule,NotificationsModule],controllers:[ScreeningController],providers:[ScreeningService] })
 export class ScreeningModule {}

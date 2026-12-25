@@ -6,6 +6,7 @@ import { PermissionGuard } from "../auth/guards/permission.guard";
 import { CreateAnnouncementDto } from "./dto/create-announcement.dto";
 import { UpdateAnnouncementDto } from "./dto/update-announcement.dto";
 import { CreateRecruitmentCycleDto } from "./dto/create-recruitment-cycle.dto";
+import { EditRecruitmentCycleDto } from "./dto/edit-recruitment-cycle.dto";
 import { UpdateRecruitmentCycleDto } from "./dto/update-recruitment-cycle.dto";
 import { PublicService } from "./public.service";
 
@@ -55,6 +56,17 @@ export class PublicController {
   @Post("recruitment-cycles")
   createRecruitmentCycle(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateRecruitmentCycleDto) {
     return this.publicService.createRecruitmentCycle(user.id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @RequirePermissions("recruitment.manage")
+  @Patch("recruitment-cycles/:id")
+  updateRecruitmentCycle(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("id") id: string,
+    @Body() dto: EditRecruitmentCycleDto,
+  ) {
+    return this.publicService.updateRecruitmentCycle(user.id, id, dto);
   }
 
   @UseGuards(JwtAuthGuard, PermissionGuard)

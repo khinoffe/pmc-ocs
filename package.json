@@ -28,5 +28,8 @@
   "devDependencies": {
     "prettier": "^3.5.0",
     "typescript": "^5.8.0"
+  },
+  "dependencies": {
+    "helmet": "^9.0.0"
   }
 }

@@ -3,73 +3,90 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { DASHBOARD_REGISTRY, type DashboardId } from "@pmc-ocs/shared";
+import { apiPost } from "../lib/api";
+import {
+  buildBreadcrumbs,
+  getFilteredDashboardNav,
+  resolveActiveDashboard,
+  type NavItem,
+} from "../lib/dashboard-nav";
 import { clearDevPreviewRole, readDevPreviewRole } from "../lib/dev-preview";
-import { canOpen, OFFICES } from "../lib/offices";
+import { OFFICES } from "../lib/offices";
+import { refreshSession } from "../lib/session";
 import { BrandMarks } from "./brand";
-import { Icon, IconName } from "./icon";
+import { Icon, type IconName } from "./icon";
 import { MenuIcon } from "./menu-icon";
 import { useSession } from "./session-context";
 
 type Item = { href: string; label: string; icon: IconName };
-
 const link = (href: string, label: string, icon: IconName): Item => ({ href, label, icon });
 
-// One group per office; accounts only see the groups their permissions reach.
+// Preserved for legacy callers such as /staff workspace hub.
 export const STAFF_LINKS: { group: string; links: Item[] }[] = [
-  { group: "Command", links: [link("/staff", "Dashboard", "home"), link("/staff/command", "Command overview", "shield"), link("/staff/search", "Search", "target"), link("/staff/handoffs", "Office handoffs", "out")] },
-  { group: OFFICES.OPAA, links: [
-    link("/staff/applications", "Applications", "file"),
-    link("/staff/screening", "Screening", "target"),
-    link("/staff/recruitment", "Recruitment cycles", "calendar"),
-    link("/staff/degree-applications", "Degree admissions", "cap"),
-    link("/staff/cor", "Registration (COR)", "shield"),
-    link("/staff/cadets", "Cadet registry", "cap"),
-    link("/staff/personnel", "Personnel", "people"),
-    link("/staff/departments", "Offices", "building"),
-    link("/staff/announcements", "Announcements", "megaphone"),
-    link("/staff/logistics", "Logistics", "box"),
-    link("/staff/graduation", "Graduation", "award"),
-    link("/staff/alumni", "Alumni", "people"),
-    link("/staff/email", "Email", "bell"),
-  ] },
-  { group: OFFICES.OTAA, links: [
-    link("/staff/academics", "Academic catalog", "book"),
-    link("/staff/grading", "Grading", "award"),
-    link("/staff/degree-transcripts", "Transcripts", "file"),
-    link("/staff/attendance", "Attendance", "check"),
-  ] },
-  { group: OFFICES.ODPA, links: [link("/staff/discipline", "Discipline", "scale")] },
+  {
+    group: "Command",
+    links: [
+      link("/staff", "Dashboard", "home"),
+      link("/staff/command", "School Command", "shield"),
+      link("/staff/search", "Search", "target"),
+      link("/staff/handoffs", "Office handoffs", "out"),
+    ],
+  },
+  {
+    group: OFFICES.OPAA,
+    links: [
+      link("/staff/opaa", "OPAA Dashboard", "building"),
+      link("/staff/applications", "Applications", "file"),
+      link("/staff/screening", "Screening", "target"),
+      link("/staff/recruitment", "Recruitment cycles", "calendar"),
+      link("/staff/degree-applications", "Degree admissions", "cap"),
+      link("/staff/cor", "Registration (COR)", "shield"),
+      link("/staff/cadets", "Cadet registry", "cap"),
+      link("/staff/personnel", "Personnel", "people"),
+      link("/staff/departments", "Offices", "building"),
+      link("/staff/announcements", "Announcements", "megaphone"),
+      link("/staff/logistics", "Logistics", "box"),
+      link("/staff/graduation", "Graduation", "award"),
+      link("/staff/alumni", "Alumni", "people"),
+      link("/staff/email", "Email", "bell"),
+    ],
+  },
+  {
+    group: OFFICES.OTAA,
+    links: [
+      link("/staff/otaa", "OTAA Dashboard", "book"),
+      link("/staff/academics", "Academic catalog", "book"),
+      link("/staff/grading", "Grading", "award"),
+      link("/staff/degree-transcripts", "Transcripts", "file"),
+      link("/staff/attendance", "Attendance", "check"),
+    ],
+  },
+  {
+    group: OFFICES.ODPA,
+    links: [
+      link("/staff/odpa", "ODPA Dashboard", "scale"),
+      link("/staff/discipline", "Discipline", "scale"),
+    ],
+  },
 ];
 
-const CANDIDATE_LINKS: { group: string; links: Item[] }[] = [
-  { group: "My portal", links: [
-    { href: "/candidate", label: "Dashboard", icon: "home" },
-    { href: "/candidate/degree-applications", label: "Applications", icon: "file" },
-    { href: "/candidate/exams", label: "Examinations", icon: "target" },
-    { href: "/candidate/cor", label: "My COR", icon: "shield" },
-    { href: "/candidate/transcript", label: "Transcript", icon: "book" },
-    { href: "/candidate/attendance", label: "Attendance", icon: "check" },
-    { href: "/candidate/discipline", label: "Discipline", icon: "scale" },
-    { href: "/candidate/graduation", label: "Graduation", icon: "award" },
-    { href: "/candidate/alumni", label: "Alumni", icon: "people" },
-  ] },
-];
+export type Area = "staff" | "candidate" | "shared" | DashboardId;
 
-const SHARED_LINKS: { group: string; links: Item[] }[] = [
-  { group: "Portals", links: [
-    { href: "/staff", label: "Staff workspace", icon: "building" },
-    { href: "/candidate", label: "Candidate portal", icon: "people" },
-    { href: "/notifications", label: "Notifications", icon: "bell" },
-  ] },
-];
-
-const GRADUATE_ONLY = ["/candidate/graduation", "/candidate/alumni"];
-
-export type Area = "staff" | "candidate" | "shared";
-
-// Browser storage can be unavailable; the menu still works without it.
-const read = (key: string) => { try { return window.localStorage.getItem(key); } catch { return null; } };
-const write = (key: string, value: string) => { try { window.localStorage.setItem(key, value); } catch { /* preference is not kept */ } };
+const read = (key: string) => {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const write = (key: string, value: string) => {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    /* preference is not kept */
+  }
+};
 
 function getFocusable(container: HTMLElement | null): HTMLElement[] {
   if (!container) return [];
@@ -80,22 +97,51 @@ function getFocusable(container: HTMLElement | null): HTMLElement[] {
   ).filter((el) => el.offsetParent !== null);
 }
 
-// Rendered once by the portal layout, so it stays in place while pages change.
+const DASHBOARD_LABELS: Record<DashboardId, string> = {
+  command: "SCHOOL COMMAND",
+  opaa: "OPAA WORKSPACE",
+  otaa: "OTAA WORKSPACE",
+  odpa: "ODPA WORKSPACE",
+  applicant: "APPLICANT PORTAL",
+  cadet: "CADET PORTAL",
+  graduate: "GRADUATE & ALUMNI",
+};
+
 export function PortalNav({ area }: { area: Area }) {
   const path = (usePathname() ?? "").replace(/\/$/, "");
   const session = useSession();
-  const access = session?.state === "signed-in" ? session : { isStaff: false, isCandidate: false, isGraduate: false, permissions: [] as string[] };
+  const signedIn = session?.state === "signed-in" ? session : null;
+  const explicitDashboard =
+    area === "command" ||
+    area === "opaa" ||
+    area === "otaa" ||
+    area === "odpa" ||
+    area === "applicant" ||
+    area === "cadet" ||
+    area === "graduate"
+      ? area
+      : undefined;
+  const activeDashboard = resolveActiveDashboard(path, signedIn, explicitDashboard);
+  const groups = getFilteredDashboardNav(activeDashboard, signedIn);
+  const breadcrumbs = buildBreadcrumbs(path, activeDashboard);
+  const unreadCount = signedIn?.unreadNotifications ?? 0;
+
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [closed, setClosed] = useState<string[]>([]);
   const [previewRole, setPreviewRole] = useState<string | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
   const side = useRef<HTMLElement>(null);
   const topOpener = useRef<HTMLButtonElement>(null);
   const bottomOpener = useRef<HTMLButtonElement>(null);
   const lastOpener = useRef<HTMLButtonElement | null>(null);
   const closer = useRef<HTMLButtonElement>(null);
   const bottomNav = useRef<HTMLElement>(null);
-  const [bottomPill, setBottomPill] = useState<{ left: number; width: number; ready: boolean }>({ left: 0, width: 0, ready: false });
+  const [bottomPill, setBottomPill] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
 
   useEffect(() => {
     setCollapsed(read("portal-nav-collapsed") === "1");
@@ -129,7 +175,7 @@ export function PortalNav({ area }: { area: Area }) {
 
   useLayoutEffect(() => {
     measureBottomPill();
-  }, [measureBottomPill, path, drawer]);
+  }, [measureBottomPill, path, drawer, activeDashboard]);
 
   useEffect(() => {
     const nav = bottomNav.current;
@@ -184,57 +230,121 @@ export function PortalNav({ area }: { area: Area }) {
     setDrawer((current) => !current);
   };
 
-  // Each account is offered only what its roles allow; graduate pages wait for a recorded graduation.
-  const allowed = (item: Item) => {
-    if (area === "shared" && item.href === "/staff") return access.isStaff;
-    if (area === "shared" && item.href === "/candidate") return access.isCandidate;
-    if (area === "candidate" && GRADUATE_ONLY.includes(item.href)) return access.isGraduate;
-    if (area === "staff") return canOpen(item.href, access.permissions);
-    return true;
-  };
-  const source = area === "staff" ? STAFF_LINKS : area === "candidate" ? CANDIDATE_LINKS : SHARED_LINKS;
-  const groups = source.map((group) => ({ ...group, links: group.links.filter(allowed) })).filter((group) => group.links.length > 0);
-  const account: Item[] = [
-    ...(area === "shared" ? [] : [link("/notifications", "Notifications", "bell")]),
-    link("/login", "Account & sign out", "shield"),
-    link("/", "Public website", "out"),
-  ];
-  // The bottom bar holds the first four destinations; everything else is under More.
-  const primary = groups.flatMap((group) => group.links).slice(0, 4);
+  async function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    if (previewRole) {
+      clearDevPreviewRole();
+      window.location.assign("/login");
+      return;
+    }
+    await refreshSession().catch(() => false);
+    await apiPost("/auth/logout", undefined, { skipAuthRefresh: true }).catch(() => undefined);
+    window.location.assign("/login");
+  }
 
-  const item = (entry: Item) => (
-    <Link key={entry.href} href={entry.href} title={entry.label} aria-current={path === entry.href ? "page" : undefined} onClick={() => setDrawer(false)}>
-      <Icon name={entry.icon} /><span>{entry.label}</span>
+  // Pick 4 distinct primary destinations for the mobile bottom bar (no duplicate href bases).
+  const seenBottom = new Set<string>();
+  const primary: NavItem[] = [];
+  for (const entry of groups.flatMap((group) => group.links)) {
+    const base = entry.href.split("#")[0] ?? entry.href;
+    if (seenBottom.has(base)) continue;
+    seenBottom.add(base);
+    primary.push(entry);
+    if (primary.length === 4) break;
+  }
+
+  const isCurrentHref = (href: string) => {
+    const base = href.split("#")[0] ?? href;
+    return !href.includes("#") && path === base;
+  };
+
+  const renderItem = (entry: NavItem, compact = false) => (
+    <Link
+      key={`${entry.href}::${entry.label}`}
+      href={entry.href}
+      title={entry.label}
+      aria-current={isCurrentHref(entry.href) ? "page" : undefined}
+      onClick={() => setDrawer(false)}
+    >
+      <Icon name={entry.icon} />
+      <span>{compact ? (entry.shortLabel ?? entry.label) : entry.label}</span>
+      {!compact && entry.badgeKey === "notifications" && unreadCount > 0 && (
+        <em className="portal-nav-badge" aria-label={`${unreadCount} unread notifications`}>
+          {unreadCount > 99 ? "99+" : unreadCount}
+        </em>
+      )}
     </Link>
   );
-  const toggleGroup = (name: string) => setClosed((old) => {
-    const next = old.includes(name) ? old.filter((entry) => entry !== name) : [...old, name];
-    write("portal-nav-closed", next.join("|"));
-    return next;
-  });
 
-  const portalLabel = area === "staff" ? "STAFF PORTAL" : area === "candidate" ? "CADET PORTAL" : "PMC OCS";
+  const toggleGroup = (name: string) =>
+    setClosed((old) => {
+      const next = old.includes(name) ? old.filter((entry) => entry !== name) : [...old, name];
+      write("portal-nav-closed", next.join("|"));
+      return next;
+    });
+
+  const portalLabel = DASHBOARD_LABELS[activeDashboard] ?? "PMC OCS";
+  const authorizedDashboards = signedIn?.dashboards ?? [];
 
   return (
     <div className={`portal-chrome${collapsed ? " is-collapsed" : ""}${drawer ? " is-open" : ""}`}>
       <header className="portal-top">
-        <Link className="brand" href="/" aria-label="Officer Candidate School home">
+        <Link className="brand" href={DASHBOARD_REGISTRY[activeDashboard].route} aria-label="Officer Candidate School dashboard">
           <BrandMarks />
-          <span><strong>OFFICER CANDIDATE SCHOOL</strong><small>{portalLabel}</small></span>
+          <span>
+            <strong>OFFICER CANDIDATE SCHOOL</strong>
+            <small>{portalLabel}</small>
+          </span>
         </Link>
-        <button
-          type="button"
-          ref={topOpener}
-          className={`portal-menu-btn${drawer ? " is-open" : ""}`}
-          aria-label={drawer ? "Close navigation menu" : "Open navigation menu"}
-          aria-expanded={drawer}
-          aria-controls="portal-side-drawer"
-          onClick={() => toggleDrawerFrom(topOpener.current)}
-        >
-          <MenuIcon open={drawer} />
-          <span>Menu</span>
-        </button>
+        <div className="portal-top-actions">
+          <Link
+            href="/notifications"
+            className="portal-top-bell"
+            aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
+            title="Notifications"
+          >
+            <Icon name="bell" />
+            {unreadCount > 0 && <em className="portal-nav-badge">{unreadCount > 99 ? "99+" : unreadCount}</em>}
+          </Link>
+          <button
+            type="button"
+            ref={topOpener}
+            className={`portal-menu-btn${drawer ? " is-open" : ""}`}
+            aria-label={drawer ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={drawer}
+            aria-controls="portal-side-drawer"
+            onClick={() => toggleDrawerFrom(topOpener.current)}
+          >
+            <MenuIcon open={drawer} />
+            <span>Menu</span>
+          </button>
+        </div>
       </header>
+
+      <div className="portal-context-bar" aria-label="Breadcrumb and account context">
+        <nav className="portal-breadcrumbs" aria-label="Breadcrumb">
+          {breadcrumbs.map((crumb, idx) => (
+            <span key={`${crumb.label}-${idx}`} className="portal-crumb">
+              {idx > 0 && <span className="portal-crumb-sep" aria-hidden="true">/</span>}
+              {crumb.href ? <Link href={crumb.href}>{crumb.label}</Link> : <strong>{crumb.label}</strong>}
+            </span>
+          ))}
+        </nav>
+        {signedIn && (
+          <div className="portal-context-meta">
+            {signedIn.isActingOic && (
+              <span className="portal-oic-indicator" title="Acting Officer-in-Charge authority is active">
+                Acting OIC
+              </span>
+            )}
+            <span className="portal-context-user">
+              <strong>{signedIn.displayName}</strong>
+              {signedIn.position?.officialTitle && <small>{signedIn.position.officialTitle}</small>}
+            </span>
+          </div>
+        )}
+      </div>
 
       <div
         className={`portal-overlay${drawer ? " is-open" : ""}`}
@@ -244,7 +354,7 @@ export function PortalNav({ area }: { area: Area }) {
 
       <aside id="portal-side-drawer" className="portal-side" ref={side} aria-label="Portal navigation">
         <div className="portal-side-head">
-          <Link className="portal-brand" href="/" onClick={() => setDrawer(false)}>
+          <Link className="portal-brand" href={DASHBOARD_REGISTRY[activeDashboard].route} onClick={() => setDrawer(false)}>
             <BrandMarks />
             <span>{portalLabel}</span>
           </Link>
@@ -265,29 +375,68 @@ export function PortalNav({ area }: { area: Area }) {
           aria-expanded={!collapsed}
           aria-label={collapsed ? "Expand navigation sidebar" : "Collapse navigation sidebar"}
           title={collapsed ? "Expand menu" : "Collapse menu"}
-          onClick={() => { setCollapsed(!collapsed); write("portal-nav-collapsed", collapsed ? "0" : "1"); }}
+          onClick={() => {
+            setCollapsed(!collapsed);
+            write("portal-nav-collapsed", collapsed ? "0" : "1");
+          }}
         >
           <MenuIcon open={!collapsed} />
           <span>{collapsed ? "Expand menu" : "Collapse menu"}</span>
         </button>
 
+        {authorizedDashboards.length > 1 && (
+          <div className="portal-switcher" aria-label="Authorized dashboards">
+            <p className="portal-switcher-label">Dashboards</p>
+            <div className="portal-switcher-list">
+              {authorizedDashboards.map((dashId) => {
+                const desc = DASHBOARD_REGISTRY[dashId];
+                const isActive = dashId === activeDashboard;
+                return (
+                  <Link
+                    key={dashId}
+                    href={desc.route}
+                    title={desc.label}
+                    className={`portal-switch-chip${isActive ? " is-active" : ""}`}
+                    onClick={() => setDrawer(false)}
+                  >
+                    {desc.shortLabel}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <nav>
           {groups.map((group) => {
-            const open = !closed.includes(group.group) || group.links.some((entry) => entry.href === path);
+            const open = !closed.includes(group.group) || group.links.some((entry) => isCurrentHref(entry.href));
             return (
               <div className={open ? "portal-group" : "portal-group is-closed"} key={group.group}>
                 <button type="button" aria-expanded={open} onClick={() => toggleGroup(group.group)}>
                   <span>{group.group}</span>
                   <i aria-hidden="true">{open ? "−" : "+"}</i>
                 </button>
-                <div>{group.links.map(item)}</div>
+                <div>{group.links.map((entry) => renderItem(entry, false))}</div>
               </div>
             );
           })}
           <div className="portal-group">
-            <p>Account</p>
+            <p>Session</p>
             <div>
-              {account.map(item)}
+              <Link href="/" title="Public website" onClick={() => setDrawer(false)}>
+                <Icon name="out" />
+                <span>Public website</span>
+              </Link>
+              <button
+                type="button"
+                className="portal-logout-btn"
+                title="Logout"
+                disabled={loggingOut}
+                onClick={() => void handleLogout()}
+              >
+                <Icon name="logout" />
+                <span>{loggingOut ? "Signing out…" : "Logout"}</span>
+              </button>
               {previewRole && (
                 <button
                   type="button"
@@ -316,7 +465,7 @@ export function PortalNav({ area }: { area: Area }) {
             transform: `translate3d(${bottomPill.left}px, 0, 0)`,
           }}
         />
-        {primary.map(item)}
+        {primary.map((entry) => renderItem(entry, true))}
         <button
           type="button"
           ref={bottomOpener}
