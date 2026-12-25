@@ -434,9 +434,7 @@ export class PersonnelService {
       auditEventId: auditEvent.id,
     };
 
-    const savedProfile = await this.access.savePersonnelLifecycleProfile(
-      existing.id,
-      {
+    const savedProfile = await this.access.savePersonnelLifecycleProfile({
         personnelId: existing.id,
         userId: existing.userId,
         lifecycleStatus: nextStatus,
@@ -446,9 +444,7 @@ export class PersonnelService {
         activatedAt: existingProfile?.activatedAt ?? existing.createdAt.toISOString(),
         updatedAt: nowIso,
         statusHistory: [historyEntry, ...(existingProfile?.statusHistory ?? [])].slice(0, 100),
-      },
-      actorId,
-    );
+      }, actorId);
 
     try {
       await this.prisma.notification.create({
