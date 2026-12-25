@@ -338,7 +338,8 @@ The 4 commits on `main` above `staging/phase-20-neon` (`22ae858`, `db12e95`, `2a
   - Repairs strict TypeScript errors in institutional access, Prisma settings writes, admissions map typing, cadet status/reporting, command/personnel lifecycle contracts, and mail metadata without disabling strict compiler checks.
   - Updates authentication test fixtures for the latest `InstitutionalAccessService` contract.
   - Blocks new legacy direct staff-invitation issuance/resend; new invitations must use the approved School Command appointment workflow. Existing invitation rows are preserved.
-- **Phase 7 — Academic Authorization Boundary (Draft PR #66, stacked on PR #64):**
+  - **Legacy invitation review before rollout:** Existing unlinked invitations remain compatible with the historical acceptance path until expiry; review any still-pending unlinked invitations before production rollout. No invitation records were bulk-revoked or deleted.
+- **Phase 7 — Academic Authorization Boundary (Draft PR #67, stacked on PR #64):**
   - Instructors may manage assessments, view rosters, enter grades, and read grade records only for subjects assigned to their account (`AcademicSubject.instructorId`).
   - Training Officers, Academic Officers, the OCS Superintendent, and Super Admin retain institution-wide academic oversight.
   - Authenticated actor identity is passed to academic read endpoints and enforced in the service layer.
