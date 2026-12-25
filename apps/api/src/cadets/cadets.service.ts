@@ -185,11 +185,9 @@ export class CadetsService {
       create: {
         key: CADET_ID_SEQUENCE_SETTING_KEY,
         value: updatedLedger,
-        updatedById: actorId,
       },
       update: {
         value: updatedLedger,
-        updatedById: actorId,
       },
     });
 
