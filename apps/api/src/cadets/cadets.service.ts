@@ -188,7 +188,6 @@ export class CadetsService {
       },
       update: {
         value: updatedLedger,
-        updatedById: actorId,
       },
     });
 
