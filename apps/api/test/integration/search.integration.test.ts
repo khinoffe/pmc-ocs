@@ -29,7 +29,7 @@ test("search returns only the record types an account may read", { skip: !enable
   async function call(path: string, headers: Record<string, string>, body?: unknown, method = body === undefined ? "GET" : "POST") {
     const form = body instanceof FormData;
     const response = await fetch(base + path, {
-      method, headers: { ...headers, ...(form ? {} : { "Content-Type": "application/json" }) },
+      method, headers: { origin: process.env.WEB_ORIGIN ?? "http://localhost:3000", ...headers, ...(form ? {} : { "Content-Type": "application/json" }) },
       body: body === undefined ? undefined : form ? body : JSON.stringify(body),
     });
     return { status: response.status, data: await response.json().catch(() => null) as any };

@@ -166,7 +166,7 @@ export class CommandController {
     @Query("position") position?: string,
     @Query("q") q?: string,
   ) {
-    return this.command.listAppointments({ status, office, position, q });
+    return this.command.listAppointments({ ...(status !== undefined ? { status } : {}), ...(office !== undefined ? { office } : {}), ...(position !== undefined ? { position } : {}), ...(q !== undefined ? { q } : {}) });
   }
 
   @Get("appointments/:id")

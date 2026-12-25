@@ -187,7 +187,7 @@ const COMMAND_FULL_PERMISSIONS = [
   "reports.read", "reports.export", "audit.read", "organization.manage", "roles.read", "settings.manage",
 ] as const;
 
-const POSITION_DERIVED_PERMISSIONS: Readonly<Partial<Record<OfficialPositionCode, readonly string[]>>> = {
+export const POSITION_DERIVED_PERMISSIONS: Readonly<Partial<Record<OfficialPositionCode, readonly string[]>>> = {
   SCHOOL_COMMANDANT: COMMAND_FULL_PERMISSIONS,
   DEPUTY_SCHOOL_COMMANDANT: [
     "applications.read", "personnel.read", "cadets.read", "training.manage", "grades.read", "attendance.read",
@@ -521,11 +521,11 @@ export function parsePermissionOverridesMap(raw: unknown): Record<string, UserPe
       userId,
       grantedPermissions: Array.isArray(item.grantedPermissions) ? item.grantedPermissions.filter((entry): entry is string => typeof entry === "string") : [],
       deniedPermissions: Array.isArray(item.deniedPermissions) ? item.deniedPermissions.filter((entry): entry is string => typeof entry === "string") : [],
-      confidentialDisciplineAccess: typeof item.confidentialDisciplineAccess === "boolean" ? item.confidentialDisciplineAccess : undefined,
-      curriculumApprovalAccess: typeof item.curriculumApprovalAccess === "boolean" ? item.curriculumApprovalAccess : undefined,
+      ...(typeof item.confidentialDisciplineAccess === "boolean" ? { confidentialDisciplineAccess: item.confidentialDisciplineAccess } : {}),
+      ...(typeof item.curriculumApprovalAccess === "boolean" ? { curriculumApprovalAccess: item.curriculumApprovalAccess } : {}),
       notes: typeof item.notes === "string" ? item.notes : null,
-      updatedByUserId: typeof item.updatedByUserId === "string" ? item.updatedByUserId : undefined,
-      updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : undefined,
+      ...(typeof item.updatedByUserId === "string" ? { updatedByUserId: item.updatedByUserId } : {}),
+      ...(typeof item.updatedAt === "string" ? { updatedAt: item.updatedAt } : {}),
     };
   }
   return result;

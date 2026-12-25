@@ -55,9 +55,9 @@ export class PermissionGuard implements CanActivate {
 
     const result = evaluateGuardRequirements(resolved.subject, {
       permissions,
-      dashboard,
-      positions,
-      offices,
+      ...(dashboard !== undefined ? { dashboard } : {}),
+      ...(positions !== undefined ? { positions } : {}),
+      ...(offices !== undefined ? { offices } : {}),
       requireCurriculumApproval,
       requireConfidentialDiscipline,
       requireVerifiedGraduate,

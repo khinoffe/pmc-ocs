@@ -328,6 +328,33 @@ The 4 commits on `main` above `staging/phase-20-neon` (`22ae858`, `db12e95`, `2a
 
 ---
 
+## 11E. Authoritative Baseline Revalidation & Phase 7
+
+- **Authoritative Starting Point:** All follow-on work now starts from the latest `main` commit reviewed on 2026-12-25: `b1d2d22a386c70df2fea9565c51f2d4d4980dcd8`. Older repository snapshots are not used as the development baseline.
+- **Baseline Repair — Draft PR #64 (`fix/pnpm-version-quality-checks`):**
+  - Pins `packageManager` and GitHub Actions to `pnpm@10.26.0`, matching the workspace `allowBuilds` policy and existing v9 lockfile format.
+  - Changes the local shared dependency to `workspace:*`, synchronizes `pnpm-lock.yaml`, and enforces `pnpm install --frozen-lockfile`.
+  - Removes the unused root Helmet dependency while retaining the API's direct dependency.
+  - Repairs strict TypeScript errors in institutional access, Prisma settings writes, admissions map typing, cadet status/reporting, command/personnel lifecycle contracts, and mail metadata without disabling strict compiler checks.
+  - Updates authentication test fixtures for the latest `InstitutionalAccessService` contract.
+  - Blocks new legacy direct staff-invitation issuance/resend; new invitations must use the approved School Command appointment workflow. Existing invitation rows are preserved.
+  - **Legacy invitation review before rollout:** Existing unlinked invitations remain compatible with the historical acceptance path until expiry; review any still-pending unlinked invitations before production rollout. No invitation records were bulk-revoked or deleted.
+- **Phase 7 — Academic Authorization Boundary (Draft PR #67, stacked on PR #64):**
+  - Instructors may manage assessments, view rosters, enter grades, and read grade records only for subjects assigned to their account (`AcademicSubject.instructorId`).
+  - Training Officers, Academic Officers, the OCS Superintendent, and Super Admin retain institution-wide academic oversight.
+  - Authenticated actor identity is passed to academic read endpoints and enforced in the service layer.
+  - Assessment/grade writes and their audit events execute in the same Prisma transaction.
+  - Integration coverage verifies assigned-subject access, cross-instructor denial, and institution-wide oversight.
+- **CI Revalidation:** pnpm setup, frozen install, Prisma generation/validation, isolated CI migrations and role seeding, shared checks, API unit tests, API typecheck, and API build have passed on the latest baseline attempt. Recruitment integration testing exposed missing Origin headers in test requests; integration helpers were updated to send the configured `WEB_ORIGIN`, and the complete workflow is being rerun. CI PostgreSQL is ephemeral and is not the Neon production database.
+- **Data/Deployment Safety:** No PR has been merged. No production or staging database has been modified, no existing records have been cleared, no Prisma schema migration has been added by these repairs, and no production deployment/configuration action has been taken.
+- **Remaining Phase 8 Audit Items:**
+  - Make read-modify-write updates to JSON-backed `PlatformSetting` records concurrency-safe (especially `admissions.processing_records`, permission overrides, and personnel lifecycle maps) to prevent lost updates under simultaneous staff actions.
+  - Add compare-and-set/transactional protection to application status transitions and keep status changes, processing metadata, and audit events atomic.
+  - Move admissions filtering/counting and pagination into database queries rather than loading all matching applications into application memory.
+  - Review distributed rate-limit behavior across multiple API instances and complete live Gmail OAuth2 delivery verification separately from isolated CI.
+  
+---
+
 ## 12. Outstanding Approvals
 
 - [x] **Confirmed:** `main` is the authoritative development branch.

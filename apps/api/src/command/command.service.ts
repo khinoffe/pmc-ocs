@@ -964,7 +964,6 @@ export class CommandService {
           }),
         ]);
         await this.access.savePersonnelLifecycleProfile(
-          personnel.id,
           {
             personnelId: personnel.id,
             userId: target.targetUserId,
@@ -980,7 +979,7 @@ export class CommandService {
                 personnelId: personnel.id,
                 userId: target.targetUserId,
                 previousStatus: prevStatus,
-                newStatus: "REVOKED",
+                newStatus: "REVOKED" as const,
                 reason: `Appointment revoked: ${reason}`,
                 initiatedByUserId: resolved.user.id,
                 initiatedByName: resolved.user.displayName,
@@ -1066,13 +1065,13 @@ export class CommandService {
     return this.initiateAppointment(actorId, {
       recipientEmail: previous.recipientEmail,
       recipientFullName: previous.recipientFullName,
-      targetUserId: previous.targetUserId ?? undefined,
+      ...(previous.targetUserId ? { targetUserId: previous.targetUserId } : {}),
       proposedPositionCode: officialPos.code,
       proposedOfficeCode: input.proposedOfficeCode ?? officialPos.officeCode,
       appointmentClassification: input.appointmentClassification,
       justification: input.justification,
-      remarks: input.remarks,
-      saveAsDraft: input.saveAsDraft,
+      ...(input.remarks !== undefined ? { remarks: input.remarks } : {}),
+      ...(input.saveAsDraft !== undefined ? { saveAsDraft: input.saveAsDraft } : {}),
       previousAppointmentId: previous.id,
     });
   }
@@ -1196,8 +1195,8 @@ export class CommandService {
         userId: targetUserId,
         grantedPermissions: cleanList(input.grantedPermissions),
         deniedPermissions: cleanList(input.deniedPermissions),
-        confidentialDisciplineAccess: input.confidentialDisciplineAccess,
-        curriculumApprovalAccess: input.curriculumApprovalAccess,
+        ...(input.confidentialDisciplineAccess !== undefined ? { confidentialDisciplineAccess: input.confidentialDisciplineAccess } : {}),
+        ...(input.curriculumApprovalAccess !== undefined ? { curriculumApprovalAccess: input.curriculumApprovalAccess } : {}),
         notes: input.notes?.trim() || null,
       },
       actorId,

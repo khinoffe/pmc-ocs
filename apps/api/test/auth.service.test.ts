@@ -271,7 +271,50 @@ function createAuthHarness() {
     sendStaffInvitation: async () => false,
   };
 
-  const service = new AuthService(prisma, jwt, mailer);
+  const access: any = {
+    resolveUserContext: async (userId: string) => {
+      const user = users.get(userId);
+      const roleKeys = user?.roles ?? [];
+      return {
+        subject: {
+          userId,
+          status: user?.status ?? "ACTIVE",
+          roles: roleKeys,
+          rolePermissions: [],
+          positionCode: null,
+          officeCode: null,
+        },
+        roles: roleKeys.map((key) => ({ key, name: key })),
+        effectivePermissions: [],
+        deniedPermissions: [],
+        dashboards: [],
+        defaultDashboard: null,
+        position: null,
+        officeCode: null,
+        personnelStatus: null,
+        oicDelegation: null,
+        isActingOic: false,
+        isCadet: roleKeys.includes("OFFICER_CANDIDATE"),
+        isApplicant: roleKeys.includes("OFFICER_CANDIDATE"),
+        isGraduate: false,
+        applicantStage: "DRAFT",
+        unreadNotifications: 0,
+        user: {
+          id: userId,
+          displayName: user?.displayName ?? "Test User",
+          email: user?.email ?? "",
+          robloxUserId: user?.robloxUserId ?? null,
+          robloxUsername: user?.robloxUsername ?? null,
+          status: user?.status ?? "ACTIVE",
+        },
+      };
+    },
+    getAppointmentRecords: async () => [],
+    getPermissionOverridesMap: async () => ({}),
+    getPersonnelLifecycleMap: async () => ({}),
+  };
+
+  const service = new AuthService(prisma, jwt, mailer, access);
   return { service, users, sessions, auditEvents };
 }
 
@@ -363,7 +406,7 @@ test("AuthService rotates refresh tokens, revokes compromised session family on 
   assert.notEqual(sessions.get(sidB)?.revokedAt, null);
 });
 
-test("AuthService enforces progressive cooldown after repeated failures, email verification, password reset, and staff invitations", async () => {
+test("AuthService enforces progressive cooldown, email verification, password reset, and approved-appointment invitation gating", async () => {
   const { service, sessions } = createAuthHarness();
 
   // Applicant registration + email verification + single-use token enforcement
@@ -404,30 +447,30 @@ test("AuthService enforces progressive cooldown after repeated failures, email v
   await service.resetPassword(resetReq.resetToken, "UpdatedPassword2!");
   assert.notEqual(sessions.get(activeSid)?.revokedAt, null);
 
-  // Staff invitation rejects non-assignable SUPER_ADMIN role and accepts valid staff role
+  // Direct legacy invitation issuance/resend cannot bypass the approved School Command appointment workflow.
   await assert.rejects(
-    service.createStaffInvitation("admin-1", "bad@pmc.edu", "SUPER_ADMIN"),
-    (err: unknown) => err instanceof UnauthorizedException,
+    service.createStaffInvitation("admin-1", "officer@pmc.edu", "RECRUITMENT_OFFICER"),
+    (err: unknown) => err instanceof ForbiddenException,
   );
-  const inv: any = await service.createStaffInvitation("admin-1", "officer@pmc.edu", "RECRUITMENT_OFFICER");
-  assert.ok(inv.invitationToken);
-  const accepted = await service.acceptStaffInvitation(inv.invitationToken, "Officer Two", "OfficerPass1!");
-  assert.equal(accepted.success, true);
+  await assert.rejects(
+    service.resendStaffInvitation("admin-1", "legacy-invitation"),
+    (err: unknown) => err instanceof ForbiddenException,
+  );
 });
 
 test("PermissionGuard enforces required permissions and rejects unauthorized users", async () => {
   const reflector: any = {
-    getAllAndOverride: () => ["roles.manage"],
+    getAllAndOverride: (key: string) => key === "required_permissions" ? ["roles.manage"] : undefined,
   };
-  const prismaAllow: any = {
-    userRole: {
-      findMany: async () => [{ role: { permissions: [{ permission: { key: "roles.manage" } }] } }],
-    },
+  const accessAllow: any = {
+    resolveUserContext: async () => ({
+      subject: { userId: "user-1", status: "ACTIVE", roles: [], rolePermissions: ["roles.manage"] },
+    }),
   };
-  const prismaDeny: any = {
-    userRole: {
-      findMany: async () => [{ role: { permissions: [{ permission: { key: "applications.read" } }] } }],
-    },
+  const accessDeny: any = {
+    resolveUserContext: async () => ({
+      subject: { userId: "user-1", status: "ACTIVE", roles: [], rolePermissions: ["applications.read"] },
+    }),
   };
   const ctx: any = {
     getHandler: () => ({}),
@@ -435,9 +478,9 @@ test("PermissionGuard enforces required permissions and rejects unauthorized use
     switchToHttp: () => ({ getRequest: () => ({ user: { id: "user-1" } }) }),
   };
 
-  assert.equal(await new PermissionGuard(reflector, prismaAllow).canActivate(ctx), true);
+  assert.equal(await new PermissionGuard(reflector, accessAllow).canActivate(ctx), true);
   await assert.rejects(
-    new PermissionGuard(reflector, prismaDeny).canActivate(ctx),
+    new PermissionGuard(reflector, accessDeny).canActivate(ctx),
     (err: unknown) => err instanceof ForbiddenException,
   );
 });

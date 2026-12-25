@@ -40,7 +40,7 @@ test("Phase 12 notification endpoints isolate recipients and persist preferences
   async function call<T>(path: string, actor: { headers: Record<string, string> }, method = "GET", body?: unknown) {
     const response = await fetch(baseUrl + "/api/v1" + path, {
       method,
-      headers: { ...actor.headers, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+      headers: { origin: process.env.WEB_ORIGIN ?? "http://localhost:3000", ...actor.headers, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     return { response, data: await response.json().catch(() => ({})) as T };

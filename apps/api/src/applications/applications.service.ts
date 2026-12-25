@@ -22,6 +22,7 @@ import {
   requiresStatusNotes,
 } from "./admissions-engine";
 import { canTransitionApplicationStatus } from "./application-workflow";
+import type { AdmissionProcessingRecord } from "./admissions-engine";
 import { EndorseToCommandDto, UpdateVerificationChecklistDto } from "./dto/admissions-processing.dto";
 import { ListApplicationsQueryDto } from "./dto/list-applications-query.dto";
 import { SubmitApplicationDto } from "./dto/submit-application.dto";
@@ -152,7 +153,7 @@ export class ApplicationsService {
           : { submittedAt: "desc" };
 
     const [processingMap, allForCounts, matchedRows] = await Promise.all([
-      this.access ? this.access.getAdmissionsProcessingMap() : Promise.resolve({}),
+      this.access ? this.access.getAdmissionsProcessingMap() : Promise.resolve({} as Record<string, AdmissionProcessingRecord>),
       this.prisma.application.findMany({
         where: query.cycleId ? { recruitmentCycleId: query.cycleId } : {},
         select: { id: true, status: true, cadetRecord: { select: { id: true } } },
@@ -277,7 +278,7 @@ export class ApplicationsService {
     if (!application) throw new NotFoundException("Application not found.");
 
     const [processingMap, criteria] = await Promise.all([
-      this.access ? this.access.getAdmissionsProcessingMap() : Promise.resolve({}),
+      this.access ? this.access.getAdmissionsProcessingMap() : Promise.resolve({} as Record<string, AdmissionProcessingRecord>),
       application.recruitmentCycleId
         ? this.prisma.screeningCriterion.findMany({
             where: { cycleId: application.recruitmentCycleId, isActive: true },
@@ -421,7 +422,7 @@ export class ApplicationsService {
             select: { id: true, weight: true },
           })
         : Promise.resolve([]),
-      this.access ? this.access.getAdmissionsProcessingMap() : Promise.resolve({}),
+      this.access ? this.access.getAdmissionsProcessingMap() : Promise.resolve({} as Record<string, AdmissionProcessingRecord>),
     ]);
 
     const screeningSummary = computeWeightedScreeningScore(criteria, application.screeningScores);
@@ -582,7 +583,7 @@ export class ApplicationsService {
         where: { isActive: true },
         include: { _count: { select: { cadets: true } } },
       }),
-      this.access ? this.access.getAdmissionsProcessingMap() : Promise.resolve({}),
+      this.access ? this.access.getAdmissionsProcessingMap() : Promise.resolve({} as Record<string, AdmissionProcessingRecord>),
     ]);
 
     const pipeline = computeAdmissionsPipelineCounts(

@@ -99,7 +99,7 @@ export class MailerService {
 
     const logId = await this.record(undefined, { ...entry, status: "SENDING" });
     const outcome = await this.coordinator.execute({
-      dedupKey: input.dedupKey,
+      ...(input.dedupKey !== undefined ? { dedupKey: input.dedupKey } : {}),
       isConfigured: configured,
       deliver: () => this.deliver(input),
     });
@@ -111,7 +111,7 @@ export class MailerService {
     }
 
     if (outcome.status === "DUPLICATE_SUPPRESSED") {
-      await this.record(logId, { ...entry, status: "DUPLICATE_SUPPRESSED", error: outcome.error });
+      await this.record(logId, { ...entry, status: "DUPLICATE_SUPPRESSED", ...(outcome.error !== undefined ? { error: outcome.error } : {}) });
       return outcome;
     }
 

@@ -1,5 +1,5 @@
 import {
-  ConflictException, HttpException, HttpStatus, Injectable, UnauthorizedException,
+  ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, UnauthorizedException,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { createHash, randomBytes } from "node:crypto";
@@ -473,51 +473,12 @@ export class AuthService {
   }
 
   async createStaffInvitation(actorId: string, emailInput: string, roleKey: string) {
-    const email = emailInput.trim().toLowerCase();
-    const normalizedRole = roleKey.trim().toUpperCase();
-    const assignableRoles = new Set([
-      "RECRUITMENT_OFFICER", "ADMISSION_OFFICER", "EVALUATOR", "REGISTRAR",
-      "TRAINING_OFFICER", "INSTRUCTOR", "ACADEMIC_OFFICER", "DISCIPLINARY_OFFICER", "LOGISTICS_OFFICER",
-    ]);
-    if (!assignableRoles.has(normalizedRole)) {
-      throw new UnauthorizedException("This role cannot be assigned through staff invitations.");
-    }
-    this.mailer.assertAvailable();
-
-    const role = await this.prisma.role.findUnique({ where: { key: normalizedRole } });
-    if (!role) throw new UnauthorizedException("Unknown staff role.");
-    const existing = await this.prisma.user.findUnique({ where: { email } });
-    if (existing) throw new UnauthorizedException("An account with this email already exists.");
-    const pending = await this.prisma.staffInvitation.findFirst({ where: { email, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } } });
-    if (pending) throw new ConflictException("An invitation for this email is still pending. Revoke or resend it instead.");
-
-    const rawToken = randomBytes(48).toString("base64url");
-    const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
-    const invitation = await this.prisma.staffInvitation.create({
-      data: { email, tokenHash: hashToken(rawToken), roleId: role.id, invitedById: actorId, expiresAt },
-    });
-
-    const webOrigin = (process.env.WEB_ORIGIN ?? "http://localhost:3000").replace(/\/$/, "");
-    const invitationUrl = webOrigin + "/invite/accept?token=" + encodeURIComponent(rawToken);
-    try {
-      const delivered = await this.mailer.sendStaffInvitation({
-        email, roleName: role.name, invitationUrl, expiresAt,
-      });
-      await this.prisma.auditEvent.create({
-        data: {
-          actorId, action: "STAFF_INVITATION_CREATED", targetType: "StaffInvitation",
-          targetId: invitation.id, metadata: { email, roleKey: normalizedRole, delivered },
-        },
-      });
-      return {
-        id: invitation.id, email, role: { key: role.key, name: role.name }, expiresAt,
-        delivery: delivered ? "EMAIL_SENT" : "DEVELOPMENT_PREVIEW",
-        ...(!delivered && process.env.NODE_ENV !== "production" ? { invitationToken: rawToken, invitationUrl } : {}),
-      };
-    } catch (error) {
-      await this.prisma.staffInvitation.delete({ where: { id: invitation.id } });
-      throw error;
-    }
+    void actorId;
+    void emailInput;
+    void roleKey;
+    throw new ForbiddenException(
+      "Staff invitations must be issued through an approved staff appointment in School Command.",
+    );
   }
 
   async listStaffInvitations() {
@@ -540,12 +501,11 @@ export class AuthService {
   }
 
   async resendStaffInvitation(actorId: string, id: string) {
-    const invitation = await this.prisma.staffInvitation.findUnique({ where: { id }, include: { role: true } });
-    if (!invitation || invitation.acceptedAt) throw new ConflictException("This invitation cannot be resent.");
-    // Fail before revoking when email is unavailable.
-    this.mailer.assertAvailable();
-    if (!invitation.revokedAt) await this.revokeStaffInvitation(actorId, id);
-    return this.createStaffInvitation(actorId, invitation.email, invitation.role.key);
+    void actorId;
+    void id;
+    throw new ForbiddenException(
+      "Staff invitations must be reissued through the approved staff appointment workflow.",
+    );
   }
 
   async validateStaffInvitation(token: string) {
@@ -627,7 +587,7 @@ export class AuthService {
     const validation = validateInvitationForOnboarding({
       invitation,
       appointment: linkedAppointment,
-      confirmedEmail: input.confirmedEmail,
+      ...(input.confirmedEmail !== undefined ? { confirmedEmail: input.confirmedEmail } : {}),
       now,
     });
     if (!validation.valid || !invitation) {
@@ -873,8 +833,8 @@ export class AuthService {
                 userId: outcome.user.id,
                 grantedPermissions: merged.grantedPermissions,
                 deniedPermissions: merged.deniedPermissions,
-                confidentialDisciplineAccess: existingOverride?.confidentialDisciplineAccess,
-                curriculumApprovalAccess: existingOverride?.curriculumApprovalAccess,
+                ...(existingOverride?.confidentialDisciplineAccess !== undefined ? { confidentialDisciplineAccess: existingOverride.confidentialDisciplineAccess } : {}),
+                ...(existingOverride?.curriculumApprovalAccess !== undefined ? { curriculumApprovalAccess: existingOverride.curriculumApprovalAccess } : {}),
                 notes:
                   merged.preservedRevocations.length > 0
                     ? `Preserved prior permission revocations during ${linkedAppointment.appointmentClassification}: ${merged.preservedRevocations.join(", ")}`
@@ -889,7 +849,6 @@ export class AuthService {
           const lifecycleMap = await this.access.getPersonnelLifecycleMap();
           const prevProfile = lifecycleMap[outcome.personnelId];
           await this.access.savePersonnelLifecycleProfile(
-            outcome.personnelId,
             {
               personnelId: outcome.personnelId,
               userId: outcome.user.id,
@@ -905,7 +864,7 @@ export class AuthService {
                   personnelId: outcome.personnelId,
                   userId: outcome.user.id,
                   previousStatus: prevProfile?.lifecycleStatus ?? "INACTIVE",
-                  newStatus: "ACTIVE",
+                  newStatus: "ACTIVE" as const,
                   reason: `Activated via approved ${linkedAppointment.appointmentClassification} staff appointment.`,
                   initiatedByUserId: linkedAppointment.initiatedByUserId,
                   initiatedByName: linkedAppointment.initiatedByName,

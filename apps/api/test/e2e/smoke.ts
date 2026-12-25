@@ -85,14 +85,15 @@ async function main() {
       await page.fill("#identifier", email);
       await page.fill("#password", password);
       await page.click("button[type=submit]");
-      const home = role === "OFFICER_CANDIDATE" ? "/candidate" : "/staff";
-      await page.waitForURL(new RegExp(`${home}/?$`), { timeout: 20_000 });
+      const homePrefix = role === "OFFICER_CANDIDATE" ? "/applicant" : "/staff";
+      await page.waitForURL((url) => url.pathname.startsWith(homePrefix), { timeout: 20_000 });
+      const home = new URL(page.url()).pathname;
       where = home;
       await page.waitForSelector(".portal-side a", { timeout: 20_000 });
       await page.waitForLoadState("networkidle");
 
       const offered: string[] = await page.$$eval(".portal-side nav a", (links: any[]) => links.map((link) => link.getAttribute("href")));
-      const routes = [...new Set(offered)].filter((href) => href.startsWith("/staff") || href.startsWith("/candidate") || href === "/notifications");
+      const routes = [...new Set(offered)].filter((href) => href.startsWith("/staff") || href.startsWith("/applicant") || href.startsWith("/candidate") || href === "/notifications");
       console.log(`E2E ${role} is offered: ${routes.join(" ")}`);
 
       for (const route of routes) {

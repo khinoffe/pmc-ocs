@@ -435,7 +435,6 @@ export class PersonnelService {
     };
 
     const savedProfile = await this.access.savePersonnelLifecycleProfile(
-      existing.id,
       {
         personnelId: existing.id,
         userId: existing.userId,

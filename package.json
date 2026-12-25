@@ -1,6 +1,7 @@
 {
   "name": "pmc-ocs",
   "version": "0.1.0",
+  "packageManager": "pnpm@10.26.0",
   "private": true,
   "description": "Roblox roleplay Officer Candidate School management platform",
   "engines": {
@@ -28,8 +29,5 @@
   "devDependencies": {
     "prettier": "^3.5.0",
     "typescript": "^5.8.0"
-  },
-  "dependencies": {
-    "helmet": "^9.0.0"
   }
 }
