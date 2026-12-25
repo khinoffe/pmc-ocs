@@ -74,13 +74,13 @@ export class InstitutionalAccessService {
   }
 
   async saveOicDelegation(delegation: OicDelegation | null, actorId: string): Promise<OicDelegation | null> {
+    void actorId;
     await this.prisma.platformSetting.upsert({
       where: { key: GOVERNANCE_SETTING_KEYS.OIC_DELEGATION },
-      update: { value: delegation as never, updatedById: actorId },
+      update: { value: delegation as never },
       create: {
         key: GOVERNANCE_SETTING_KEYS.OIC_DELEGATION,
         value: delegation as never,
-        updatedById: actorId,
       },
     });
     return delegation;
@@ -110,11 +110,10 @@ export class InstitutionalAccessService {
     };
     await this.prisma.platformSetting.upsert({
       where: { key: GOVERNANCE_SETTING_KEYS.PERMISSION_OVERRIDES },
-      update: { value: next as never, updatedById: actorId },
+      update: { value: next as never },
       create: {
         key: GOVERNANCE_SETTING_KEYS.PERMISSION_OVERRIDES,
         value: next as never,
-        updatedById: actorId,
       },
     });
     return next[userId]!;
@@ -128,13 +127,13 @@ export class InstitutionalAccessService {
   }
 
   async saveCommandDirectives(directives: CommandDirective[], actorId: string): Promise<CommandDirective[]> {
+    void actorId;
     await this.prisma.platformSetting.upsert({
       where: { key: GOVERNANCE_SETTING_KEYS.COMMAND_DIRECTIVES },
-      update: { value: directives as never, updatedById: actorId },
+      update: { value: directives as never },
       create: {
         key: GOVERNANCE_SETTING_KEYS.COMMAND_DIRECTIVES,
         value: directives as never,
-        updatedById: actorId,
       },
     });
     return directives;
@@ -151,13 +150,13 @@ export class InstitutionalAccessService {
     appointments: StaffAppointmentRequest[],
     actorId: string,
   ): Promise<StaffAppointmentRequest[]> {
+    void actorId;
     await this.prisma.platformSetting.upsert({
       where: { key: GOVERNANCE_SETTING_KEYS.STAFF_APPOINTMENTS },
-      update: { value: appointments as never, updatedById: actorId },
+      update: { value: appointments as never },
       create: {
         key: GOVERNANCE_SETTING_KEYS.STAFF_APPOINTMENTS,
         value: appointments as never,
-        updatedById: actorId,
       },
     });
     return appointments;
@@ -174,13 +173,13 @@ export class InstitutionalAccessService {
     appointments: StaffAppointmentRecord[],
     actorId?: string | null,
   ): Promise<StaffAppointmentRecord[]> {
+    void actorId;
     await this.prisma.platformSetting.upsert({
       where: { key: GOVERNANCE_SETTING_KEYS.STAFF_APPOINTMENTS },
-      update: { value: appointments as never, ...(actorId ? { updatedById: actorId } : {}) },
+      update: { value: appointments as never },
       create: {
         key: GOVERNANCE_SETTING_KEYS.STAFF_APPOINTMENTS,
         value: appointments as never,
-        ...(actorId ? { updatedById: actorId } : {}),
       },
     });
     return appointments;
@@ -197,6 +196,7 @@ export class InstitutionalAccessService {
     profile: PersonnelLifecycleProfile,
     actorId?: string | null,
   ): Promise<PersonnelLifecycleProfile> {
+    void actorId;
     const current = await this.getPersonnelLifecycleMap();
     const next: Record<string, PersonnelLifecycleProfile> = {
       ...current,
@@ -204,11 +204,10 @@ export class InstitutionalAccessService {
     };
     await this.prisma.platformSetting.upsert({
       where: { key: PERSONNEL_LIFECYCLE_SETTING_KEY },
-      update: { value: next as never, ...(actorId ? { updatedById: actorId } : {}) },
+      update: { value: next as never },
       create: {
         key: PERSONNEL_LIFECYCLE_SETTING_KEY,
         value: next as never,
-        ...(actorId ? { updatedById: actorId } : {}),
       },
     });
     return profile;
