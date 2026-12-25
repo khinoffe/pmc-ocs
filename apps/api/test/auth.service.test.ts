@@ -447,14 +447,15 @@ test("AuthService enforces progressive cooldown, email verification, password re
   await service.resetPassword(resetReq.resetToken, "UpdatedPassword2!");
   assert.notEqual(sessions.get(activeSid)?.revokedAt, null);
 
-  // Staff invitation rejects non-assignable SUPER_ADMIN role and accepts valid staff role
+  // Direct legacy invitation issuance/resend cannot bypass the approved School Command appointment workflow.
   await assert.rejects(
-    service.createStaffInvitation("admin-1", "bad@pmc.edu", "SUPER_ADMIN"),
-    (err: unknown) => err instanceof UnauthorizedException,
+    service.createStaffInvitation("admin-1", "officer@pmc.edu", "RECRUITMENT_OFFICER"),
+    (err: unknown) => err instanceof ForbiddenException,
   );
-  const inv: any = await service.createStaffInvitation("admin-1", "officer@pmc.edu", "RECRUITMENT_OFFICER");
-  assert.ok(inv.invitationToken);
-  // Full onboarding and appointment linkage are covered by the staff-appointment workflow tests.
+  await assert.rejects(
+    service.resendStaffInvitation("admin-1", "legacy-invitation"),
+    (err: unknown) => err instanceof ForbiddenException,
+  );
 });
 
 test("PermissionGuard enforces required permissions and rejects unauthorized users", async () => {
