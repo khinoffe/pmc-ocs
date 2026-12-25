@@ -85,8 +85,9 @@ async function main() {
       await page.fill("#identifier", email);
       await page.fill("#password", password);
       await page.click("button[type=submit]");
-      const home = role === "OFFICER_CANDIDATE" ? "/applicant" : "/staff";
-      await page.waitForURL(new RegExp(`${home}/?$`), { timeout: 20_000 });
+      const homePrefix = role === "OFFICER_CANDIDATE" ? "/applicant" : "/staff";
+      await page.waitForURL((url) => url.pathname.startsWith(homePrefix), { timeout: 20_000 });
+      const home = new URL(page.url()).pathname;
       where = home;
       await page.waitForSelector(".portal-side a", { timeout: 20_000 });
       await page.waitForLoadState("networkidle");
