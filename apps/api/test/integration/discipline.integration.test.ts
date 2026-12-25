@@ -76,7 +76,7 @@ test("Phase 11 authenticated case lifecycle works end to end with isolated test 
   async function request<T>(path: string, actor: { headers: Record<string, string> }, method = "GET", body?: unknown) {
     const response = await fetch(baseUrl + "/api/v1" + path, {
       method,
-      headers: { ...actor.headers, ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }) },
+      headers: { origin: process.env.WEB_ORIGIN ?? "http://localhost:3000", ...actor.headers, ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }) },
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     });
     const data = method === "GET" && response.headers.get("content-disposition") ? await response.arrayBuffer() : await response.json().catch(() => ({}));
