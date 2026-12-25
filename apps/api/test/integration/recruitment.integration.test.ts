@@ -31,6 +31,7 @@ test(
         ...options,
         headers: {
           "content-type": "application/json",
+          origin: process.env.WEB_ORIGIN?.split(",")[0] ?? "http://localhost:3000",
           ...(options.headers ?? {}),
         },
       });
