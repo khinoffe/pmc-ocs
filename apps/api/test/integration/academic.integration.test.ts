@@ -79,6 +79,7 @@ test("a grade reaches the transcript of an enrolled candidate only", { skip: !en
     assert.equal((await call(otherGradesPath, otherInstructor.headers, { candidateId: candidate.id, score: 12 })).status, 201);
     assert.equal((await call(rosterPath, instructor.headers)).data[0].score, 15);
 
+    assert.equal((await call(`/academics/candidates/${candidate.id}/grades`, candidate.headers)).status, 403, "candidates cannot use staff grade-read endpoints");
     const instructorGrades = await call(`/academics/candidates/${candidate.id}/grades`, instructor.headers);
     const otherInstructorGrades = await call(`/academics/candidates/${candidate.id}/grades`, otherInstructor.headers);
     const oversightGrades = await call(`/academics/candidates/${candidate.id}/grades`, officer.headers);
