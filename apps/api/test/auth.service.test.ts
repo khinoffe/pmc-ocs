@@ -104,6 +104,9 @@ function createAuthHarness() {
     role: {
       findUnique: async ({ where }: any) => roles.get(where.key) ?? null,
     },
+    rank: {
+      findFirst: async () => null,
+    },
     userRole: {
       findMany: async ({ where }: any) => {
         const u = users.get(where.userId);
