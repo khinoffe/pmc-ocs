@@ -963,9 +963,7 @@ export class CommandService {
             data: { revokedAt: now },
           }),
         ]);
-        await this.access.savePersonnelLifecycleProfile(
-          personnel.id,
-          {
+        await this.access.savePersonnelLifecycleProfile({
             personnelId: personnel.id,
             userId: target.targetUserId,
             lifecycleStatus: "REVOKED",
@@ -990,9 +988,7 @@ export class CommandService {
               },
               ...(prevProfile?.statusHistory ?? []),
             ].slice(0, 100),
-          },
-          actorId,
-        );
+          }, actorId);
       }
       await this.notifyUser(
         target.targetUserId,
@@ -1066,7 +1062,7 @@ export class CommandService {
     return this.initiateAppointment(actorId, {
       recipientEmail: previous.recipientEmail,
       recipientFullName: previous.recipientFullName,
-      targetUserId: previous.targetUserId ?? undefined,
+      ...(previous.targetUserId ? { targetUserId: previous.targetUserId } : {}),
       proposedPositionCode: officialPos.code,
       proposedOfficeCode: input.proposedOfficeCode ?? officialPos.officeCode,
       appointmentClassification: input.appointmentClassification,
