@@ -467,7 +467,7 @@ test("AuthService enforces progressive cooldown, email verification, password re
 
 test("PermissionGuard enforces required permissions and rejects unauthorized users", async () => {
   const reflector: any = {
-    getAllAndOverride: () => ["roles.manage"],
+    getAllAndOverride: (key: string) => key === "required_permissions" ? ["roles.manage"] : undefined,
   };
   const accessAllow: any = {
     resolveUserContext: async () => ({
