@@ -627,7 +627,7 @@ export class AuthService {
     const validation = validateInvitationForOnboarding({
       invitation,
       appointment: linkedAppointment,
-      confirmedEmail: input.confirmedEmail,
+      ...(input.confirmedEmail !== undefined ? { confirmedEmail: input.confirmedEmail } : {}),
       now,
     });
     if (!validation.valid || !invitation) {
@@ -873,8 +873,8 @@ export class AuthService {
                 userId: outcome.user.id,
                 grantedPermissions: merged.grantedPermissions,
                 deniedPermissions: merged.deniedPermissions,
-                confidentialDisciplineAccess: existingOverride?.confidentialDisciplineAccess,
-                curriculumApprovalAccess: existingOverride?.curriculumApprovalAccess,
+                ...(existingOverride?.confidentialDisciplineAccess !== undefined ? { confidentialDisciplineAccess: existingOverride.confidentialDisciplineAccess } : {}),
+                ...(existingOverride?.curriculumApprovalAccess !== undefined ? { curriculumApprovalAccess: existingOverride.curriculumApprovalAccess } : {}),
                 notes:
                   merged.preservedRevocations.length > 0
                     ? `Preserved prior permission revocations during ${linkedAppointment.appointmentClassification}: ${merged.preservedRevocations.join(", ")}`
@@ -889,7 +889,6 @@ export class AuthService {
           const lifecycleMap = await this.access.getPersonnelLifecycleMap();
           const prevProfile = lifecycleMap[outcome.personnelId];
           await this.access.savePersonnelLifecycleProfile(
-            outcome.personnelId,
             {
               personnelId: outcome.personnelId,
               userId: outcome.user.id,
