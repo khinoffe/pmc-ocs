@@ -318,13 +318,21 @@ export class InstitutionalAccessService {
         (user.personnelRecord.status !== "ACTIVE" || isPersonnelRestrictedStatus(effectivePersonnelStatus)),
     );
 
+    const candidateSelfServicePermissions = new Set([
+      "applications.submit",
+      "discipline.read",
+      "discipline.appeal",
+    ]);
     const rolePermissions = hasRestrictedPersonnelStatus
       ? []
       : [
           ...new Set(
-            user.roles
-              .filter((item) => item.role.key !== "OFFICER_CANDIDATE")
-              .flatMap((item) => (item.role.permissions ?? []).map((grant) => grant.permission.key)),
+            user.roles.flatMap((item) => {
+              const permissionKeys = (item.role.permissions ?? []).map((grant) => grant.permission.key);
+              return item.role.key === "OFFICER_CANDIDATE"
+                ? permissionKeys.filter((key) => candidateSelfServicePermissions.has(key))
+                : permissionKeys;
+            }),
           ),
         ];
 
