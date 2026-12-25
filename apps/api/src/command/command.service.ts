@@ -982,7 +982,6 @@ export class CommandService {
                 reason: `Appointment revoked: ${reason}`,
                 initiatedByUserId: resolved.user.id,
                 initiatedByName: resolved.user.displayName,
-                initiatedByPosition: resolved.position?.officialTitle ?? "Command Authority",
                 approvedByUserId: resolved.user.id,
                 approvedByName: resolved.user.displayName,
                 timestamp: nowIso,
